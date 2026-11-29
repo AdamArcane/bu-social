@@ -1,9 +1,8 @@
 # Changelog
 
-## 1.4.2 - 2026-08-30
+## 1.6.0
 
-- Synchronize webhook actions and models with the host integration.
-- Declare the current module-manager and HTTP dependencies.
+- Restore endpoint registration, secret rotation, queueing, and webhook delivery to the shared module.
 
 ## 1.2.2 - 2026-08-06
 
