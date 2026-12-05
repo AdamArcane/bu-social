@@ -24,5 +24,5 @@ Route::get('/dashboard', function () {
         return redirect()->route('filament.app.pages.setup-account');
     }
 
-    return redirect()->route('filament.app.pages.dashboard');
+    return redirect()->route('filament.app.pages.home-feed');
 })->middleware(['auth:sanctum', config('jetstream.auth_session')])->name('dashboard');

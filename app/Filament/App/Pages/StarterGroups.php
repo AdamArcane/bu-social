@@ -4,8 +4,8 @@ namespace App\Filament\App\Pages;
 
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
+use App\Support\StarterGroupAccess;
 use Filament\Pages\Page;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -47,9 +47,9 @@ final class StarterGroups extends Page
         $profile = $this->memberProfile();
 
         DB::transaction(function () use ($slug, $join, $profile): void {
-            $group = $this->starterGroups()->where('slug', $slug)->lockForUpdate()->firstOrFail();
+            $group = StarterGroupAccess::groups()->where('slug', $slug)->lockForUpdate()->firstOrFail();
 
-            if (! $this->memberships($profile)->where('community_id', $group->getKey())->exists()) {
+            if (! StarterGroupAccess::memberships($profile)->where('community_id', $group->getKey())->exists()) {
                 $join->handle($profile, $group);
             }
         });
@@ -165,8 +165,8 @@ final class StarterGroups extends Page
     protected function getViewData(): array
     {
         $profile = $this->memberProfile();
-        $groups = $this->starterGroups()->orderBy('name')->get();
-        $memberships = $this->memberships($profile)->whereIn('community_id', $groups->modelKeys())->get()->keyBy('community_id');
+        $groups = StarterGroupAccess::groups()->orderBy('name')->get();
+        $memberships = StarterGroupAccess::memberships($profile)->whereIn('community_id', $groups->modelKeys())->get()->keyBy('community_id');
         $statuses = $memberships->pluck('status', 'community_id');
         $selected = $this->group === '' ? null : $groups->firstWhere('slug', $this->group);
         abort_if($this->group !== '' && $selected === null, 404);
@@ -177,12 +177,12 @@ final class StarterGroups extends Page
 
         $post = $this->discussion === '' ? null : $this->findDiscussion($selected, $profile);
         $discussions = $isMember && $post === null
-            ? $this->visibleAuthors(GroupDiscussion::query()->where('community_id', $selected->getKey()), $profile)
+            ? StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->where('community_id', $selected->getKey()), $profile)
                 ->with('profile.user')->latest('id')->paginate(15)
             : null;
 
         $replies = $isMember
-            ? $this->visibleAuthors(StarterGroupReply::query()->where('community_id', $selected->getKey()), $profile)
+            ? StarterGroupAccess::visibleAuthors(StarterGroupReply::query()->where('community_id', $selected->getKey()), $profile)
                 ->where('group_discussion_id', $post?->getKey())
                 ->with('profile.user')
                 ->latest('id')
@@ -222,8 +222,8 @@ final class StarterGroups extends Page
     /** @return array{Community, Membership} */
     private function lockMembership(Profile $profile): array
     {
-        $group = $this->starterGroups()->where('slug', $this->group)->lockForUpdate()->firstOrFail();
-        $membership = $this->memberships($profile)->where('community_id', $group->getKey())
+        $group = StarterGroupAccess::groups()->where('slug', $this->group)->lockForUpdate()->firstOrFail();
+        $membership = StarterGroupAccess::memberships($profile)->where('community_id', $group->getKey())
             ->where('status', 'active')->lockForUpdate()->firstOrFail();
 
         return [$group, $membership];
@@ -233,7 +233,7 @@ final class StarterGroups extends Page
     {
         abort_unless(ctype_digit($this->discussion), 404);
 
-        return $this->visibleAuthors(GroupDiscussion::query()->where('community_id', $group->getKey()), $profile)
+        return StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->where('community_id', $group->getKey()), $profile)
             ->with('profile.user')->findOrFail($this->discussion);
     }
 
@@ -243,32 +243,6 @@ final class StarterGroups extends Page
 
         return GroupDiscussion::query()->where('community_id', $group->getKey())
             ->where('profile_id', $profile->getKey())->findOrFail($this->discussion);
-    }
-
-    /**
-     * @template T of GroupDiscussion|StarterGroupReply
-     *
-     * @param  Builder<T>  $query
-     * @return Builder<T>
-     */
-    private function visibleAuthors(Builder $query, Profile $profile): Builder
-    {
-        return $query->whereHas('profile', function (Builder $author) use ($profile): void {
-            $author->whereDoesntHave('blockedProfiles', fn (Builder $blocked) => $blocked->whereKey($profile->getKey()))
-                ->whereDoesntHave('blockedByProfiles', fn (Builder $blocked) => $blocked->whereKey($profile->getKey()));
-        });
-    }
-
-    /** @return Builder<Community> */
-    private function starterGroups(): Builder
-    {
-        return Community::query()->where('visibility', 'public')->whereIn('slug', array_keys(config('starter-groups')));
-    }
-
-    /** @return Builder<Membership> */
-    private function memberships(Profile $profile): Builder
-    {
-        return Membership::query()->where('profile_id', $profile->getKey());
     }
 
     private function memberProfile(): Profile
