@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Liberu\Foundation\Organizations\Models\Team;
 
 class TeamSeeder extends Seeder
@@ -16,9 +18,10 @@ class TeamSeeder extends Seeder
         // A team requires an owner (user_id). Create a placeholder owner if the
         // users table is empty so the seeder is order-independent.
         $ownerId = User::query()->min('id')
-            ?? User::factory()->create([
+            ?? User::create([
                 'name' => 'Owner',
                 'email' => 'owner@example.com',
+                'password' => Hash::make(Str::random(64)),
             ])->id;
 
         Team::firstOrCreate(
