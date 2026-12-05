@@ -5,7 +5,10 @@
   "version": "0.1.0",
   "category": "product",
   "provider": "Liberu\\SocialNetwork\\Analytics\\AnalyticsServiceProvider",
-  "requires": {"packages": [], "modules": []},
+  "requires": {
+    "packages": [],
+    "modules": []
+  },
   "capabilities": [
     "analytics.growth",
     "analytics.engagement",
@@ -15,6 +18,12 @@
     "analytics.moderation",
     "analytics.privacy-governed-insights"
   ],
-  "features": ["metric events", "privacy redaction", "cohort snapshots", "retention windows"],
-  "default_enabled": true
+  "features": [
+    "metric events",
+    "privacy redaction",
+    "cohort snapshots",
+    "retention windows"
+  ],
+  "default_enabled": true,
+  "module_type": "feature"
 }
