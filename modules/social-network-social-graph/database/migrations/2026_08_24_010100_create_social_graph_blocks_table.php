@@ -13,8 +13,8 @@ return new class() extends Migration
         // MariaDB may retain the empty table when the earlier foreign-key creation failed.
         // Complete only that partial first-install state; preserve any populated table.
         if (Schema::hasTable('social_graph_blocks')) {
-            if (\\Illuminate\\Support\\Facades\\DB::table('social_graph_blocks')->exists()) {
-                throw new \\RuntimeException('Existing social_graph_blocks data requires manual migration review.');
+            if (\Illuminate\Support\Facades\DB::table('social_graph_blocks')->exists()) {
+                throw new \RuntimeException('Existing social_graph_blocks data requires manual migration review.');
             }
 
             Schema::table('social_graph_blocks', function (Blueprint $table): void {
