@@ -29,5 +29,6 @@
     "Delivery",
     "Albums with privacy controls"
   ],
-  "default_enabled": true
+  "default_enabled": true,
+  "module_type": "feature"
 }
