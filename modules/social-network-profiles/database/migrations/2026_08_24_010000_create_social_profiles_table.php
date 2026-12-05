@@ -10,6 +10,22 @@ return new class() extends Migration
 {
     public function up(): void
     {
+        // Resume a first install if MariaDB created both tables before rejecting
+        // the original overlong unique index name.
+        if (Schema::hasTable('social_profiles')) {
+            if (! Schema::hasTable('social_profile_blocks')
+                || \Illuminate\Support\Facades\DB::table('social_profiles')->exists()
+                || \Illuminate\Support\Facades\DB::table('social_profile_blocks')->exists()) {
+                throw new \RuntimeException('Existing social profile data requires manual migration review.');
+            }
+
+            Schema::table('social_profile_blocks', function (Blueprint $table): void {
+                $table->unique(['blocker_profile_id', 'blocked_profile_id'], 'social_profile_blocks_pair_unique');
+            });
+
+            return;
+        }
+
         Schema::create('social_profiles', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -29,7 +45,7 @@ return new class() extends Migration
             $table->foreignUuid('blocker_profile_id')->constrained('social_profiles')->cascadeOnDelete();
             $table->foreignUuid('blocked_profile_id')->constrained('social_profiles')->cascadeOnDelete();
             $table->timestamps();
-            $table->unique(['blocker_profile_id', 'blocked_profile_id']);
+            $table->unique(['blocker_profile_id', 'blocked_profile_id'], 'social_profile_blocks_pair_unique');
         });
     }
 
