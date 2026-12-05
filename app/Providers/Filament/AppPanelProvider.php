@@ -12,6 +12,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\MenuItem;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -31,6 +32,9 @@ class AppPanelProvider extends PanelProvider
         return $panel
             ->id('app')
             ->path('app')
+            ->brandName('Coven Social')
+            ->brandLogo(fn () => view('filament.app.partials.brand'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.app.partials.styles'))
             ->colors(app(ThemeColors::class)->forSite())
             ->navigationGroups([
                 'Workspace',

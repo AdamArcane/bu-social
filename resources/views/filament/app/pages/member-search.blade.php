@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="w-full max-w-3xl space-y-5">
+    <div class="coven-member-surface w-full max-w-3xl space-y-5">
         <form wire:submit="search" role="search" aria-label="Find members" class="space-y-2">
             <label for="member-query" class="block font-medium">Display name or handle</label>
             <div class="flex flex-wrap items-center gap-2">

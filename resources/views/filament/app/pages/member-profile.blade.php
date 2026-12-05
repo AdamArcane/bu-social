@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="w-full max-w-3xl space-y-5">
+    <div class="coven-member-surface w-full max-w-3xl space-y-5">
         <x-filament::link :href="route('filament.app.pages.home-feed')" icon="heroicon-o-arrow-left">Home Feed</x-filament::link>
 
         <x-filament::section>

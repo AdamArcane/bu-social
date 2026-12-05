@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     @if ($selected)
-        <div class="space-y-6">
+        <div class="coven-member-surface space-y-6">
             <x-filament::link :href="$this->getUrl(panel: 'app')" icon="heroicon-o-arrow-left">All starter groups</x-filament::link>
 
             <x-filament::section :heading="$selected->name">
@@ -83,7 +83,7 @@
         </div>
     @else
         <p>Pick a group that interests you, then stop by its welcome thread to say hello.</p>
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="coven-member-surface grid gap-4 md:grid-cols-3">
             @forelse ($groups as $group)
                 <x-filament::section :heading="$group->name">
                     <p>{{ $group->description }}</p>

@@ -19,6 +19,11 @@ final class Dashboard extends BaseDashboard
 
     protected string $view = 'filament.app.pages.home-feed';
 
+    public function getHeading(): ?string
+    {
+        return null;
+    }
+
     protected function getViewData(): array
     {
         abort_unless(auth()->check(), 403);
