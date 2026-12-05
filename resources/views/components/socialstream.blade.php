@@ -1,23 +1,18 @@
-<div class="space-y-6 mt-6 mb-2">
-    @if(! empty(\JoelButcher\Socialstream\Socialstream::providers()))
-        <div class="relative flex items-center">
-            <div class="flex-grow border-t border-gray-400"></div>
-            <span class="flex-shrink text-gray-400 px-6">
-                {{ config('socialstream.prompt', 'Or Login Via') }}
-            </span>
-            <div class="flex-grow border-t border-gray-400"></div>
-        </div>
-    @endif
+@php($providers = \JoelButcher\Socialstream\Socialstream::providers())
 
-    <x-input-error :for="'socialstream'" class="text-center"/>
+@if (! empty($providers) || $errors->has('socialstream'))
+    <div class="cs-social">
+        @if (! empty($providers))
+            <p class="cs-social-divider">{{ config('socialstream.prompt', 'Or continue with') }}</p>
+        @endif
 
-    <div class="grid gap-4">
-        @foreach (\JoelButcher\Socialstream\Socialstream::providers() as $provider)
-            <a class="flex gap-2 items-center justify-center transition duration-200 border border-gray-400 w-full py-2.5 rounded-lg text-sm shadow-sm hover:shadow-md"
-               href='{{ route('oauth.redirect', $provider['id']) }}'>
-                <x-socialstream-icons.provider-icon :provider="$provider['id']" class="h-6 w-6"/>
-                <span class="block font-medium text-sm text-gray-700">{{ $provider['buttonLabel'] }}</span>
+        <x-input-error :for="'socialstream'" class="text-center" />
+
+        @foreach ($providers as $provider)
+            <a class="coven-button coven-button-secondary" href="{{ route('oauth.redirect', $provider['id']) }}">
+                <x-socialstream-icons.provider-icon :provider="$provider['id']" class="h-5 w-5" />
+                {{ $provider['buttonLabel'] }}
             </a>
         @endforeach
     </div>
-</div>
+@endif

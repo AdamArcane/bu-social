@@ -1,5 +1,5 @@
-<x-guest-layout>
-    <x-authentication-card>
+<x-guest-layout :title="__('Reset your password')">
+    <x-authentication-card :heading="__('Reset your password')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>

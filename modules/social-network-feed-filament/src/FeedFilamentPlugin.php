@@ -6,6 +6,7 @@ namespace Liberu\SocialNetwork\Feed\Filament;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Illuminate\Support\Facades\Route;
 
 final class FeedFilamentPlugin implements Plugin
 {
@@ -21,7 +22,11 @@ final class FeedFilamentPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->pages([Pages\Entries::class]);
+        $panel->pages([Pages\Entries::class])
+            ->authenticatedRoutes(function (): void {
+                Route::get('following/photos/{postId}', Http\ShowFollowingPhoto::class)
+                    ->whereUuid('postId')->name('following.photo');
+            });
     }
 
     public function boot(Panel $panel): void {}

@@ -1,5 +1,5 @@
-<x-guest-layout>
-    <x-authentication-card>
+<x-guest-layout :title="__('Log in')">
+    <x-authentication-card :heading="__('Log in')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
@@ -7,7 +7,7 @@
         <x-validation-errors class="mb-4" />
 
         @if (session('status'))
-            <div class="mb-4 font-medium text-sm text-green-600">
+            <div class="cs-status mb-4">
                 {{ session('status') }}
             </div>
         @endif
@@ -17,7 +17,7 @@
 
             <div>
                 <x-label for="email" value="{{ __('Email') }}" />
-                <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
+                <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
             </div>
 
             <div class="mt-4">
@@ -40,13 +40,16 @@
                 @endif
 
                 <x-button class="ml-4">
-                    {{ __('Login') }}
+                    {{ __('Log in') }}
                 </x-button>
             </div>
         </form>
 
         @if (JoelButcher\Socialstream\Socialstream::show())
             <x-socialstream />
+        @endif
+        @if (Route::has('register'))
+            <p class="cs-auth-switch">{{ __('New to Coven Social?') }} <a href="{{ route('register') }}">{{ __('Create an account') }}</a></p>
         @endif
     </x-authentication-card>
 </x-guest-layout>

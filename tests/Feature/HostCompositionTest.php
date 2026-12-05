@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Models\User;
 use App\Support\PanelNavigation;
 use Filament\FilamentManager;
 use Illuminate\Validation\ValidationException;
@@ -42,4 +43,19 @@ it('applies grouped host navigation to both panels', function () {
     app(PanelNavigation::class)->configure($manager->getPanel('admin'));
 
     expect(true)->toBeTrue();
+});
+
+it('renders the inbox and alerts for signed-in members', function () {
+    foreach (['filament.app.pages.conversations', 'filament.app.pages.notifications'] as $route) {
+        $this->get(route($route))->assertRedirect(route('login'));
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('filament.app.pages.conversations'))
+        ->assertOk()
+        ->assertSeeText('No conversations yet');
+
+    $this->get(route('filament.app.pages.notifications'))
+        ->assertOk()
+        ->assertSeeText('No notifications yet');
 });

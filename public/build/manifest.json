@@ -60,7 +60,7 @@
     "src": "_inter-700-normal-Yt3aPRUw.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-ChCZRKYd.css",
+    "file": "assets/app-D-0nYFTo.css",
     "name": "app",
     "names": [
       "app.css"
@@ -113,7 +113,6 @@
     "src": "themes/dark/resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "themes/base/resources/js/app.js",
       "themes/base/resources/js/app.js"
     ]
   },
@@ -132,7 +131,6 @@
     "src": "themes/default/resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "themes/base/resources/js/app.js",
       "themes/base/resources/js/app.js"
     ]
   }

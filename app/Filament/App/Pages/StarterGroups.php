@@ -43,6 +43,11 @@ final class StarterGroups extends Page
 
     public bool $editing = false;
 
+    public function getHeading(): ?string
+    {
+        return null;
+    }
+
     public function join(string $slug, JoinCommunity $join): void
     {
         $profile = $this->memberProfile();

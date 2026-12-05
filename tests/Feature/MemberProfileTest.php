@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\App\Pages\MemberProfile;
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
@@ -7,6 +8,7 @@ use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
+use Liberu\SocialNetwork\Feed\Filament\Pages\Entries;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Filament\Pages\EditProfile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
@@ -23,7 +25,7 @@ beforeEach(function () {
 
 it('links authors from the feed, discussion list, and replies to their member profile', function () {
     $this->seed(StarterGroupsSeeder::class);
-    $group = Community::query()->where('slug', 'tarot-study')->firstOrFail();
+    $group = Community::query()->where('slug', 'work-in-progress')->firstOrFail();
     foreach ([$this->viewer, $this->author] as $profile) {
         Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $profile->getKey(), 'status' => 'active']);
     }
@@ -88,4 +90,28 @@ it('lets members view their private profile and update the bio with their existi
 
     Livewire::test(EditProfile::class)->set('data.bio', 'A new introduction.')->call('save')->assertHasNoErrors();
     $this->get($this->url)->assertSee('A new introduction.');
+});
+
+it('follows and unfollows a member from their profile', function () {
+    $this->actingAs($this->viewer->user);
+    $feedUrl = route('filament.app.pages.entries');
+    $this->get($feedUrl)->assertSee('Find people');
+
+    $this->actingAs($this->author->user);
+    Livewire::test(Entries::class)
+        ->set('body', 'A post for my followers')
+        ->call('publish')->assertHasNoErrors();
+
+    $this->actingAs($this->viewer->user);
+    $this->get($feedUrl)->assertDontSee('A post for my followers');
+
+    $page = Livewire::test(MemberProfile::class, ['profileId' => $this->author->getKey()]);
+    $page->call('follow')->call('follow')->assertSee('Unfollow');
+    $this->get($feedUrl)->assertSee('A post for my followers')->assertSee($this->url);
+
+    $page->call('unfollow')->assertSee('Follow');
+    $this->get($feedUrl)->assertDontSee('A post for my followers');
+
+    $this->author->blockedProfiles()->attach($this->viewer->getKey());
+    $page->call('follow')->assertStatus(404);
 });

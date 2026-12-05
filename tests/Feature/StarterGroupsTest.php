@@ -13,7 +13,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->seed(StarterGroupsSeeder::class);
-    $this->group = Community::query()->where('slug', 'tarot-study')->firstOrFail();
+    $this->group = Community::query()->where('slug', 'work-in-progress')->firstOrFail();
 });
 
 it('takes a new member from registration through their first group reply', function () {
@@ -30,23 +30,23 @@ it('takes a new member from registration through their first group reply', funct
 
     Livewire::test(SetupAccount::class)->call('completeSetup')->assertRedirect($url);
 
-    $this->get($url)->assertOk()->assertSee('Tarot Study');
+    $this->get($url)->assertOk()->assertSee('Work in Progress');
 
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->assertSee('Join group')
         ->assertDontSee('Welcome thread')
-        ->call('join', 'tarot-study')
-        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'tarot-study']));
+        ->call('join', 'work-in-progress')
+        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'work-in-progress']));
 
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->assertSee('Welcome thread')
         ->set('reply', '  ')
         ->call('postReply')
         ->assertHasErrors('reply')
-        ->set('reply', 'I keep coming back to the Star.')
+        ->set('reply', 'I finally took my lunch break outside.')
         ->call('postReply')
         ->assertHasNoErrors()
-        ->assertSee('I keep coming back to the Star.')
+        ->assertSee('I finally took my lunch break outside.')
         ->assertSee('Rowan');
 
     expect(StarterGroupReply::query()->sole()->community_id)->toBe($this->group->getKey());
@@ -63,7 +63,7 @@ it('requires sign-in and keeps member replies out of nonmembers’ view', functi
 
     $this->actingAs(User::factory()->create());
 
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->assertDontSee('A reply visible to group members.')
         ->set('reply', 'An unauthorized reply.')
         ->call('postReply')
@@ -77,8 +77,8 @@ it('keeps private starter groups out of discovery and denies direct joins', func
     $this->actingAs(User::factory()->create());
 
     Livewire::test(StarterGroups::class)
-        ->assertDontSee('Tarot Study')
-        ->call('join', 'tarot-study')
+        ->assertDontSee('Work in Progress')
+        ->call('join', 'work-in-progress')
         ->assertNotFound();
 });
 
@@ -86,9 +86,9 @@ it('seeds groups once and preserves an existing owner on repeat joins', function
     $this->seed(StarterGroupsSeeder::class);
     $this->actingAs(User::query()->where('email', 'starter-groups@coven-social.invalid')->firstOrFail());
 
-    Livewire::test(StarterGroups::class)->call('join', 'tarot-study');
+    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
 
-    expect(Community::query()->count())->toBe(3)
+    expect(Community::query()->count())->toBe(count(config('starter-groups')))
         ->and(Membership::query()->where('community_id', $this->group->getKey())->sole()->role)->toBe('owner');
 });
 
@@ -96,7 +96,7 @@ it('hides replies from blocked profiles', function () {
     $this->actingAs($member = User::factory()->create());
     $profile = app(ProfileRepository::class)->forUser($member->getKey());
 
-    Livewire::test(StarterGroups::class)->call('join', 'tarot-study');
+    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
 
     $profile->blockedProfiles()->attach($this->group->owner_profile_id);
     StarterGroupReply::query()->create([
@@ -105,17 +105,17 @@ it('hides replies from blocked profiles', function () {
         'body' => 'A reply from a blocked profile.',
     ]);
 
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->assertSee('Welcome thread')
         ->assertDontSee('A reply from a blocked profile.');
 });
 
 it('lists new discussions first and lets authors edit and delete their posts', function () {
     $this->actingAs(User::factory()->create());
-    Livewire::test(StarterGroups::class)->call('join', 'tarot-study');
+    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
 
     foreach (['First reading', 'Second reading'] as $title) {
-        Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+        Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
             ->set('draftTitle', $title)
             ->set('draftBody', 'What did you notice about this reading?')
             ->call('createDiscussion')
@@ -123,10 +123,10 @@ it('lists new discussions first and lets authors edit and delete their posts', f
     }
 
     $post = GroupDiscussion::query()->latest('id')->firstOrFail();
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->assertSeeInOrder(['Welcome thread', 'Second reading', 'First reading']);
 
-    Livewire::withQueryParams(['group' => 'tarot-study', 'discussion' => (string) $post->getKey()])
+    Livewire::withQueryParams(['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
         ->test(StarterGroups::class)
         ->call('editDiscussion')
         ->assertSet('draftTitle', 'Second reading')
@@ -139,13 +139,13 @@ it('lists new discussions first and lets authors edit and delete their posts', f
 
     expect(StarterGroupReply::query()->sole()->group_discussion_id)->toBe($post->getKey());
 
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->assertDontSee('A follow-up on this discussion.');
 
-    Livewire::withQueryParams(['group' => 'tarot-study', 'discussion' => (string) $post->getKey()])
+    Livewire::withQueryParams(['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
         ->test(StarterGroups::class)
         ->call('deleteDiscussion')
-        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'tarot-study']));
+        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'work-in-progress']));
 
     expect(GroupDiscussion::query()->find($post->getKey()))->toBeNull()
         ->and(StarterGroupReply::query()->count())->toBe(0);
@@ -159,18 +159,18 @@ it('checks membership, group, and authorship for direct discussion access and ch
         'body' => 'A discussion for members.',
     ]);
     $this->actingAs(User::factory()->create());
-    $parameters = ['group' => 'tarot-study', 'discussion' => (string) $post->getKey()];
+    $parameters = ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()];
 
     $this->get(route('filament.app.pages.starter-groups', $parameters))->assertNotFound();
-    Livewire::withQueryParams(['group' => 'tarot-study'])->test(StarterGroups::class)
+    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
         ->set('draftTitle', 'Outside post')
         ->set('draftBody', 'This should not be saved.')
         ->call('createDiscussion')
         ->assertNotFound();
 
-    Livewire::test(StarterGroups::class)->call('join', 'tarot-study');
-    Livewire::test(StarterGroups::class)->call('join', 'seasonal-practice');
-    $this->get(route('filament.app.pages.starter-groups', [...$parameters, 'group' => 'seasonal-practice']))->assertNotFound();
+    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
+    Livewire::test(StarterGroups::class)->call('join', 'small-wins');
+    $this->get(route('filament.app.pages.starter-groups', [...$parameters, 'group' => 'small-wins']))->assertNotFound();
     $this->get(route('filament.app.pages.starter-groups', $parameters))->assertOk()->assertSee('Member discussion');
 
     Livewire::withQueryParams($parameters)->test(StarterGroups::class)
@@ -186,6 +186,6 @@ it('checks membership, group, and authorship for direct discussion access and ch
 
     Livewire::withQueryParams($parameters)->test(StarterGroups::class)
         ->call('leave')
-        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'tarot-study']));
+        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'work-in-progress']));
     $this->get(route('filament.app.pages.starter-groups', $parameters))->assertNotFound();
 });

@@ -339,10 +339,12 @@ it('runs module theme and foundation operational commands', function () {
 
 it('invites accepts resolves and transfers team membership', function () {
     $owner = User::factory()->create();
-    $member = User::factory()->create();
+    $member = User::factory()->create(['email' => 'member@example.test']);
     $team = Team::forceCreate(['user_id' => $owner->id, 'name' => 'Coverage', 'personal_team' => false, 'status' => 'active']);
     $token = (new InviteMember())->handle($team->id, ' MEMBER@EXAMPLE.TEST ', 'member', $owner->id);
-    (new AcceptInvitation())->handle($token, $member, 'member@example.test');
+    $accept = new AcceptInvitation();
+    expect(fn () => $accept->handle($token, $owner, 'member@example.test'))->toThrow(RuntimeException::class);
+    $accept->handle($token, $member, 'member@example.test');
 
     expect((new CurrentTeamResolver())->resolve($member, null))->toBeNull()
         ->and((new CurrentTeamResolver())->resolve($member, $team->id)?->id)->toBe($team->id);
@@ -350,5 +352,5 @@ it('invites accepts resolves and transfers team membership', function () {
     expect((int) $team->fresh()->user_id)->toBe($member->id);
     expect(fn () => (new TransferOwnership())->handle($team, $owner->id, 999, false))->toThrow(RuntimeException::class);
 
-    expect(fn () => (new AcceptInvitation())->handle('bad-token', $member, 'member@example.test'))->toThrow(RuntimeException::class);
+    expect(fn () => $accept->handle('bad-token', $member, 'member@example.test'))->toThrow(RuntimeException::class);
 });

@@ -1,0 +1,79 @@
+/* Shared by the public site, authentication and the member panel. */
+:root {
+    --coven-canvas: light-dark(#f7f5f3, #19151f);
+    --coven-paper: light-dark(#fffdfb, #241e2c);
+    --coven-ink: light-dark(#291f32, #f5edf8);
+    --coven-muted: light-dark(#665d6d, #bfb3c9);
+    --coven-border: light-dark(#e6dfe8, #41364d);
+    --coven-link: light-dark(#623883, #e0c1fc);
+    --coven-selection: light-dark(#eee6f6, #382949);
+    --coven-action: light-dark(#573474, #dfc1fa);
+    --coven-action-hover: light-dark(#43255d, #ebd6ff);
+    --coven-on-action: light-dark(#fff, #281a36);
+    --coven-focus: light-dark(#8350ab, #d3a6fa);
+    --coven-danger: light-dark(#a62e3e, #ffacb7);
+    --coven-success: light-dark(#216344, #a8d9ba);
+    --coven-sans: Inter, "Segoe UI", system-ui, sans-serif;
+    --coven-display: Georgia, "Times New Roman", serif;
+    --coven-radius: 1rem;
+    --coven-radius-control: .65rem;
+    --coven-shadow: 0 2px 4px light-dark(#2c183b08, #100b1644), 0 14px 34px -24px light-dark(#39204a38, #100b1666);
+}
+
+.dark { color-scheme: dark; }
+
+.coven-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .625rem;
+    color: var(--coven-ink);
+    white-space: nowrap;
+    font: 700 1.0625rem/1.1 var(--coven-sans);
+    letter-spacing: -.035em;
+    text-decoration: none;
+}
+
+.coven-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    aspect-ratio: 1;
+    border-radius: .7rem;
+    background: #39254e;
+    color: #f5d2ad;
+    font: 1.45rem/1 var(--coven-display);
+}
+
+.coven-public :focus-visible,
+.fi-body :is(.coven-feed, .coven-member-page, .coven-community-header, .coven-timeline) :focus-visible {
+    outline: 2px solid var(--coven-focus);
+    outline-offset: 3px;
+}
+
+.coven-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .55rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--coven-radius-control);
+    font: 650 .875rem/1.3 var(--coven-sans);
+    text-decoration: none;
+}
+
+.coven-button-primary {
+    background: var(--coven-action);
+    color: var(--coven-on-action);
+}
+
+.coven-button-primary:hover { background: var(--coven-action-hover); }
+
+.coven-button-secondary {
+    background: var(--coven-paper);
+    border-color: var(--coven-border);
+    color: var(--coven-ink);
+}
+
+.coven-button-secondary:hover { background: var(--coven-selection); }

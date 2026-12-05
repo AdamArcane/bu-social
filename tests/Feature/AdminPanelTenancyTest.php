@@ -1,14 +1,13 @@
 <?php
 
 use App\Models\User;
+use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Facades\Filament;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Liberu\Foundation\Organizations\Models\Team;
 use Liberu\Foundation\RolesPermissions\Models\Role;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Role as SpatieRole;
 
 it('scopes the admin panel to the Team tenant', function () {
     expect(Filament::getPanel('admin')->getTenantModel())->toBe(Team::class);
@@ -33,31 +32,23 @@ it('exposes owned and member teams as Filament tenants', function () {
         ->toBe($team->id);
 });
 
-it('renders the tenant-scoped Shield RoleResource without a 500', function () {
+it('renders the Shield roles list with an active admin tenant', function () {
     $owner = User::factory()->create();
     $team = Team::factory()->create(['user_id' => $owner->id]);
     $owner->forceFill(['current_team_id' => $team->id])->save();
 
     setPermissionsTeamId($team->id);
-    $owner->assignRole(Role::create(['name' => 'super_admin', 'guard_name' => 'web']));
-    $editor = Role::create(['name' => 'editor', 'guard_name' => 'web']);
-
-    // Default shield config gates access via permissions, not a gate bypass; authorise
-    // for this render so the tenant-scoped table query actually executes.
-    Gate::before(fn ($user) => $user->hasRole('super_admin') ? true : null);
+    $teamRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web', 'team_id' => $team->id]);
+    $editor = Role::firstOrCreate(['name' => 'editor', 'guard_name' => 'web', 'team_id' => $team->id]);
+    $owner->assignRole($teamRole);
 
     $this->actingAs($owner);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     Filament::setTenant($team);
 
-    $roleResource = collect(Filament::getPanel('admin')->getResources())
-        ->first(fn (string $resource) => is_a($resource::getModel(), SpatieRole::class, true));
+    expect(Filament::getPanel('admin')->getResources())->toContain(RoleResource::class);
 
-    expect($roleResource)->not->toBeNull();
-
-    $listPage = $roleResource::getPages()['index']->getPage();
-
-    Livewire::test($listPage)
+    Livewire::test(RoleResource::getPages()['index']->getPage())
         ->assertOk()
         ->assertCanSeeTableRecords([$editor]);
 });

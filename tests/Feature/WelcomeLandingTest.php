@@ -4,9 +4,9 @@ it('renders the Coven Social landing at /', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('Coven Social')
-        ->assertSeeText('Find your circle.')
+        ->assertSeeText('You don’t have to fit in to belong.')
         ->assertSee('Create an account')
-        ->assertSee('Seasonal practice');
+        ->assertSee('The Front Porch');
 });
 
 it('links the landing CTAs to the real auth routes', function () {

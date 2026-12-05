@@ -1,10 +1,10 @@
-<x-guest-layout>
-    <x-authentication-card>
+<x-guest-layout :title="__('Confirm your password')">
+    <x-authentication-card :heading="__('Confirm your password')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
-        <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
+        <div class="mb-4 text-sm cs-muted">
             {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
         </div>
 

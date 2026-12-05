@@ -30,7 +30,7 @@ it('shows posts from active memberships in newest-first order and removes them a
     $member = $profiles->forUser($viewer->getKey());
 
     $groups = Community::query()->get()->keyBy('slug');
-    foreach (['tarot-study', 'seasonal-practice'] as $slug) {
+    foreach (['work-in-progress', 'small-wins'] as $slug) {
         Livewire::test(StarterGroups::class)->call('join', $slug);
     }
 
@@ -48,10 +48,10 @@ it('shows posts from active memberships in newest-first order and removes them a
         return $discussion;
     };
 
-    $newest = $post('seasonal-practice', 'Solstice reading', 1);
-    $post('tarot-study', 'Tarot journal', 10);
-    $post('beginner-questions', 'Hidden beginner post', 0);
-    $beginner = $groups->get('beginner-questions');
+    $newest = $post('small-wins', 'Finally took a walk', 1);
+    $post('work-in-progress', 'A short check-in', 10);
+    $post('the-front-porch', 'Hidden porch post', 0);
+    $beginner = $groups->get('the-front-porch');
     Membership::query()->create([
         'community_id' => $beginner->getKey(),
         'profile_id' => $member->getKey(),
@@ -59,28 +59,29 @@ it('shows posts from active memberships in newest-first order and removes them a
     ]);
 
     $url = route('filament.app.pages.home-feed');
-    $discussionUrl = route('filament.app.pages.starter-groups', ['group' => 'seasonal-practice', 'discussion' => $newest->getKey()]);
+    $discussionUrl = route('filament.app.pages.starter-groups', ['group' => 'small-wins', 'discussion' => $newest->getKey()]);
     $this->get($url)->assertOk()
-        ->assertSeeInOrder(['Solstice reading', 'Tarot journal'])
+        ->assertSeeInOrder(['Finally took a walk', 'A short check-in'])
+        ->assertSeeInOrder(['Your groups', $groups->get('small-wins')->name, $groups->get('work-in-progress')->name, 'Find a group'])
         ->assertSee($discussionUrl)
-        ->assertDontSee('Hidden beginner post');
-    $this->get($discussionUrl)->assertOk()->assertSee('Solstice reading');
+        ->assertDontSee('Hidden porch post');
+    $this->get($discussionUrl)->assertOk()->assertSee('Finally took a walk');
 
-    Livewire::withQueryParams(['group' => 'seasonal-practice'])->test(StarterGroups::class)->call('leave');
+    Livewire::withQueryParams(['group' => 'small-wins'])->test(StarterGroups::class)->call('leave');
 
-    $this->get($url)->assertSee('Tarot journal')->assertDontSee('Solstice reading');
+    $this->get($url)->assertSee('A short check-in')->assertDontSee('Finally took a walk');
     $this->get($discussionUrl)->assertNotFound();
 
-    $member->blockedProfiles()->attach($groups->get('tarot-study')->owner_profile_id);
-    $this->get($url)->assertDontSee('Tarot journal');
+    $member->blockedProfiles()->attach($groups->get('work-in-progress')->owner_profile_id);
+    $this->get($url)->assertDontSee('A short check-in');
 });
 
 it('paginates older posts from the same group', function () {
     $this->seed(StarterGroupsSeeder::class);
     $this->actingAs(User::factory()->create());
-    Livewire::test(StarterGroups::class)->call('join', 'tarot-study');
+    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
 
-    $group = Community::query()->where('slug', 'tarot-study')->firstOrFail();
+    $group = Community::query()->where('slug', 'work-in-progress')->firstOrFail();
     foreach (range(1, 16) as $number) {
         GroupDiscussion::query()->create([
             'community_id' => $group->getKey(),

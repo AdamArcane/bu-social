@@ -11,7 +11,8 @@
     "laravel": "^13.0",
     "packages": {
       "liberusoftware/module-social-network-feed": "^0.1",
-      "liberusoftware/module-social-network-profiles": "^0.1"
+      "liberusoftware/module-social-network-profiles": "^0.1",
+      "liberusoftware/module-social-network-publishing": "^0.1"
     }
   },
   "presentation": {

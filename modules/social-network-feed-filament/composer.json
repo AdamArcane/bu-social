@@ -8,7 +8,8 @@
     "php": "^8.5",
     "filament/filament": "^5.11.0",
     "liberusoftware/module-social-network-feed": "^0.1",
-    "liberusoftware/module-social-network-profiles": "^0.1"
+    "liberusoftware/module-social-network-profiles": "^0.1",
+    "liberusoftware/module-social-network-publishing": "^0.1"
   },
   "autoload": {
     "psr-4": {

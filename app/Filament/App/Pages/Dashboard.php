@@ -32,7 +32,7 @@ final class Dashboard extends BaseDashboard
         $memberships = StarterGroupAccess::memberships($profile)->where('status', 'active');
         $groups = StarterGroupAccess::groups()->whereIn('id', $memberships->select('community_id'));
         $posts = StarterGroupAccess::visibleAuthors(
-            GroupDiscussion::query()->whereIn('community_id', $groups->select('id')),
+            GroupDiscussion::query()->whereIn('community_id', (clone $groups)->select('id')),
             $profile,
         )->with(['community', 'profile.user'])
             ->latest('created_at')
@@ -43,6 +43,15 @@ final class Dashboard extends BaseDashboard
             ->whereKey($posts->getCollection()->pluck('profile_id')->unique()->all())
             ->pluck('id', 'id');
 
-        return ['posts' => $posts, 'viewableAuthors' => $viewableAuthors];
+        return [
+            'posts' => $posts,
+            'viewableAuthors' => $viewableAuthors,
+            'joinedGroups' => $groups->orderBy('name')->get(['id', 'slug', 'name']),
+            'suggestedGroups' => StarterGroupAccess::groups()
+                ->whereNotIn('id', (clone $memberships)->select('community_id'))
+                ->orderBy('name')
+                ->limit(3)
+                ->get(['slug', 'name', 'description']),
+        ];
     }
 }

@@ -9,7 +9,6 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\MenuItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -20,7 +19,6 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Liberu\Foundation\ApplicationCore\Http\Middleware\SecurityHeaders;
 use Liberu\Foundation\Localization\Http\Middleware\SetLocale;
@@ -33,27 +31,24 @@ class AppPanelProvider extends PanelProvider
             ->id('app')
             ->path('app')
             ->brandName('Coven Social')
+            ->favicon(asset('images/coven-icon.png'))
             ->brandLogo(fn () => view('filament.app.partials.brand'))
+            ->topbar(false)
+            ->navigation(false)
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.app.partials.styles'))
+            ->renderHook(PanelsRenderHook::CONTENT_BEFORE, fn () => view('filament.app.partials.community-header'))
             ->colors(app(ThemeColors::class)->forSite())
             ->navigationGroups([
-                'Workspace',
                 'Discover',
-                'Create',
                 'Communicate',
+                'Create',
+                'Workspace',
                 'Moderation',
                 'Settings',
                 'Account & Team',
             ])
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\Filament\App\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\Filament\App\Pages')
-            ->userMenuItems([
-                'api-tokens' => MenuItem::make()
-                    ->label('API tokens')
-                    ->icon('heroicon-o-key')
-                    ->url(fn (): string => Route::has('api-tokens.index') ? route('api-tokens.index') : route('filament.app.pages.setup-account'))
-                    ->visible(fn (): bool => Route::has('api-tokens.index')),
-            ])
             ->bootUsing(fn (Panel $panel) => app(PanelNavigation::class)->configure($panel))
             ->discoverWidgets(in: app_path('Filament/App/Widgets'), for: 'App\Filament\App\Widgets')
             ->widgets([

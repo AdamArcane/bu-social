@@ -1,0 +1,107 @@
+.coven-public {
+    margin: 0;
+    background: var(--coven-canvas);
+    color: var(--coven-ink);
+    font: 1rem/1.55 var(--coven-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+.coven-public *, .coven-public *::before, .coven-public *::after { box-sizing: border-box; }
+.coven-wrap { width: min(74rem, calc(100% - 2.5rem)); margin-inline: auto; }
+.coven-public-header { background: var(--coven-paper); border-bottom: 1px solid var(--coven-border); }
+
+.coven-public-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 4.5rem;
+}
+
+.coven-public-bar > a, .cs-logo a { display: inline-flex; text-decoration: none; }
+
+.coven-landing-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: center;
+    padding-block: clamp(2rem, 5vw, 4.75rem);
+}
+
+.coven-landing-copy h1, .coven-topics h2 {
+    margin: 0;
+    font-family: var(--coven-display);
+    font-weight: 400;
+    letter-spacing: -.055em;
+}
+
+.coven-landing-copy h1 { max-width: 15ch; font-size: clamp(2.65rem, 5.7vw, 6rem); line-height: 1.02; text-wrap: balance; }
+.coven-landing-copy em { color: var(--coven-link); font-weight: inherit; }
+.coven-landing-copy p { max-width: 39ch; margin-block: 1.5rem; color: var(--coven-muted); font-size: clamp(1rem, 1.8vw, 1.125rem); }
+.coven-landing-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
+.coven-landing-image { overflow: hidden; aspect-ratio: 1.1; border-radius: 1.6rem; background: #352642; box-shadow: var(--coven-shadow); }
+.coven-landing-image img, .cs-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
+
+.coven-topics { padding-block: clamp(2rem, 5vw, 4rem); background: var(--coven-paper); border-top: 1px solid var(--coven-border); }
+.coven-topics h2 { font-size: clamp(2.2rem, 4vw, 3.35rem); line-height: 1.1; }
+.coven-topic-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; padding: 0; margin: 1.4rem 0 0; list-style: none; }
+.coven-topic-list li { padding: 1.25rem; background: var(--coven-canvas); border: 1px solid var(--coven-border); border-radius: var(--coven-radius); }
+.coven-topic-list svg { display: block; width: 1.4rem; color: var(--coven-link); }
+.coven-topic-list h3 { margin: .65rem 0 .25rem; font-size: 1.05rem; }
+.coven-topic-list p { margin: 0; color: var(--coven-muted); font-size: .9rem; }
+
+@media (max-width: 44rem) {
+    .coven-landing-hero, .coven-topic-list { grid-template-columns: 1fr; }
+    .coven-landing-image { aspect-ratio: 1.55; border-radius: var(--coven-radius); }
+}
+
+.coven-auth { color-scheme: light dark; }
+.coven-auth [x-cloak] { display: none !important; }
+.cs-auth { display: grid; min-height: 100svh; }
+.cs-auth-content { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(1rem, 4vw, 3rem); }
+.cs-art { display: none; overflow: hidden; background: #352642; }
+.cs-art img { position: absolute; inset: 0; }
+
+.cs-logo { margin-block-end: 1.5rem; }
+.cs-card { width: 100%; max-width: 29rem; padding: clamp(1.25rem, 4vw, 2.25rem); background: var(--coven-paper); border: 1px solid var(--coven-border); border-radius: var(--coven-radius); box-shadow: var(--coven-shadow); }
+.cs-heading { margin: 0 0 1.4rem; font: 400 clamp(2rem, 4vw, 2.65rem)/1.06 var(--coven-display); letter-spacing: -.045em; }
+.cs-home, .cs-auth-switch { margin: 1.15rem 0 0; color: var(--coven-muted); font-size: .875rem; }
+.cs-home a { color: inherit; text-decoration: none; }
+.cs-home a:hover { text-decoration: underline; }
+.cs-auth-switch { border-top: 1px solid var(--coven-border); padding-top: 1rem; }
+.cs-card a, .cs-card button[type="button"] { color: var(--coven-link); }
+.cs-card a:hover { text-decoration: underline; }
+.cs-muted { color: var(--coven-muted); }
+
+.cs-label { display: block; margin-bottom: .2rem; font-size: .875rem; font-weight: 600; }
+.cs-input { width: 100%; min-height: 2.75rem; padding: .6rem .75rem; background: var(--coven-paper); border: 1px solid color-mix(in srgb, var(--coven-border) 60%, var(--coven-muted)); border-radius: var(--coven-radius-control); color: var(--coven-ink); font: inherit; }
+.cs-input:focus { border-color: var(--coven-focus); box-shadow: 0 0 0 3px var(--coven-selection); }
+.cs-input::placeholder { color: var(--coven-muted); }
+.cs-check { width: 1.05rem; height: 1.05rem; accent-color: var(--coven-action); }
+
+.cs-btn { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: .5rem; padding: .6rem 1rem; border: 1px solid transparent; border-radius: var(--coven-radius-control); font: 650 .875rem/1.2 var(--coven-sans); cursor: pointer; text-align: center; }
+.cs-btn--primary { background: var(--coven-action); color: var(--coven-on-action); }
+.cs-btn--primary:hover { background: var(--coven-action-hover); }
+.cs-btn--ghost { background: var(--coven-paper); color: var(--coven-ink); border-color: var(--coven-border); }
+.cs-btn--ghost:hover { background: var(--coven-selection); }
+.cs-card form > .flex { flex-wrap: wrap; gap: .625rem; }
+.cs-card form > .flex .cs-btn { margin-inline-start: 0; }
+
+.cs-error { color: var(--coven-danger); font-size: .85rem; }
+.cs-errors, .cs-status { padding: .7rem .85rem; border-radius: var(--coven-radius-control); font-size: .875rem; }
+.cs-errors { background: color-mix(in srgb, var(--coven-danger) 9%, var(--coven-paper)); color: var(--coven-danger); }
+.cs-errors__title { font-weight: 650; }
+.cs-errors ul { margin: .375rem 0 0; padding-inline-start: 1.1rem; list-style: disc; }
+.cs-status { background: color-mix(in srgb, var(--coven-success) 10%, var(--coven-paper)); color: var(--coven-success); }
+
+@media (min-width: 58rem) {
+    .cs-auth { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); }
+    .cs-art { display: block; position: relative; margin: 1rem; border-radius: 1.35rem; }
+}
+
+.cs-social { display: grid; gap: .65rem; margin-block: 1.25rem .25rem; }
+.cs-social-divider { display: flex; align-items: center; gap: .6rem; color: var(--coven-muted); font-size: .8125rem; }
+.cs-social-divider::before, .cs-social-divider::after { content: ""; flex: 1; border-top: 1px solid var(--coven-border); }
+.cs-social .coven-button { color: var(--coven-ink); }
+.cs-social .coven-button:hover { text-decoration: none; }
+.cs-social svg { width: 1.25rem; height: 1.25rem; }

@@ -1,10 +1,8 @@
-<x-guest-layout>
-    <x-authentication-card>
+<x-guest-layout :title="__('Create your account')">
+    <x-authentication-card :heading="__('Create your account')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
-
-        <h1 class="mb-4 text-2xl font-serif">{{ __('Create your account') }}</h1>
 
         <x-validation-errors class="mb-4" />
 
@@ -55,7 +53,7 @@
                 </a>
 
                 <x-button class="ml-4">
-                    {{ __('Register') }}
+                    {{ __('Create account') }}
                 </x-button>
             </div>
         </form>

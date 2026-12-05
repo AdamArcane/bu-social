@@ -18,6 +18,17 @@ final readonly class CreatePublication
     /** @param array<string, mixed> $attributes */
     public function handle(Profile $author, array $attributes): Publication
     {
+        return $this->create($author, $attributes);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    public function withPhoto(Profile $author, array $attributes, string $path, string $alt): Publication
+    {
+        return $this->create($author, $attributes, $path, $alt);
+    }
+
+    private function create(Profile $author, array $attributes, ?string $path = null, ?string $alt = null): Publication
+    {
         $this->authorizer->create($author);
         $kind = (string) ($attributes['kind'] ?? 'post');
         $audience = (string) ($attributes['audience'] ?? 'public');
@@ -27,14 +38,15 @@ final readonly class CreatePublication
         if (count((array) ($attributes['metadata'] ?? [])) > (int) config('social-network-publishing.maximum_metadata', 64)) {
             throw new InvalidArgumentException('Publication metadata exceeds the configured limit.');
         }
-        if (trim((string) ($attributes['body'] ?? '')) === '' && trim((string) ($attributes['title'] ?? '')) === '') {
+        if ($path === null && trim((string) ($attributes['body'] ?? '')) === '' && trim((string) ($attributes['title'] ?? '')) === '') {
             throw new InvalidArgumentException('A publication requires a title or body.');
         }
 
-        return DB::transaction(fn (): Publication => Publication::query()->create([
+        return DB::transaction(fn (): Publication => Publication::query()->forceCreate([
             'id' => (string) Str::uuid(), 'author_profile_id' => $author->getKey(), 'kind' => $kind,
             'audience' => $audience, 'title' => $attributes['title'] ?? null, 'body' => $attributes['body'] ?? null,
             'metadata' => $attributes['metadata'] ?? [], 'state' => 'draft',
+            'photo_path' => $path, 'photo_alt' => $alt,
         ]));
     }
 }

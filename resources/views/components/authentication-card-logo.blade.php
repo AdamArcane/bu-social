@@ -1,3 +1,3 @@
 <a href="{{ url('/') }}" aria-label="Coven Social home">
-    <span aria-hidden="true">☾</span> Coven Social
+    <x-coven-brand />
 </a>

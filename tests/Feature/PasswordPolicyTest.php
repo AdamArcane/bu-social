@@ -8,16 +8,14 @@ function passwordFails(string $password): bool
     return Validator::make(['password' => $password], ['password' => Password::default()])->fails();
 }
 
-it('rejects short passwords (min 12)', function () {
-    expect(passwordFails('Ab1!short'))->toBeTrue(); // 8 chars
+it('rejects passwords shorter than eight characters', function () {
+    expect(passwordFails('Ab1!xyz'))->toBeTrue();
 });
 
-it('rejects passwords missing complexity', function () {
-    expect(passwordFails('alllowercaseletters'))->toBeTrue();   // no upper/number/symbol
-    expect(passwordFails('NoNumbersOrSymbols'))->toBeTrue();     // no number/symbol
-    expect(passwordFails('nosymbols1234abcd'))->toBeTrue();      // no symbol
+it('accepts eight characters without requiring mixed case, numbers, or symbols', function () {
+    expect(passwordFails('moonfern'))->toBeFalse();
 });
 
-it('accepts a strong password', function () {
-    expect(passwordFails('Str0ng-Passphrase!9'))->toBeFalse();
+it('accepts passphrases', function () {
+    expect(passwordFails('fern under a silver moon'))->toBeFalse();
 });

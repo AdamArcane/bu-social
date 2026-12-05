@@ -16,6 +16,11 @@ final class Conversations extends Page
 
     protected static string|\UnitEnum|null $navigationGroup = 'Social Network';
 
+    protected function getViewData(): array
+    {
+        return ['conversations' => app()->call([$this, 'conversations'])];
+    }
+
     public function conversations(GetProfile $get, ListConversations $list): mixed
     {
         abort_unless(auth()->check(), 404);
