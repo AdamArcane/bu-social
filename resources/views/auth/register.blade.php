@@ -4,14 +4,17 @@
             <x-authentication-card-logo />
         </x-slot>
 
+        <h1 class="mb-4 text-2xl font-serif">{{ __('Create your account') }}</h1>
+
         <x-validation-errors class="mb-4" />
 
         <form method="POST" action="{{ route('register') }}">
             @csrf
 
             <div>
-                <x-label for="name" value="{{ __('Name') }}" />
-                <x-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
+                <x-label for="name" value="{{ __('Display name') }}" />
+                <x-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="nickname" aria-describedby="display-name-hint" />
+                <p id="display-name-hint" class="mt-1 text-sm">{{ __('You can use a magical name or a nickname.') }}</p>
             </div>
 
             <div class="mt-4">

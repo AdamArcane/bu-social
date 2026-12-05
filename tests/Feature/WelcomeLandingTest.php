@@ -1,13 +1,12 @@
 <?php
 
-it('renders the Clear Signal landing at /', function () {
-    $response = $this->get('/');
-
-    $response->assertOk();
-    $response->assertSee('A foundation you', false); // hero headline
-    $response->assertSee('Get started free', false);       // primary CTA
-    $response->assertSee('Clear Signal', false);            // brand system
-    $response->assertSee('https://github.com/liberusoftware/social-network-laravel', false);
+it('renders the Coven Social landing at /', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Coven Social')
+        ->assertSeeText('Find your circle.')
+        ->assertSee('Create an account')
+        ->assertSee('Seasonal practice');
 });
 
 it('links the landing CTAs to the real auth routes', function () {
