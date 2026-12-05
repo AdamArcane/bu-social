@@ -3,6 +3,7 @@
 namespace App\Filament\App\Pages;
 
 use App\Models\GroupDiscussion;
+use App\Support\MemberProfileAccess;
 use App\Support\StarterGroupAccess;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -33,6 +34,10 @@ final class Dashboard extends BaseDashboard
             ->latest('id')
             ->simplePaginate(15);
 
-        return ['posts' => $posts];
+        $viewableAuthors = MemberProfileAccess::visibleProfiles($profile)
+            ->whereKey($posts->getCollection()->pluck('profile_id')->unique()->all())
+            ->pluck('id', 'id');
+
+        return ['posts' => $posts, 'viewableAuthors' => $viewableAuthors];
     }
 }

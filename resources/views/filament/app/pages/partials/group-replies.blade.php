@@ -3,7 +3,7 @@
     <ul class="space-y-3">
         @foreach ($replies as $item)
             <li class="rounded-lg border border-gray-200 p-4 dark:border-gray-700" wire:key="reply-{{ $item->id }}">
-                <p class="font-medium">{{ $item->profile->user?->name ?? $item->profile->handle }}</p>
+                <p class="font-medium">@include('filament.app.pages.partials.author-name', ['author' => $item->profile])</p>
                 <p class="mt-1 whitespace-pre-wrap wrap-break-word">{{ $item->body }}</p>
             </li>
         @endforeach

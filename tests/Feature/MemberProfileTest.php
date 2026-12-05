@@ -1,0 +1,91 @@
+<?php
+
+use App\Models\GroupDiscussion;
+use App\Models\StarterGroupReply;
+use App\Models\User;
+use Database\Seeders\StarterGroupsSeeder;
+use Illuminate\Support\Str;
+use Liberu\SocialNetwork\Communities\Models\Community;
+use Liberu\SocialNetwork\Communities\Models\Membership;
+use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
+use Liberu\SocialNetwork\Profiles\Filament\Pages\EditProfile;
+use Liberu\SocialNetwork\SocialGraph\Models\Block;
+use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $profiles = app(ProfileRepository::class);
+    $this->viewer = $profiles->forUser(User::factory()->create()->getKey());
+    $this->author = $profiles->forUser(User::factory()->create(['name' => 'Rowan Moon'])->getKey());
+    $this->author->update(['bio' => 'I study tarot and write about the seasons.']);
+    $this->url = route('filament.app.pages.member-profile', ['profileId' => $this->author->getKey()]);
+});
+
+it('links authors from the feed, discussion list, and replies to their member profile', function () {
+    $this->seed(StarterGroupsSeeder::class);
+    $group = Community::query()->where('slug', 'tarot-study')->firstOrFail();
+    foreach ([$this->viewer, $this->author] as $profile) {
+        Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $profile->getKey(), 'status' => 'active']);
+    }
+    $post = GroupDiscussion::query()->create([
+        'community_id' => $group->getKey(),
+        'profile_id' => $this->author->getKey(),
+        'title' => 'Seasonal reading',
+        'body' => 'My latest notes.',
+    ]);
+    StarterGroupReply::query()->create([
+        'community_id' => $group->getKey(),
+        'profile_id' => $this->author->getKey(),
+        'group_discussion_id' => $post->getKey(),
+        'body' => 'A follow-up.',
+    ]);
+
+    $this->get($this->url)->assertRedirect(route('login'));
+    $this->actingAs($this->viewer->user);
+    $feed = route('filament.app.pages.home-feed');
+    $groupUrl = route('filament.app.pages.starter-groups', ['group' => $group->slug]);
+    $threadUrl = route('filament.app.pages.starter-groups', ['group' => $group->slug, 'discussion' => $post->getKey()]);
+    $this->get($feed)->assertOk()->assertSee($this->url);
+    $this->get($groupUrl)->assertOk()->assertSee($this->url);
+    $thread = $this->get($threadUrl)->assertOk()->assertSee('A follow-up.');
+    expect(substr_count($thread->getContent(), $this->url))->toBe(2);
+    $this->get($this->url)->assertOk()->assertSee('Rowan Moon')->assertSee('@'.$this->author->handle)
+        ->assertSee($this->author->bio)->assertDontSee($this->author->user->email);
+
+    $this->author->update(['visibility' => 'private']);
+    $this->get($feed)->assertSee('Rowan Moon')->assertDontSee($this->url);
+    $this->get($this->url)->assertNotFound();
+});
+
+it('requires an accepted follow for follower profiles and honors blocks in either direction', function () {
+    $this->actingAs($this->viewer->user);
+    $this->author->update(['visibility' => 'followers']);
+    $follow = Relationship::query()->create([
+        'id' => (string) Str::uuid(),
+        'source_profile_id' => $this->viewer->getKey(),
+        'target_profile_id' => $this->author->getKey(),
+        'relationship_type' => 'follow',
+        'status' => 'pending',
+    ]);
+    $this->get($this->url)->assertNotFound();
+    $follow->update(['status' => 'accepted']);
+    $this->get($this->url)->assertOk();
+    $this->author->blockedProfiles()->attach($this->viewer->getKey());
+    $this->get($this->url)->assertNotFound();
+    $this->author->blockedProfiles()->detach($this->viewer->getKey());
+    Block::query()->create([
+        'id' => (string) Str::uuid(),
+        'source_profile_id' => $this->viewer->getKey(),
+        'target_profile_id' => $this->author->getKey(),
+    ]);
+    $this->get($this->url)->assertNotFound();
+});
+
+it('lets members view their private profile and update the bio with their existing handle', function () {
+    $this->actingAs($this->author->user);
+    $this->author->update(['visibility' => 'private']);
+    $this->get($this->url)->assertOk()->assertSee(route('filament.app.pages.edit-profile'));
+
+    Livewire::test(EditProfile::class)->set('data.bio', 'A new introduction.')->call('save')->assertHasNoErrors();
+    $this->get($this->url)->assertSee('A new introduction.');
+});

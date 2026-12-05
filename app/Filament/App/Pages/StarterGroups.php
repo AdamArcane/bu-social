@@ -4,6 +4,7 @@ namespace App\Filament\App\Pages;
 
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
+use App\Support\MemberProfileAccess;
 use App\Support\StarterGroupAccess;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
@@ -191,8 +192,15 @@ final class StarterGroups extends Page
                 ->reverse()
             : collect();
 
+        $authorIds = $replies->pluck('profile_id')
+            ->merge($discussions?->pluck('profile_id') ?? [])
+            ->when($post !== null, fn ($ids) => $ids->push($post->profile_id));
+        $viewableAuthors = MemberProfileAccess::visibleProfiles($profile)
+            ->whereKey($authorIds->unique()->all())->pluck('id', 'id');
+
         return [
             'groups' => $groups,
+            'viewableAuthors' => $viewableAuthors,
             'statuses' => $statuses,
             'selected' => $selected,
             'isMember' => $isMember,

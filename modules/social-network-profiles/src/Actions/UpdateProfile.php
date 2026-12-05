@@ -22,7 +22,7 @@ final readonly class UpdateProfile
     public function handle(Profile $profile, array $attributes): Profile
     {
         $this->authorizer->update($profile);
-        $this->validate($attributes);
+        $this->validate($profile, $attributes);
         $updated = DB::transaction(function () use ($profile, $attributes): Profile {
             $profile->fill(Arr::only($attributes, ['handle', 'bio', 'attributes', 'avatar_path', 'visibility', 'lifecycle_state']));
             $profile->handle = Str::lower(trim((string) $profile->handle));
@@ -36,9 +36,9 @@ final readonly class UpdateProfile
     }
 
     /** @param array<string, mixed> $attributes */
-    private function validate(array $attributes): void
+    private function validate(Profile $profile, array $attributes): void
     {
-        if (isset($attributes['handle']) && ! preg_match('/^[a-z0-9_]{3,32}$/i', (string) $attributes['handle'])) {
+        if (isset($attributes['handle']) && $attributes['handle'] !== $profile->handle && ! preg_match('/^[a-z0-9_]{3,32}$/i', (string) $attributes['handle'])) {
             throw new InvalidArgumentException('Handles must contain only letters, numbers, and underscores.');
         }
         if (isset($attributes['visibility']) && ! in_array($attributes['visibility'], (array) config('social-network-profiles.visibilities'), true)) {

@@ -13,7 +13,7 @@
                         <x-filament::link :href="route('filament.app.pages.starter-groups', ['group' => $post->community->slug])">
                             {{ $post->community->name }}
                         </x-filament::link>
-                        <span>{{ $post->profile->user?->name ?? $post->profile->handle }}</span>
+                        @include('filament.app.pages.partials.author-name', ['author' => $post->profile])
                         <time datetime="{{ $post->created_at->toAtomString() }}">{{ $post->created_at->diffForHumans() }}</time>
                     </div>
                     <h3 class="text-xl font-semibold wrap-break-word">

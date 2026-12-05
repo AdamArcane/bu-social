@@ -26,7 +26,7 @@
                             @else
                                 <article class="space-y-2">
                                     <h2 class="text-2xl font-semibold">{{ $post->title }}</h2>
-                                    <p class="text-sm">{{ $post->profile->user?->name ?? $post->profile->handle }}</p>
+                                    <p class="text-sm">@include('filament.app.pages.partials.author-name', ['author' => $post->profile])</p>
                                     <p class="whitespace-pre-wrap wrap-break-word">{{ $post->body }}</p>
                                     @if ($ownsPost)
                                         <div class="flex flex-wrap gap-2">
@@ -64,7 +64,7 @@
                                         <x-filament::link :href="$this->getUrl(['group' => $selected->slug, 'discussion' => $item->getKey()], panel: 'app')">
                                             {{ $item->title }}
                                         </x-filament::link>
-                                        <p class="text-sm">{{ $item->profile->user?->name ?? $item->profile->handle }} · {{ $item->created_at->diffForHumans() }}</p>
+                                        <p class="text-sm">@include('filament.app.pages.partials.author-name', ['author' => $item->profile]) · {{ $item->created_at->diffForHumans() }}</p>
                                     </li>
                                 @empty
                                     <li>Be the first to start a discussion.</li>
