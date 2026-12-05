@@ -26,5 +26,6 @@
     "Questions",
     "Moderation"
   ],
-  "default_enabled": true
+  "default_enabled": true,
+  "module_type": "feature"
 }
