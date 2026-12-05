@@ -26,5 +26,6 @@
     "Visibility",
     "Blocking",
     "Profile lifecycle"
-  ]
+  ],
+  "module_type": "feature"
 }
