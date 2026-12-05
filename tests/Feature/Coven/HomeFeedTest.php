@@ -54,8 +54,17 @@ it('keeps guests out of the home feed', function () {
     $this->get(route('coven.home'))->assertRedirect();
 });
 
-it('sends an onboarded member from the dashboard to the home feed', function () {
-    $this->actingAs(covenMember())->get('/dashboard')->assertRedirect(route('coven.home'));
+it('keeps the community home as the landing page after login', function () {
+    $this->actingAs(covenMember())->get('/dashboard')->assertRedirect(route('filament.app.pages.home-feed'));
+});
+
+it('links the shell to the community pages that already exist', function () {
+    $this->actingAs(covenMember())
+        ->get(route('coven.home'))
+        ->assertOk()
+        ->assertSee(route('filament.app.pages.home-feed'), false)
+        ->assertSee(route('filament.app.pages.starter-groups'), false)
+        ->assertSee(route('filament.app.pages.member-search'), false);
 });
 
 it('renders the shell with the configured brand name', function () {

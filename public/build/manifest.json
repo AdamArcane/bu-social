@@ -59,8 +59,17 @@
     "file": "assets/inter-700-normal-Yt3aPRUw.woff2",
     "src": "_inter-700-normal-Yt3aPRUw.woff2"
   },
+  "packages/coven-social/resources/css/coven.css": {
+    "file": "assets/coven-4m1OHxmp.css",
+    "name": "coven",
+    "names": [
+      "coven.css"
+    ],
+    "src": "packages/coven-social/resources/css/coven.css",
+    "isEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-D-0nYFTo.css",
+    "file": "assets/app-D59kX1QG.css",
     "name": "app",
     "names": [
       "app.css"
