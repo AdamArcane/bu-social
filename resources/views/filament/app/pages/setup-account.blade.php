@@ -1,9 +1,9 @@
 <x-filament-panels::page>
     <div class="mx-auto w-full max-w-4xl space-y-6">
         <div class="rounded-2xl bg-primary-50 p-6 ring-1 ring-primary-100 dark:bg-primary-950/30 dark:ring-primary-900">
-            <p class="text-sm font-medium text-primary-700 dark:text-primary-300">A quick start for your workspace</p>
+            <p class="text-sm font-medium text-primary-700 dark:text-primary-300">Get ready to join Coven Social</p>
             <h2 class="mt-1 text-2xl font-semibold tracking-tight">Welcome, {{ auth()->user()->name }}</h2>
-            <p class="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-300">Complete the essentials now, then explore the network. You can revisit profile, team, security, and connections from the grouped menus at any time.</p>
+            <p class="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-300">Finish setting up your account, then choose a starter group and introduce yourself in its welcome thread.</p>
         </div>
 
         <form wire:submit="completeSetup" class="space-y-6">

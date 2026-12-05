@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             RolesSeeder::class,
             UserSeeder::class,
+            StarterGroupsSeeder::class,
         ]);
 
     }

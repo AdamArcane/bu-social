@@ -127,7 +127,7 @@ final class SetupAccount extends Page implements HasForms
         });
 
         Notification::make()->title('Account setup complete')->success()->send();
-        $this->redirect(route('filament.app.pages.dashboard'));
+        $this->redirect(route('filament.app.pages.starter-groups'));
     }
 
     public function providerLabel(string $provider): string

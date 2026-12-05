@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Liberu\Foundation\Organizations\Models\Team;
@@ -13,6 +14,8 @@ final class SocialNetworkAuthorizationServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        config(['social-network-profiles.user_model' => config('social-network-profiles.user_model') ?: User::class]);
+
         Gate::before(function (?object $user, string $ability, array $arguments): ?bool {
             if (! str_starts_with($ability, 'social-network.')) {
                 return null;

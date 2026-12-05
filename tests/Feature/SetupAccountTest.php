@@ -14,7 +14,7 @@ it('renders the setup wizard for a newly registered user', function () {
     $this->actingAs($user)
         ->get(route('filament.app.pages.setup-account'))
         ->assertOk()
-        ->assertSee('A quick start for your workspace')
+        ->assertSee('Get ready to join Coven Social')
         ->assertSee('Finish setup');
 });
 
@@ -40,7 +40,8 @@ it('saves profile and team details and completes onboarding', function () {
             'team_name' => 'Analytical Engines',
             'timezone' => 'Europe/London',
         ])
-        ->call('completeSetup');
+        ->call('completeSetup')
+        ->assertRedirect(route('filament.app.pages.starter-groups'));
 
     expect($user->fresh()->name)->toBe('Ada Lovelace')
         ->and($user->fresh()->timezone)->toBe('Europe/London')
