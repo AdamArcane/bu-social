@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Coven\Social;
 
 use Coven\Social\Feed\FanOutPublication;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Home;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -32,8 +30,8 @@ final class CovenServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'coven');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
-        Livewire::component('coven::home', Home::class);
-        Livewire::component('coven::composer', Composer::class);
+        // Livewire 4 resolves "coven::name" through a namespace, not explicit registrations.
+        Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
 
         Event::listen(PublicationPublished::class, FanOutPublication::class);
 
