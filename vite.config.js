@@ -20,6 +20,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                'packages/coven-social/resources/css/coven.css',
                 ...themeInputs,
             ],
             refresh: true,

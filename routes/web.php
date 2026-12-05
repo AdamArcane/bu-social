@@ -9,7 +9,7 @@ Route::get('/', function () {
 });
 
 // Authenticated home — super admins land in the "admin" panel, everyone else in
-// the user-facing "app" panel.
+// Coven's social home (packages/coven-social).
 Route::get('/dashboard', function () {
     $user = auth()->user();
 
@@ -24,5 +24,5 @@ Route::get('/dashboard', function () {
         return redirect()->route('filament.app.pages.setup-account');
     }
 
-    return redirect()->route('filament.app.pages.dashboard');
+    return redirect()->route('coven.home');
 })->middleware(['auth:sanctum', config('jetstream.auth_session')])->name('dashboard');
