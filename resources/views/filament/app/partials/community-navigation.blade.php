@@ -6,6 +6,10 @@
             ['People', 'heroicon-o-magnifying-glass', 'filament.app.pages.member-search', ['filament.app.pages.member-search', 'filament.app.pages.member-profile']],
         ];
 
+        if (Route::has('coven.home')) {
+            array_splice($destinations, 1, 0, [['Feed', 'heroicon-o-pencil-square', 'coven.home', ['coven.home']]]);
+        }
+
         if ($hasFollowingFeed) {
             array_splice($destinations, 1, 0, [['Following', 'heroicon-o-rectangle-stack', 'filament.app.pages.entries', ['filament.app.pages.entries']]]);
         }

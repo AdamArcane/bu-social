@@ -1,0 +1,55 @@
+<div>
+    <div class="px-4 pt-6 pb-4 sm:px-0 lg:pt-9">
+        <h1 class="font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Home') }}</h1>
+        <p class="mt-1 text-sm text-ink-muted">{{ __('Posts from you and the people you follow, newest first.') }}</p>
+    </div>
+
+    <div class="space-y-3 px-3 sm:px-0">
+        @livewire('coven::composer')
+
+        <h2 class="sr-only">{{ __('Your feed') }}</h2>
+
+        @forelse ($posts as $post)
+            <x-coven::post-card :post="$post" wire:key="post-{{ $post->id }}" />
+        @empty
+            <div class="flex flex-col items-center rounded-card border border-dashed border-line-strong/70 px-6 py-14 text-center">
+                <span class="inline-flex size-14 items-center justify-center rounded-full bg-calm-soft text-calm-text">
+                    <x-coven::icon name="sprout" class="size-7" />
+                </span>
+                <h3 class="mt-5 font-display text-xl font-medium text-ink">{{ __('A quiet start') }}</h3>
+                <p class="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-ink-muted">
+                    {{ __('Nothing here yet, and that is fine. Share how you are doing, or something that helped you this week. Posts from people you follow will gather here too.') }}
+                </p>
+                <button type="button" x-data x-on:click="window.dispatchEvent(new CustomEvent('coven-compose'))"
+                        class="mt-6 inline-flex items-center gap-2 rounded-full border border-line-strong px-5 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60">
+                    <x-coven::icon name="pen" class="size-4" /> {{ __('Write your first post') }}
+                </button>
+            </div>
+        @endforelse
+
+        @if ($hasMore)
+            <div x-data x-intersect.margin.400px="$wire.loadMore()" class="flex justify-center py-6">
+                <button type="button" wire:click="loadMore" wire:loading.attr="disabled" wire:target="loadMore"
+                        class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                    <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="loadMore" />
+                    {{ __('Show more') }}
+                </button>
+            </div>
+        @elseif ($posts->isNotEmpty())
+            <p class="py-8 text-center text-sm text-ink-faint">{{ __('You are all caught up.') }}</p>
+        @endif
+    </div>
+
+</div>
+
+<x-slot:aside>
+    <section class="rounded-card border border-line bg-surface p-5 shadow-soft">
+        <h2 class="font-display text-lg font-medium text-ink">{{ config('coven.brand.name') }}</h2>
+        <p class="mt-2 text-sm leading-relaxed text-ink-muted">{{ config('coven.brand.tagline') }}</p>
+        <ul class="mt-4 space-y-2.5 text-sm text-ink">
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('No like counts or follower tallies on show.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Your feed is in order, never ranked.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('You choose who sees each post.') }}</li>
+        </ul>
+    </section>
+</x-slot:aside>

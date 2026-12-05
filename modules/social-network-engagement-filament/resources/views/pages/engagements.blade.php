@@ -1,1 +1,1 @@
-<x-filament-panels::page><div class="space-y-2">@foreach($this->engagements() as $engagement)<div>{{ $engagement->kind }} — {{ $engagement->target_id }}</div>@endforeach</div></x-filament-panels::page>
+<x-filament-panels::page><div class="space-y-2">@foreach(app()->call([$this, 'engagements']) as $engagement)<div>{{ $engagement->kind }} — {{ $engagement->target_id }}</div>@endforeach</div></x-filament-panels::page>
