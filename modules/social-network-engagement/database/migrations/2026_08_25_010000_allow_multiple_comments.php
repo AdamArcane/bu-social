@@ -10,6 +10,11 @@ return new class() extends Migration
 {
     public function up(): void
     {
+        // MySQL uses the unique index for the actor foreign key until a
+        // dedicated supporting index exists.
+        Schema::table('social_engagements', function (Blueprint $table): void {
+            $table->index('actor_profile_id', 'social_engagements_actor_profile_fk_idx');
+        });
         Schema::table('social_engagements', function (Blueprint $table): void {
             $table->dropUnique('social_engagement_unique_actor_target');
         });
