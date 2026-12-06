@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Coven\Social\Encouragement\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * A private weekly reflection. Only its owner ever sees it.
  *
  * @property string $profile_id
- * @property \Carbon\CarbonInterface $week_of
+ * @property CarbonInterface $week_of
  * @property string $prompt
  * @property string $body
  */

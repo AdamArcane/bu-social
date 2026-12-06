@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Encouragement\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -14,7 +15,7 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
  * @property string $sender_profile_id
  * @property string $recipient_profile_id
  * @property string $body
- * @property ?\Carbon\CarbonInterface $read_at
+ * @property ?CarbonInterface $read_at
  */
 final class KindWord extends Model
 {

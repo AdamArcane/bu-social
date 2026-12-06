@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
+use App\Support\MemberProfileAccess;
+use Carbon\CarbonInterface;
 use Coven\Social\Encouragement\GentleNotifications;
 use Coven\Social\Encouragement\People;
-use App\Support\MemberProfileAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -43,7 +44,7 @@ final class Notifications extends Component
 
     /**
      * @param  Collection<int, SocialNotification>  $notifications
-     * @return list<array{id: string, icon: string, tint: string, text: string, hint: ?string, url: ?string, time: \Carbon\CarbonInterface, unread: bool}>
+     * @return list<array{id: string, icon: string, tint: string, text: string, hint: ?string, url: ?string, time: CarbonInterface, unread: bool}>
      */
     private function rows(Profile $viewer, Collection $notifications): array
     {

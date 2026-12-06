@@ -9,10 +9,10 @@ use Coven\Social\Encouragement\ReplyWish;
 use Coven\Social\Encouragement\ReplyWishes;
 use Coven\Social\Support\GroupStyle;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\Locked;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /** One group: its welcome thread and discussions, and starting a new one. */

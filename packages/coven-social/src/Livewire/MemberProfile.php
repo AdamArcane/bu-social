@@ -12,12 +12,12 @@ use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use InvalidArgumentException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Actions\RemoveFollow;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
-use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 

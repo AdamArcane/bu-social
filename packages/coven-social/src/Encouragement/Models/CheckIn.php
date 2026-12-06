@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Encouragement\Models;
 
+use Carbon\CarbonInterface;
 use Coven\Social\Encouragement\Feeling;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * A private check-in. Only its owner ever sees it.
  *
  * @property string $profile_id
- * @property \Carbon\CarbonInterface $checked_in_on
+ * @property CarbonInterface $checked_in_on
  * @property Feeling $feeling
  * @property ?string $note
  * @property ?string $shared_publication_id
