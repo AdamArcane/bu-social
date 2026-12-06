@@ -1,0 +1,12 @@
+diff --git a/module.json b/module.json
+index 5f04cfa5edab83451e02e95b28ca228fefe72487..0e420e066b4ed2d069448c0a43b885c8e464c3fb 100644
+--- a/module.json
++++ b/module.json
+@@ -26,5 +26,6 @@
+     "Safety",
+     "Retention"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }

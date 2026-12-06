@@ -203,6 +203,83 @@
     "extra": {
         "laravel": {
             "dont-discover": []
+        },
+        "patches": {
+            "liberusoftware/jetstream-bridge": {
+                "Relax the password rule to 8 characters (breach check still on in production)": "patches/jetstream-bridge.patch"
+            },
+            "liberusoftware/module-social-network-analytics-filament": {
+                "Resolve the dashboard page method through the container when rendering": "patches/social-network-analytics-filament.patch"
+            },
+            "liberusoftware/module-social-network-analytics": {
+                "Mark as a feature module in module.json": "patches/social-network-analytics.patch"
+            },
+            "liberusoftware/module-social-network-communities-filament": {
+                "Resolve the communities page method through the container when rendering": "patches/social-network-communities-filament.patch"
+            },
+            "liberusoftware/module-social-network-communities": {
+                "Mark as a feature module in module.json": "patches/social-network-communities.patch"
+            },
+            "liberusoftware/module-social-network-discovery-filament": {
+                "Resolve the search page method through the container when rendering": "patches/social-network-discovery-filament.patch"
+            },
+            "liberusoftware/module-social-network-discovery": {
+                "Mark as a feature module in module.json": "patches/social-network-discovery.patch"
+            },
+            "liberusoftware/module-social-network-engagement-filament": {
+                "Resolve the engagements page method through the container when rendering": "patches/social-network-engagement-filament.patch"
+            },
+            "liberusoftware/module-social-network-engagement": {
+                "Allow several comments per member on one post, and add the actor relation; mark as a feature module": "patches/social-network-engagement.patch"
+            },
+            "liberusoftware/module-social-network-events-filament": {
+                "Resolve the events page method through the container when rendering": "patches/social-network-events-filament.patch"
+            },
+            "liberusoftware/module-social-network-events": {
+                "Mark as a feature module in module.json": "patches/social-network-events.patch"
+            },
+            "liberusoftware/module-social-network-federation": {
+                "MariaDB-safe index names in the federation tables migration; mark as a feature module": "patches/social-network-federation.patch"
+            },
+            "liberusoftware/module-social-network-feed-filament": {
+                "Following feed page, comment threads and the private photo route; mark as a feature module": "patches/social-network-feed-filament.patch"
+            },
+            "liberusoftware/module-social-network-feed": {
+                "Following feed: read, publish, like and comment on posts from people you follow; mark as a feature module": "patches/social-network-feed.patch"
+            },
+            "liberusoftware/module-social-network-media-filament": {
+                "Resolve the assets page method through the container when rendering": "patches/social-network-media-filament.patch"
+            },
+            "liberusoftware/module-social-network-media": {
+                "Mark as a feature module in module.json": "patches/social-network-media.patch"
+            },
+            "liberusoftware/module-social-network-messaging-filament": {
+                "Resolve the conversations page methods through the container when rendering": "patches/social-network-messaging-filament.patch"
+            },
+            "liberusoftware/module-social-network-messaging": {
+                "Mark as a feature module in module.json": "patches/social-network-messaging.patch"
+            },
+            "liberusoftware/module-social-network-moderation": {
+                "Mark as a feature module in module.json": "patches/social-network-moderation.patch"
+            },
+            "liberusoftware/module-social-network-notifications-filament": {
+                "Readable notifications list that links comment notifications to their post": "patches/social-network-notifications-filament.patch"
+            },
+            "liberusoftware/module-social-network-notifications": {
+                "Mark as a feature module in module.json": "patches/social-network-notifications.patch"
+            },
+            "liberusoftware/module-social-network-profiles": {
+                "MariaDB-safe profiles migration; allow saving an unchanged legacy handle; mark as a feature module": "patches/social-network-profiles.patch"
+            },
+            "liberusoftware/module-social-network-publishing": {
+                "Photos on publications (migration, model, CreatePublication::withPhoto); mark as a feature module": "patches/social-network-publishing.patch"
+            },
+            "liberusoftware/module-social-network-social-core": {
+                "Mark as a feature module in module.json": "patches/social-network-social-core.patch"
+            },
+            "liberusoftware/module-social-network-social-graph": {
+                "Create blocks after profiles so its foreign keys resolve; MariaDB-safe indexes; RemoveFollow action; mark as a feature module": "patches/social-network-social-graph.patch"
+            }
         }
     },
     "config": {

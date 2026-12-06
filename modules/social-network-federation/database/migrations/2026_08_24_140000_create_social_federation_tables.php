@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class() extends Migration
@@ -9,8 +10,8 @@ return new class() extends Migration
     public function up(): void
     {
         if (Schema::hasTable('social_federation_actors')) {
-            if (\Illuminate\Support\Facades\DB::table('social_federation_actors')->exists()) {
-                throw new \RuntimeException('Existing federation actor data requires manual migration review.');
+            if (DB::table('social_federation_actors')->exists()) {
+                throw new RuntimeException('Existing federation actor data requires manual migration review.');
             }
             Schema::table('social_federation_actors', function (Blueprint $t): void {
                 $t->foreign('profile_id')->references('id')->on('social_profiles')->cascadeOnDelete();
@@ -18,17 +19,17 @@ return new class() extends Migration
                 $t->unique('actor_url');
             });
         } else {
-        Schema::create('social_federation_actors', function (Blueprint $t): void {
-            $t->uuid('id')->primary();
-            $t->foreignUuid('profile_id')->constrained('social_profiles')->cascadeOnDelete();
-            $t->string('handle', 190)->unique();
-            $t->string('actor_url', 500)->unique();
-            $t->string('inbox_url', 500);
-            $t->string('outbox_url', 500)->nullable();
-            $t->string('state', 30)->default('active');
-            $t->json('public_key')->nullable();
-            $t->timestamps();
-        });
+            Schema::create('social_federation_actors', function (Blueprint $t): void {
+                $t->uuid('id')->primary();
+                $t->foreignUuid('profile_id')->constrained('social_profiles')->cascadeOnDelete();
+                $t->string('handle', 190)->unique();
+                $t->string('actor_url', 500)->unique();
+                $t->string('inbox_url', 500);
+                $t->string('outbox_url', 500)->nullable();
+                $t->string('state', 30)->default('active');
+                $t->json('public_key')->nullable();
+                $t->timestamps();
+            });
         }
         Schema::create('social_federation_messages', function (Blueprint $t): void {
             $t->uuid('id')->primary();

@@ -1,0 +1,80 @@
+diff --git a/database/migrations/2026_08_24_010000_create_social_profiles_table.php b/database/migrations/2026_08_24_010000_create_social_profiles_table.php
+index 2efb90e84a5306d2c0456064b7d8b5a5d943c14b..d262543543d8523cddc0cd0ce28dcdc3728b6ee7 100644
+--- a/database/migrations/2026_08_24_010000_create_social_profiles_table.php
++++ b/database/migrations/2026_08_24_010000_create_social_profiles_table.php
+@@ -4,12 +4,29 @@ declare(strict_types=1);
+ 
+ use Illuminate\Database\Migrations\Migration;
+ use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Schema;
+ 
+ return new class() extends Migration
+ {
+     public function up(): void
+     {
++        // Resume a first install if MariaDB created both tables before rejecting
++        // the original overlong unique index name.
++        if (Schema::hasTable('social_profiles')) {
++            if (! Schema::hasTable('social_profile_blocks')
++                || DB::table('social_profiles')->exists()
++                || DB::table('social_profile_blocks')->exists()) {
++                throw new RuntimeException('Existing social profile data requires manual migration review.');
++            }
++
++            Schema::table('social_profile_blocks', function (Blueprint $table): void {
++                $table->unique(['blocker_profile_id', 'blocked_profile_id'], 'social_profile_blocks_pair_unique');
++            });
++
++            return;
++        }
++
+         Schema::create('social_profiles', function (Blueprint $table): void {
+             $table->uuid('id')->primary();
+             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+@@ -29,7 +46,7 @@ return new class() extends Migration
+             $table->foreignUuid('blocker_profile_id')->constrained('social_profiles')->cascadeOnDelete();
+             $table->foreignUuid('blocked_profile_id')->constrained('social_profiles')->cascadeOnDelete();
+             $table->timestamps();
+-            $table->unique(['blocker_profile_id', 'blocked_profile_id']);
++            $table->unique(['blocker_profile_id', 'blocked_profile_id'], 'social_profile_blocks_pair_unique');
+         });
+     }
+ 
+diff --git a/module.json b/module.json
+index bee51cb728e94b0fe5907f92577a081fe5a307d6..c2bc190b273b11d6a2b153ca50bad20514b3e5dd 100644
+--- a/module.json
++++ b/module.json
+@@ -26,5 +26,6 @@
+     "Visibility",
+     "Blocking",
+     "Profile lifecycle"
+-  ]
++  ],
++  "module_type": "feature"
+ }
+diff --git a/src/Actions/UpdateProfile.php b/src/Actions/UpdateProfile.php
+index e5e7c69745bc9dab9e5df8a85f7c8074ab9ea9ea..a03ce6a2e5ee1b1b14d96004c21a03c79d90959e 100644
+--- a/src/Actions/UpdateProfile.php
++++ b/src/Actions/UpdateProfile.php
+@@ -22,7 +22,7 @@ final readonly class UpdateProfile
+     public function handle(Profile $profile, array $attributes): Profile
+     {
+         $this->authorizer->update($profile);
+-        $this->validate($attributes);
++        $this->validate($profile, $attributes);
+         $updated = DB::transaction(function () use ($profile, $attributes): Profile {
+             $profile->fill(Arr::only($attributes, ['handle', 'bio', 'attributes', 'avatar_path', 'visibility', 'lifecycle_state']));
+             $profile->handle = Str::lower(trim((string) $profile->handle));
+@@ -36,9 +36,9 @@ final readonly class UpdateProfile
+     }
+ 
+     /** @param array<string, mixed> $attributes */
+-    private function validate(array $attributes): void
++    private function validate(Profile $profile, array $attributes): void
+     {
+-        if (isset($attributes['handle']) && ! preg_match('/^[a-z0-9_]{3,32}$/i', (string) $attributes['handle'])) {
++        if (isset($attributes['handle']) && $attributes['handle'] !== $profile->handle && ! preg_match('/^[a-z0-9_]{3,32}$/i', (string) $attributes['handle'])) {
+             throw new InvalidArgumentException('Handles must contain only letters, numbers, and underscores.');
+         }
+         if (isset($attributes['visibility']) && ! in_array($attributes['visibility'], (array) config('social-network-profiles.visibilities'), true)) {

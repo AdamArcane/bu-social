@@ -1,0 +1,12 @@
+diff --git a/resources/views/pages/dashboard.blade.php b/resources/views/pages/dashboard.blade.php
+index 020c24425279ea3ee204145b48b56edf9b35b323..8e7622b0f25f206a0dd0ad747cdc906da622ec95 100644
+--- a/resources/views/pages/dashboard.blade.php
++++ b/resources/views/pages/dashboard.blade.php
+@@ -1,6 +1,6 @@
+ <x-filament-panels::page>
+     <div class="space-y-2" aria-label="Social network analytics">
+-        @foreach ($this->snapshots() as $snapshot)
++        @foreach (app()->call([$this, 'snapshots']) as $snapshot)
+             <div>{{ $snapshot->metric }}: {{ $snapshot->value }}</div>
+         @endforeach
+     </div>

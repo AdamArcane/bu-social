@@ -1,0 +1,12 @@
+diff --git a/module.json b/module.json
+index 34413d815d6b902635292f530c1b7c3366addce8..3df72dc4a2c7b745d344d50240f492df816a2032 100644
+--- a/module.json
++++ b/module.json
+@@ -26,5 +26,6 @@
+     "Sanctions",
+     "Transparency"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }

@@ -1,0 +1,46 @@
+diff --git a/resources/views/pages/conversations.blade.php b/resources/views/pages/conversations.blade.php
+index 315725d2b1869f5e796ebb4e5ee96b6e9713f2dc..48d7524616c0d62958d6aad5f8d22b1029b84633 100644
+--- a/resources/views/pages/conversations.blade.php
++++ b/resources/views/pages/conversations.blade.php
+@@ -1 +1,24 @@
+-<x-filament-panels::page><div class="space-y-2">@foreach($this->conversations() as $conversation)<div>{{ $conversation->title ?: $conversation->id }} — {{ $conversation->state }}</div>@endforeach</div></x-filament-panels::page>
++<x-filament-panels::page>
++    <div class="coven-member-page coven-member-page-narrow mx-auto w-full max-w-3xl">
++        <x-filament::section>
++            <ul aria-label="{{ __('Conversations') }}">
++                @forelse ($conversations as $conversation)
++                    <li class="coven-inbox-row flex items-start gap-3 py-3" wire:key="conversation-{{ $conversation->getKey() }}">
++                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-chat-bubble-left-right" class="h-5 w-5" aria-hidden="true" /></span>
++                        <div class="coven-inbox-copy min-w-0">
++                            <p class="wrap-break-word font-semibold" title="{{ $conversation->getKey() }}">{{ $conversation->title ?: __('Untitled conversation') }}</p>
++                            <time class="coven-muted text-sm" datetime="{{ $conversation->updated_at->toAtomString() }}">{{ $conversation->updated_at->diffForHumans() }}</time>
++                        </div>
++                        <span class="coven-pill text-sm">{{ Str::headline($conversation->state) }}</span>
++                    </li>
++                @empty
++                    <li class="coven-empty flex flex-col items-center gap-2 py-5 text-center">
++                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-chat-bubble-left-right" class="h-5 w-5" aria-hidden="true" /></span>
++                        <h2 class="coven-empty-title font-semibold">{{ __('No conversations yet') }}</h2>
++                        <p class="coven-muted text-sm">{{ __('Your conversations will appear here.') }}</p>
++                    </li>
++                @endforelse
++            </ul>
++        </x-filament::section>
++    </div>
++</x-filament-panels::page>
+diff --git a/src/Pages/Conversations.php b/src/Pages/Conversations.php
+index e42b41eeb1f9a0ca28f5b2df47788d06aac78fee..2d9fd5bf43cf98f8ed8ab603d8057c35074f2358 100644
+--- a/src/Pages/Conversations.php
++++ b/src/Pages/Conversations.php
+@@ -16,6 +16,11 @@ final class Conversations extends Page
+ 
+     protected static string|\UnitEnum|null $navigationGroup = 'Social Network';
+ 
++    protected function getViewData(): array
++    {
++        return ['conversations' => app()->call([$this, 'conversations'])];
++    }
++
+     public function conversations(GetProfile $get, ListConversations $list): mixed
+     {
+         abort_unless(auth()->check(), 404);

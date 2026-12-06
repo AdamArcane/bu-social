@@ -1,0 +1,7 @@
+diff --git a/resources/views/pages/assets.blade.php b/resources/views/pages/assets.blade.php
+index c9d1b4ad6672749ebc7852b6bf06ee57a9d06f79..2aa90cfcbaa4cc204a4ec35f42409605225bcc99 100644
+--- a/resources/views/pages/assets.blade.php
++++ b/resources/views/pages/assets.blade.php
+@@ -1 +1 @@
+-<x-filament-panels::page><div class="space-y-2">@foreach($this->assets() as $asset)<div>{{ $asset->type }} — {{ $asset->state }} — {{ $asset->path }}</div>@endforeach</div></x-filament-panels::page>
++<x-filament-panels::page><div class="space-y-2">@foreach(app()->call([$this, 'assets']) as $asset)<div>{{ $asset->type }} — {{ $asset->state }} — {{ $asset->path }}</div>@endforeach</div></x-filament-panels::page>

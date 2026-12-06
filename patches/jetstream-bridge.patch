@@ -1,0 +1,18 @@
+diff --git a/src/Providers/FortifyServiceProvider.php b/src/Providers/FortifyServiceProvider.php
+index d1a92527797f0fe406c5ae4f01c9bcccd10b666a..0b751508005bd8b5f43e8341bfbc06142ae17640 100644
+--- a/src/Providers/FortifyServiceProvider.php
++++ b/src/Providers/FortifyServiceProvider.php
+@@ -36,11 +36,11 @@ class FortifyServiceProvider extends ServiceProvider
+         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
+ 
+-        // Strong default password policy for registration / reset / change.
++        // Shared password policy for registration, resets, and password changes.
+         // The breach check (uncompromised) only runs in production to avoid a
+         // network call — and flakiness — in tests and local dev.
+         Password::defaults(function () {
+-            $rule = Password::min(12)->mixedCase()->numbers()->symbols();
++            $rule = Password::min(8);
+ 
+             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
+         });

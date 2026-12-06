@@ -1,0 +1,305 @@
+{
+    "_hash": "cf9aec8a5bff6b4b76db50d0fdb22a66d8571145769910bdc48a63b5ba1c9aa9",
+    "patches": {
+        "liberusoftware/jetstream-bridge": [
+            {
+                "package": "liberusoftware/jetstream-bridge",
+                "description": "Relax the password rule to 8 characters (breach check still on in production)",
+                "url": "patches/jetstream-bridge.patch",
+                "sha256": "c0628a0e8055ddc515e8b6695f2c15318c1b3a6c3c06b3fef18a938f5d6674b4",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-analytics-filament": [
+            {
+                "package": "liberusoftware/module-social-network-analytics-filament",
+                "description": "Resolve the dashboard page method through the container when rendering",
+                "url": "patches/social-network-analytics-filament.patch",
+                "sha256": "f1cad60d547379ca38ebfac17c3b6ddea6e84050c27823ab095e88254c85be64",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-analytics": [
+            {
+                "package": "liberusoftware/module-social-network-analytics",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-analytics.patch",
+                "sha256": "eb92dd16f8f5bae475ea80a1c3f43a8c69c111d8bda9d5767dfda7995eceb2e9",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-communities-filament": [
+            {
+                "package": "liberusoftware/module-social-network-communities-filament",
+                "description": "Resolve the communities page method through the container when rendering",
+                "url": "patches/social-network-communities-filament.patch",
+                "sha256": "7f569ea9be4bec29ee5bd5f5a159c05d49a54deffb39a002688ef317a6a330d1",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-communities": [
+            {
+                "package": "liberusoftware/module-social-network-communities",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-communities.patch",
+                "sha256": "52796cc70e3c781733abc01ded41373c0b7f39b0d0ad0a912ed16fb26f0bec8d",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-discovery-filament": [
+            {
+                "package": "liberusoftware/module-social-network-discovery-filament",
+                "description": "Resolve the search page method through the container when rendering",
+                "url": "patches/social-network-discovery-filament.patch",
+                "sha256": "7daddcf87a7890c3d108deaa75b1d4a9e755c39f0d70a8509f6eda26ec39cb05",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-discovery": [
+            {
+                "package": "liberusoftware/module-social-network-discovery",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-discovery.patch",
+                "sha256": "ed633b56995f16fe98307ac1fec67b07bbb26d1a18c0c0b5ad333a3461e1f74c",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-engagement-filament": [
+            {
+                "package": "liberusoftware/module-social-network-engagement-filament",
+                "description": "Resolve the engagements page method through the container when rendering",
+                "url": "patches/social-network-engagement-filament.patch",
+                "sha256": "cfcfba8978d8a7d43c69adaf619f6b2cbff8f5a2376927bd55e27213047929f6",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-engagement": [
+            {
+                "package": "liberusoftware/module-social-network-engagement",
+                "description": "Allow several comments per member on one post, and add the actor relation; mark as a feature module",
+                "url": "patches/social-network-engagement.patch",
+                "sha256": "5f16a1d182478d25a755d06bcf648ee2df297ce3939a748e785e2f7fc7fe147c",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-events-filament": [
+            {
+                "package": "liberusoftware/module-social-network-events-filament",
+                "description": "Resolve the events page method through the container when rendering",
+                "url": "patches/social-network-events-filament.patch",
+                "sha256": "94bea973f88f7c96f52b59dcaf2e1c8bb12b9c488e3d1c916cfd6e5d2a1695ae",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-events": [
+            {
+                "package": "liberusoftware/module-social-network-events",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-events.patch",
+                "sha256": "588499b369be8da7eb56f3f457ab55e38f61cd7087918c7309e1ab734ee376c5",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-federation": [
+            {
+                "package": "liberusoftware/module-social-network-federation",
+                "description": "MariaDB-safe index names in the federation tables migration; mark as a feature module",
+                "url": "patches/social-network-federation.patch",
+                "sha256": "0cbdb6f05880d4d36caa2ca4ca65bfbd6f3dab817d84506ff55fa82d0a068643",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-feed-filament": [
+            {
+                "package": "liberusoftware/module-social-network-feed-filament",
+                "description": "Following feed page, comment threads and the private photo route; mark as a feature module",
+                "url": "patches/social-network-feed-filament.patch",
+                "sha256": "155cfb76f035aa8fae5286ccd99e530a5d6bd78004a3ce52fc8d9677f334c90f",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-feed": [
+            {
+                "package": "liberusoftware/module-social-network-feed",
+                "description": "Following feed: read, publish, like and comment on posts from people you follow; mark as a feature module",
+                "url": "patches/social-network-feed.patch",
+                "sha256": "56210e95e93335c67c4c84317287ac56198d545a8eb88e1fc055ef8fe4c30080",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-media-filament": [
+            {
+                "package": "liberusoftware/module-social-network-media-filament",
+                "description": "Resolve the assets page method through the container when rendering",
+                "url": "patches/social-network-media-filament.patch",
+                "sha256": "d8b725d248e0478ce8916da26d4fb589e82968f158a261e1156b7deb31c75372",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-media": [
+            {
+                "package": "liberusoftware/module-social-network-media",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-media.patch",
+                "sha256": "910c2938e689a70cbf0638ec0364cd8e02944f7dc45c396896662901a5752dfe",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-messaging-filament": [
+            {
+                "package": "liberusoftware/module-social-network-messaging-filament",
+                "description": "Resolve the conversations page methods through the container when rendering",
+                "url": "patches/social-network-messaging-filament.patch",
+                "sha256": "dee0cef1389e141f7f7dd6c706b322eff8eadb80609dbbe1c1bffcc55582186c",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-messaging": [
+            {
+                "package": "liberusoftware/module-social-network-messaging",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-messaging.patch",
+                "sha256": "7890108b00489213d51de426a222b1e8e6a6e19bb789e0a9bc5f213cf0fe2aea",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-moderation": [
+            {
+                "package": "liberusoftware/module-social-network-moderation",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-moderation.patch",
+                "sha256": "5efc6d7a03c111f3f6adddf2d13fb921076eb3abceb12e80e9ce2a7cb3ff87dd",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-notifications-filament": [
+            {
+                "package": "liberusoftware/module-social-network-notifications-filament",
+                "description": "Readable notifications list that links comment notifications to their post",
+                "url": "patches/social-network-notifications-filament.patch",
+                "sha256": "c31bf4aa3ac6a549b7bd6818086a0b94f5c10cd97dd6092b1fc3580b18be09c3",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-notifications": [
+            {
+                "package": "liberusoftware/module-social-network-notifications",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-notifications.patch",
+                "sha256": "cadff03bd2fe8704172b53c1ca5fbd91885efc96068d40a7524d80baa29a881d",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-profiles": [
+            {
+                "package": "liberusoftware/module-social-network-profiles",
+                "description": "MariaDB-safe profiles migration; allow saving an unchanged legacy handle; mark as a feature module",
+                "url": "patches/social-network-profiles.patch",
+                "sha256": "abcded9e2210b0155a5da69bd7036fae18a3975f74f8c5cedbdebc2528429d9d",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-publishing": [
+            {
+                "package": "liberusoftware/module-social-network-publishing",
+                "description": "Photos on publications (migration, model, CreatePublication::withPhoto); mark as a feature module",
+                "url": "patches/social-network-publishing.patch",
+                "sha256": "c25831be3208e8b485ec6ae648c8cefc5f9d394e1d788878d1f7b54e23cf0827",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-social-core": [
+            {
+                "package": "liberusoftware/module-social-network-social-core",
+                "description": "Mark as a feature module in module.json",
+                "url": "patches/social-network-social-core.patch",
+                "sha256": "20462942a576a66c4e02025749adcbec0877e49ea478b3c809f3079ac3ae71af",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
+        "liberusoftware/module-social-network-social-graph": [
+            {
+                "package": "liberusoftware/module-social-network-social-graph",
+                "description": "Create blocks after profiles so its foreign keys resolve; MariaDB-safe indexes; RemoveFollow action; mark as a feature module",
+                "url": "patches/social-network-social-graph.patch",
+                "sha256": "f66f5618e50a1bed8ecc4bd37db405d40dbe7144165da1cb7fb4d11598caed19",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}
