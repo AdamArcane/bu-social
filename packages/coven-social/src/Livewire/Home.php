@@ -6,6 +6,7 @@ namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Onboarding\FirstWeek;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
@@ -52,6 +53,11 @@ final class Home extends Component
         }
     }
 
+    public function dismissFirstWeek(FirstWeek $firstWeek): void
+    {
+        $firstWeek->dismiss(auth()->user());
+    }
+
     #[On('coven-post-published')]
     public function refreshFeed(): void
     {
@@ -65,6 +71,7 @@ final class Home extends Component
 
         return view('coven::livewire.home', [
             'items' => $feed['items'],
+            'firstWeek' => app(FirstWeek::class)->for(auth()->user(), $viewer),
             'hasMore' => $feed['hasMore'],
             'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
             'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],

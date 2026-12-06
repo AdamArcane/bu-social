@@ -5,6 +5,10 @@
     </div>
 
     <div class="space-y-3 px-3 sm:px-0">
+        @if ($firstWeek)
+            <x-coven::first-week :steps="$firstWeek" wire:key="first-week" />
+        @endif
+
         @livewire('coven::composer')
 
         <h2 class="sr-only">{{ __('Your feed') }}</h2>
@@ -107,4 +111,6 @@
             {{ __('Find a group') }} <span aria-hidden="true">&rarr;</span>
         </a>
     </section>
+
+    <x-coven::help-links />
 </x-slot:aside>
