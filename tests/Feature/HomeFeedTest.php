@@ -1,9 +1,10 @@
 <?php
 
 use App\Filament\App\Pages\Dashboard;
-use App\Filament\App\Pages\StarterGroups;
 use App\Models\GroupDiscussion;
 use App\Models\User;
+use Coven\Social\Livewire\Group;
+use Coven\Social\Livewire\Groups;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
@@ -24,14 +25,14 @@ it('opens the home feed for members who finished onboarding', function () {
 
 it('shows posts from active memberships in newest-first order and removes them after leaving', function () {
     $this->seed(StarterGroupsSeeder::class);
-    $viewer = User::factory()->create();
+    $viewer = User::factory()->create(['onboarding_completed_at' => now()]);
     $this->actingAs($viewer);
     $profiles = app(ProfileRepository::class);
     $member = $profiles->forUser($viewer->getKey());
 
     $groups = Community::query()->get()->keyBy('slug');
     foreach (['work-in-progress', 'small-wins'] as $slug) {
-        Livewire::test(StarterGroups::class)->call('join', $slug);
+        Livewire::test(Groups::class)->call('join', $slug);
     }
 
     $post = function (string $slug, string $title, int $minutesAgo) use ($groups): GroupDiscussion {
@@ -59,7 +60,7 @@ it('shows posts from active memberships in newest-first order and removes them a
     ]);
 
     $url = route('filament.app.pages.home-feed');
-    $discussionUrl = route('filament.app.pages.starter-groups', ['group' => 'small-wins', 'discussion' => $newest->getKey()]);
+    $discussionUrl = route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => $newest->getKey()]);
     $this->get($url)->assertOk()
         ->assertSeeInOrder(['Finally took a walk', 'A short check-in'])
         ->assertSeeInOrder(['Your groups', $groups->get('small-wins')->name, $groups->get('work-in-progress')->name, 'Find a group'])
@@ -67,7 +68,7 @@ it('shows posts from active memberships in newest-first order and removes them a
         ->assertDontSee('Hidden porch post');
     $this->get($discussionUrl)->assertOk()->assertSee('Finally took a walk');
 
-    Livewire::withQueryParams(['group' => 'small-wins'])->test(StarterGroups::class)->call('leave');
+    Livewire::test(Group::class, ['group' => 'small-wins'])->call('leave');
 
     $this->get($url)->assertSee('A short check-in')->assertDontSee('Finally took a walk');
     $this->get($discussionUrl)->assertNotFound();
@@ -79,7 +80,7 @@ it('shows posts from active memberships in newest-first order and removes them a
 it('paginates older posts from the same group', function () {
     $this->seed(StarterGroupsSeeder::class);
     $this->actingAs(User::factory()->create());
-    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
+    Livewire::test(Groups::class)->call('join', 'work-in-progress');
 
     $group = Community::query()->where('slug', 'work-in-progress')->firstOrFail();
     foreach (range(1, 16) as $number) {

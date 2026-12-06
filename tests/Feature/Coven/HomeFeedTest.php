@@ -67,7 +67,7 @@ it('links the shell to the community pages that already exist', function () {
         ->get(route('coven.home'))
         ->assertOk()
         ->assertSee(route('filament.app.pages.home-feed'), false)
-        ->assertSee(route('filament.app.pages.starter-groups'), false)
+        ->assertSee(route('coven.groups'), false)
         ->assertSee(route('coven.people'), false);
 });
 

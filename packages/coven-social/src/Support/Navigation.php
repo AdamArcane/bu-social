@@ -22,7 +22,7 @@ final class Navigation
             ['label' => __('Home'), 'route' => 'coven.home', 'icon' => 'home'],
             ['label' => __('People'), 'route' => 'coven.people', 'icon' => 'users'],
             ['label' => __('Community'), 'route' => 'filament.app.pages.home-feed', 'icon' => 'globe'],
-            ['label' => __('Groups'), 'route' => 'filament.app.pages.starter-groups', 'icon' => 'compass'],
+            ['label' => __('Groups'), 'route' => 'coven.groups', 'icon' => 'compass'],
             ['label' => __('Discover'), 'route' => 'coven.discover', 'icon' => 'compass'],
             ['label' => __('Notifications'), 'route' => 'coven.notifications', 'icon' => 'bell'],
             ['label' => __('Profile'), 'route' => 'coven.profile.self', 'icon' => 'user'],

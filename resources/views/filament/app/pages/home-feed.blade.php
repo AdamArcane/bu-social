@@ -18,8 +18,8 @@
                 @forelse ($posts as $post)
                     @continue(! $post->community || ! $post->profile)
                     @php
-                        $groupUrl = route('filament.app.pages.starter-groups', ['group' => $post->community->slug]);
-                        $discussionUrl = route('filament.app.pages.starter-groups', ['group' => $post->community->slug, 'discussion' => $post->getKey()]);
+                        $groupUrl = route('coven.groups.show', ['group' => $post->community->slug]);
+                        $discussionUrl = route('coven.groups.discussion', ['group' => $post->community->slug, 'discussion' => $post->getKey()]);
                     @endphp
                     <article class="coven-timeline-post" wire:key="home-discussion-{{ $post->getKey() }}">
                         <x-coven-avatar :name="$post->profile->user?->name ?? $post->profile->handle" />
@@ -41,7 +41,7 @@
                 @empty
                     <x-coven-empty-state icon="heroicon-o-chat-bubble-left-right" heading="Your group feed is quiet"
                         description="New discussions will appear here when someone posts in a group you’ve joined.">
-                        <a class="coven-button coven-button-secondary" href="{{ route('filament.app.pages.starter-groups') }}">Browse groups</a>
+                        <a class="coven-button coven-button-secondary" href="{{ route('coven.groups') }}">Browse groups</a>
                     </x-coven-empty-state>
                 @endforelse
 
@@ -56,7 +56,7 @@
                     <ul>
                         @foreach ($joinedGroups as $group)
                             <li>
-                                <a href="{{ route('filament.app.pages.starter-groups', ['group' => $group->slug]) }}">
+                                <a href="{{ route('coven.groups.show', ['group' => $group->slug]) }}">
                                     <x-coven-avatar :name="$group->name" />
                                     <span>{{ $group->name }}</span>
                                     <x-filament::icon icon="heroicon-o-chevron-right" aria-hidden="true" />
@@ -76,7 +76,7 @@
                     <ul>
                         @foreach ($suggestedGroups as $group)
                             <li>
-                                <a href="{{ route('filament.app.pages.starter-groups', ['group' => $group->slug]) }}">
+                                <a href="{{ route('coven.groups.show', ['group' => $group->slug]) }}">
                                     <span>{{ $group->name }}</span>
                                     <small>{{ $group->description }}</small>
                                 </a>

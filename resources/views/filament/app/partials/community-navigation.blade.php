@@ -2,8 +2,8 @@
     @php
         $destinations = [
             ['Home', 'heroicon-o-home', 'filament.app.pages.home-feed', ['filament.app.pages.home-feed']],
-            ['Groups', 'heroicon-o-user-group', 'filament.app.pages.starter-groups', ['filament.app.pages.starter-groups']],
-            ['People', 'heroicon-o-magnifying-glass', 'filament.app.pages.member-search', ['filament.app.pages.member-search', 'filament.app.pages.member-profile']],
+            ['Groups', 'heroicon-o-user-group', 'coven.groups', ['coven.groups', 'coven.groups.*']],
+            ['People', 'heroicon-o-magnifying-glass', 'coven.people', ['coven.people', 'coven.profile']],
         ];
 
         if (Route::has('coven.home')) {
