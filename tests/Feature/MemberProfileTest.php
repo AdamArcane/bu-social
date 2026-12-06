@@ -95,8 +95,7 @@ it('lets members view their private profile and update the bio with their existi
 
 it('follows and unfollows a member from their profile', function () {
     $this->actingAs($this->viewer->user);
-    $feedUrl = route('filament.app.pages.entries');
-    $this->get($feedUrl)->assertSee('Find people');
+    $feedUrl = route('coven.home');
 
     $this->actingAs($this->author->user);
     Livewire::test(Entries::class)
@@ -108,8 +107,7 @@ it('follows and unfollows a member from their profile', function () {
 
     $page = Livewire::test(MemberProfile::class, ['handle' => $this->author->handle]);
     $page->call('follow')->call('follow')->assertSee('Following');
-    // The upstream following feed still links to the old address, which redirects.
-    $this->get($feedUrl)->assertSee('A post for my followers')->assertSee($this->oldUrl);
+    $this->get($feedUrl)->assertSee('A post for my followers')->assertSee($this->url);
 
     $page->call('unfollow')->assertDontSee('Following');
     $this->get($feedUrl)->assertDontSee('A post for my followers');

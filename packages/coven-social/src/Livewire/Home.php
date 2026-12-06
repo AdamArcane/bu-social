@@ -4,18 +4,34 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use Coven\Social\Feed\HomeTimeline;
+use Coven\Social\Feed\MixedTimeline;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
+use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
+use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 final class Home extends Component
 {
+    #[Url(as: 'show', except: 'all')]
+    public string $show = 'all';
+
     public int $limit = 0;
 
     public function mount(): void
     {
+        $this->limit = $this->pageSize();
+        $this->normalizeShow();
+    }
+
+    public function updatedShow(): void
+    {
+        $this->normalizeShow();
         $this->limit = $this->pageSize();
     }
 
@@ -24,25 +40,46 @@ final class Home extends Component
         $this->limit += $this->pageSize();
     }
 
+    public function toggleLike(string $postId, bool $like, InteractWithFollowingPost $interact): void
+    {
+        try {
+            $interact->like($this->viewer(), $postId, $like);
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (InvalidArgumentException) {
+            // The like was refused; re-rendering shows the true state again.
+        }
+    }
+
     #[On('coven-post-published')]
     public function refreshFeed(): void
     {
-        // Re-rendering re-reads the feed; the author's new entry is already written.
+        // Re-rendering re-reads the feed, so the author's new post is already there.
     }
 
-    public function render(): View
+    public function render(MixedTimeline $timeline): View
     {
-        $viewer = app(GetProfile::class)->forUser((int) auth()->id());
-        $timeline = app(HomeTimeline::class);
-
-        // One extra row tells us whether "load more" has anything to load.
-        $posts = $timeline->forViewer($viewer, $this->limit + 1);
+        $viewer = $this->viewer();
+        $feed = $timeline->forViewer($viewer, $this->limit, $this->show);
 
         return view('coven::livewire.home', [
-            'posts' => $posts->take($this->limit),
-            'hasMore' => $posts->count() > $this->limit,
-            'viewer' => $viewer,
+            'items' => $feed['items'],
+            'hasMore' => $feed['hasMore'],
+            'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
+            'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],
         ])->layout('coven::layouts.app', ['title' => __('Home')]);
+    }
+
+    private function viewer(): Profile
+    {
+        return app(GetProfile::class)->forUser((int) auth()->id());
+    }
+
+    private function normalizeShow(): void
+    {
+        if (! in_array($this->show, MixedTimeline::SHOW, true)) {
+            $this->show = 'all';
+        }
     }
 
     private function pageSize(): int

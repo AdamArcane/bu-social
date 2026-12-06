@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Coven\Social\Feed;
+
+use App\Models\GroupDiscussion;
+use App\Support\MemberProfileAccess;
+use App\Support\StarterGroupAccess;
+use Carbon\CarbonInterface;
+use Coven\Social\Support\Avatar;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Liberu\SocialNetwork\Feed\Actions\GetFollowingPosts;
+use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
+use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
+
+/**
+ * The home feed: posts from you and the people you follow, and discussions from your
+ * groups, in one stream, newest first. Never ranked.
+ *
+ * Each source is read through the rules its own pages use (GetFollowingPosts for posts,
+ * StarterGroupAccess for groups). Paging re-reads the newest $limit of each source and
+ * merges them, so new items push older ones down instead of being skipped or repeated.
+ */
+final readonly class MixedTimeline
+{
+    public const SHOW = ['all', 'people', 'groups'];
+
+    public function __construct(private GetFollowingPosts $posts, private InteractWithFollowingPost $interact) {}
+
+    /** @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool} */
+    public function forViewer(Profile $viewer, int $limit, string $show = 'all'): array
+    {
+        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->posts->query($viewer)
+            ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
+        $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1);
+
+        $merged = $posts->concat($discussions)
+            ->sortByDesc(fn (PostView|DiscussionView $item): string => $this->sortKey($item))
+            ->values();
+
+        return ['items' => $merged->take($limit), 'hasMore' => $merged->count() > $limit];
+    }
+
+    public function post(Profile $viewer, string $postId): ?PostView
+    {
+        if (! Str::isUuid($postId)) {
+            return null;
+        }
+
+        $post = $this->posts->query($viewer)->find($postId);
+
+        return $post === null ? null : $this->postViews($viewer, $post->newCollection([$post]))->first();
+    }
+
+    /**
+     * @param  Collection<int, Publication>  $publications
+     * @return Collection<int, PostView>
+     */
+    private function postViews(Profile $viewer, Collection $publications): Collection
+    {
+        if ($publications->isEmpty()) {
+            return collect();
+        }
+
+        $publications->loadMissing('author.user');
+        $ids = $publications->modelKeys();
+        $canInteract = Gate::allows('social-network.engagement.create', [$viewer]);
+        $engagements = $this->interact->visibleEngagements($viewer)->where('target_type', 'publication')->whereIn('target_id', $ids);
+
+        $likes = $canInteract ? (clone $engagements)->where(['kind' => 'reaction', 'reaction_type' => 'like'])
+            ->selectRaw('target_id, count(*) as total')->groupBy('target_id')->pluck('total', 'target_id') : collect();
+        $liked = $canInteract ? (clone $engagements)->where(['kind' => 'reaction', 'reaction_type' => 'like'])
+            ->where('actor_profile_id', $viewer->getKey())->pluck('target_id')->flip() : collect();
+        $comments = (clone $engagements)->where('kind', 'comment')
+            ->selectRaw('target_id, count(*) as total')->groupBy('target_id')->pluck('total', 'target_id');
+        $viewable = $this->viewable($viewer, $publications->pluck('author_profile_id'));
+
+        return $publications->map(function (Publication $post) use ($viewer, $likes, $liked, $comments, $viewable): PostView {
+            /** @var Profile $author */
+            $author = $post->getRelation('author');
+            $user = $author->getRelation('user');
+            $id = (string) $post->getKey();
+
+            return new PostView(
+                id: $id,
+                authorName: (string) ($user?->getAttribute('name') ?: $author->handle),
+                authorHandle: (string) $author->handle,
+                authorAvatarUrl: Avatar::url($author, $user),
+                title: $post->title,
+                body: (string) $post->body,
+                audience: (string) $post->audience,
+                publishedAt: $post->published_at ?? $post->created_at,
+                isOwn: $author->is($viewer),
+                photoUrl: $post->photo_path ? route('filament.app.following.photo', ['postId' => $id]) : null,
+                photoAlt: $post->photo_alt,
+                likeCount: (int) ($likes[$id] ?? 0),
+                liked: isset($liked[$id]),
+                commentCount: (int) ($comments[$id] ?? 0),
+                authorViewable: isset($viewable[$author->getKey()]),
+            );
+        })->values();
+    }
+
+    /** @return Collection<int, DiscussionView> */
+    private function discussionViews(Profile $viewer, int $limit): Collection
+    {
+        $joined = StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id');
+        $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->select('id');
+
+        $discussions = StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
+            ->with(['community', 'profile.user'])->withCount('replies')
+            ->latest('created_at')->latest('id')->limit($limit)->get();
+        $viewable = $this->viewable($viewer, $discussions->pluck('profile_id'));
+
+        return $discussions->map(fn (GroupDiscussion $item): DiscussionView => new DiscussionView(
+            id: (int) $item->getKey(),
+            groupSlug: (string) $item->community->slug,
+            groupName: (string) $item->community->name,
+            title: (string) $item->title,
+            excerpt: Str::limit(preg_replace('/\s+/', ' ', trim((string) $item->body)) ?? '', 220),
+            author: $item->profile,
+            authorViewable: isset($viewable[$item->profile_id]),
+            isOwn: $item->profile_id === $viewer->getKey(),
+            replyCount: (int) $item->replies_count,
+            createdAt: $item->created_at,
+        ));
+    }
+
+    /** @return Collection<string, string> */
+    private function viewable(Profile $viewer, Collection $profileIds): Collection
+    {
+        return MemberProfileAccess::visibleProfiles($viewer)->whereKey($profileIds->unique()->all())->pluck('id', 'id');
+    }
+
+    /** Newest first; ties broken by kind and id so the order never shuffles between loads. */
+    private function sortKey(PostView|DiscussionView $item): string
+    {
+        $time = $item instanceof PostView ? $item->publishedAt : $item->createdAt;
+
+        return $this->stamp($time).'|'.($item instanceof PostView ? 'p|'.$item->id : 'd|'.str_pad((string) $item->id, 20, '0', STR_PAD_LEFT));
+    }
+
+    private function stamp(CarbonInterface $time): string
+    {
+        return $time->copy()->utc()->format('YmdHis.u');
+    }
+}

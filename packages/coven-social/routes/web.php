@@ -7,11 +7,13 @@ use Coven\Social\Livewire\Groups;
 use Coven\Social\Livewire\Home;
 use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\People;
+use Coven\Social\Livewire\Post;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureOnboarded::class])
     ->group(function (): void {
         Route::livewire('/home', Home::class)->name('coven.home');
+        Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('coven.post');
         Route::livewire('/people', People::class)->name('coven.people');
         Route::livewire('/groups', Groups::class)->name('coven.groups');
         Route::livewire('/groups/{group}', Group::class)->where('group', '[a-z0-9-]+')->name('coven.groups.show');

@@ -6,8 +6,8 @@
                     <h1 id="timeline-heading">Home Feed</h1>
                     <p>Latest from your groups</p>
                 </div>
-                @if (Route::has('filament.app.pages.entries') && \Liberu\SocialNetwork\Feed\Filament\Pages\Entries::canAccess())
-                    <a class="coven-button coven-button-primary" href="{{ route('filament.app.pages.entries') }}#feed-post-body">
+                @if (Route::has('coven.home'))
+                    <a class="coven-button coven-button-primary" href="{{ route('coven.home', ['compose' => 1]) }}">
                         <x-filament::icon icon="heroicon-o-pencil-square" aria-hidden="true" />
                         Write a post
                     </a>

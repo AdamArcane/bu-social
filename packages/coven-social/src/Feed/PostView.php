@@ -21,6 +21,12 @@ final readonly class PostView
         public string $audience,
         public CarbonInterface $publishedAt,
         public bool $isOwn,
+        public ?string $photoUrl = null,
+        public ?string $photoAlt = null,
+        public int $likeCount = 0,
+        public bool $liked = false,
+        public int $commentCount = 0,
+        public bool $authorViewable = false,
     ) {}
 
     public function initials(): string

@@ -1,4 +1,4 @@
-@props(['post'])
+@props(['post', 'canLike' => false, 'linked' => true])
 @php
     /** @var \Coven\Social\Feed\PostView $post */
     $audience = [
@@ -10,14 +10,26 @@
     $relative = $published->diffInHours(now()) < 24
         ? $published->diffForHumans(short: true)
         : ($published->isCurrentYear() ? $published->translatedFormat('j M') : $published->translatedFormat('j M Y'));
+    $postUrl = route('coven.post', ['post' => $post->id]);
+    $profileUrl = $post->authorViewable ? route('coven.profile', ['handle' => $post->authorHandle]) : null;
 @endphp
 <article {{ $attributes->class('animate-settle rounded-card border border-line/80 bg-surface px-4 py-4 transition-shadow duration-300 hover:shadow-soft sm:px-5') }}
          aria-labelledby="post-{{ $post->id }}-author">
     <header class="flex items-center gap-3">
-        <x-coven::avatar :name="$post->authorName" :url="$post->authorAvatarUrl" :initials="$post->initials()" />
+        @if ($profileUrl)
+            <a href="{{ $profileUrl }}" wire:navigate tabindex="-1" aria-hidden="true" class="shrink-0">
+                <x-coven::avatar :name="$post->authorName" :url="$post->authorAvatarUrl" :initials="$post->initials()" />
+            </a>
+        @else
+            <x-coven::avatar :name="$post->authorName" :url="$post->authorAvatarUrl" :initials="$post->initials()" class="shrink-0" />
+        @endif
         <div class="min-w-0 flex-1 leading-tight">
             <p id="post-{{ $post->id }}-author" class="truncate text-[0.95rem] font-medium text-ink">
-                {{ $post->authorName }}
+                @if ($profileUrl)
+                    <a href="{{ $profileUrl }}" wire:navigate class="hover:underline hover:decoration-line-strong hover:underline-offset-4">{{ $post->authorName }}</a>
+                @else
+                    {{ $post->authorName }}
+                @endif
                 @if ($post->isOwn)
                     <span class="ml-1 rounded-full bg-calm-soft px-2 py-0.5 align-middle text-[0.65rem] font-medium tracking-wide text-calm-text uppercase">{{ __('You') }}</span>
                 @endif
@@ -25,7 +37,13 @@
             <p class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-muted">
                 <span>{{ '@'.$post->authorHandle }}</span>
                 <span aria-hidden="true">&middot;</span>
-                <time datetime="{{ $published->toIso8601String() }}" title="{{ $published->translatedFormat('l j F Y, H:i') }}">{{ $relative }}</time>
+                @if ($linked)
+                    <a href="{{ $postUrl }}" wire:navigate class="hover:text-ink hover:underline hover:underline-offset-4">
+                        <time datetime="{{ $published->toIso8601String() }}" title="{{ $published->translatedFormat('l j F Y, H:i') }}">{{ $relative }}</time>
+                    </a>
+                @else
+                    <time datetime="{{ $published->toIso8601String() }}" title="{{ $published->translatedFormat('l j F Y, H:i') }}">{{ $relative }}</time>
+                @endif
                 @if ($audience)
                     <span aria-hidden="true">&middot;</span>
                     <span class="inline-flex items-center gap-1" title="{{ __('Visible to: :audience', ['audience' => $audience['label']]) }}">
@@ -41,6 +59,52 @@
         @if ($post->title)
             <h2 class="mb-1.5 font-display text-lg leading-snug font-medium text-ink">{{ $post->title }}</h2>
         @endif
-        <p class="text-[1.0625rem] leading-relaxed break-words whitespace-pre-line text-ink">{{ $post->body }}</p>
+        @if (trim($post->body) !== '')
+            <p class="text-[1.0625rem] leading-relaxed break-words whitespace-pre-line text-ink">{{ $post->body }}</p>
+        @endif
+
+        @if ($post->photoUrl)
+            <figure class="mt-3 overflow-hidden rounded-2xl border border-line/70 bg-surface-sunken/50">
+                <img src="{{ $post->photoUrl }}" alt="{{ $post->photoAlt }}" loading="{{ $linked ? 'lazy' : 'eager' }}" decoding="async"
+                     class="max-h-[32rem] min-h-40 w-full object-cover">
+            </figure>
+        @endif
+
+        <footer class="-ml-2 mt-3 flex items-center gap-1 text-sm text-ink-muted">
+            @if ($canLike)
+                <button type="button"
+                        x-data="{ liked: @js($post->liked), count: {{ $post->likeCount }} }"
+                        x-on:click="liked = ! liked; count += liked ? 1 : -1; $wire.toggleLike('{{ $post->id }}', liked)"
+                        x-bind:aria-pressed="liked"
+                        x-bind:class="liked ? 'text-warm-text' : 'hover:text-ink'"
+                        class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors duration-200 hover:bg-warm-soft/50 {{ $post->liked ? 'text-warm-text' : '' }}">
+                    <x-coven::icon name="heart" class="size-[1.1rem] transition-transform duration-200 group-active:scale-90"
+                                   x-bind:style="liked ? 'fill: currentColor' : ''" />
+                    <span class="tabular-nums" x-text="count">{{ $post->likeCount }}</span>
+                    <span class="sr-only">{{ __('Like') }}</span>
+                </button>
+            @else
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5">
+                    <x-coven::icon name="heart" class="size-[1.1rem]" />
+                    <span class="tabular-nums">{{ $post->likeCount }}</span>
+                    <span class="sr-only">{{ trans_choice(':count like|:count likes', $post->likeCount) }}</span>
+                </span>
+            @endif
+
+            @if ($linked)
+                <a href="{{ $postUrl }}#comments" wire:navigate
+                   class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors duration-200 hover:bg-calm-soft/60 hover:text-ink">
+                    <x-coven::icon name="message" class="size-[1.1rem]" />
+                    <span class="tabular-nums">{{ $post->commentCount }}</span>
+                    <span class="sr-only">{{ trans_choice(':count comment|:count comments', $post->commentCount) }}</span>
+                </a>
+            @else
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5">
+                    <x-coven::icon name="message" class="size-[1.1rem]" />
+                    <span class="tabular-nums">{{ $post->commentCount }}</span>
+                    <span class="sr-only">{{ trans_choice(':count comment|:count comments', $post->commentCount) }}</span>
+                </span>
+            @endif
+        </footer>
     </div>
 </article>

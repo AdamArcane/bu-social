@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Actions\CreatePublication;
 use Liberu\SocialNetwork\Publishing\Actions\PublishPublication;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Throwable;
 
 /**
  * Coven's post composer. Drives the upstream publishing actions; it replaces the
@@ -16,31 +22,71 @@ use Livewire\Component;
  */
 final class Composer extends Component
 {
+    use WithFileUploads;
+
     public string $body = '';
+
+    public ?UploadedFile $photo = null;
+
+    public string $photoAlt = '';
 
     public string $audience = 'public';
 
     public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish): void
     {
         $this->body = trim($this->body);
+        $this->photoAlt = trim($this->photoAlt);
 
         $this->validate([
-            'body' => ['required', 'string', 'max:'.$this->maxLength()],
+            'body' => [$this->photo === null ? 'required' : 'nullable', 'string', 'max:'.$this->maxLength()],
             'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
+            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
+            'photoAlt' => ['required_with:photo', 'string', 'max:500'],
         ], [
             'body.required' => __('Write something first.'),
             'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
+            'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG or WebP.'),
+            'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG or WebP.'),
+            'photo.max' => __('That photo is over 5 MB. Try a smaller one.'),
+            'photoAlt.required_with' => __('Describe the photo in a few words, so everyone can enjoy it.'),
         ]);
 
         $author = $profiles->forUser((int) auth()->id());
-        $publish->handle($author, $create->handle($author, [
-            'kind' => 'post',
-            'audience' => $this->audience,
-            'body' => $this->body,
-        ]));
+        $attributes = ['kind' => 'post', 'audience' => $this->audience, 'body' => $this->body];
 
-        $this->reset('body');
+        // Photos are stored the way the following feed stores them, so its photo route serves them.
+        $path = null;
+        if ($this->photo !== null) {
+            $path = $this->photo->store('following-photos', ['disk' => 'local', 'visibility' => 'private']);
+            if ($path === false) {
+                throw ValidationException::withMessages(['photo' => __('The photo could not be saved. Try again.')]);
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($author, $attributes, $path, $create, $publish): void {
+                $post = $path === null
+                    ? $create->handle($author, $attributes)
+                    : $create->withPhoto($author, $attributes, $path, $this->photoAlt);
+
+                $publish->handle($author, $post);
+            });
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                Storage::disk('local')->delete($path);
+            }
+
+            throw $exception;
+        }
+
+        $this->reset('body', 'photo', 'photoAlt');
         $this->dispatch('coven-post-published');
+    }
+
+    public function removePhoto(): void
+    {
+        $this->reset('photo', 'photoAlt');
+        $this->resetValidation(['photo', 'photoAlt']);
     }
 
     public function render(): View

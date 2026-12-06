@@ -38,6 +38,29 @@
                 <p id="{{ $uid }}-error" role="alert" class="mt-1 text-sm text-warm-text">{{ $message }}</p>
             @enderror
 
+            {{-- Photo preview and its description. --}}
+            <div wire:loading.flex wire:target="photo" class="mt-3 h-24 items-center justify-center gap-2 rounded-2xl bg-surface-sunken/60 text-sm text-ink-muted">
+                <x-coven::icon name="loader" class="size-4 animate-spin" /> {{ __('Adding your photo…') }}
+            </div>
+            @if ($photo && ! $errors->has('photo'))
+                <div class="mt-3 space-y-2" wire:loading.remove wire:target="photo">
+                    <div class="relative overflow-hidden rounded-2xl border border-line/80 bg-surface-sunken/40">
+                        <img src="{{ $photo->temporaryUrl() }}" alt="" class="max-h-80 w-full object-contain">
+                        <button type="button" wire:click="removePhoto"
+                                class="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-full bg-ink/70 text-on-ink backdrop-blur transition-colors hover:bg-ink/85"
+                                aria-label="{{ __('Remove photo') }}">
+                            <span aria-hidden="true" class="text-lg leading-none">&times;</span>
+                        </button>
+                    </div>
+                    <label for="{{ $uid }}-alt" class="block text-xs font-medium text-ink-muted">{{ __('Describe the photo') }} <span class="font-normal text-ink-faint">{{ __('for people who use screen readers') }}</span></label>
+                    <input id="{{ $uid }}-alt" wire:model="photoAlt" maxlength="500" placeholder="{{ __('e.g. Morning light on a mug of tea') }}"
+                           @error('photoAlt') aria-invalid="true" aria-describedby="{{ $uid }}-alt-error" @enderror
+                           class="w-full rounded-xl border border-line bg-canvas/50 px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none">
+                    @error('photoAlt') <p id="{{ $uid }}-alt-error" role="alert" class="text-sm text-warm-text">{{ $message }}</p> @enderror
+                </div>
+            @endif
+            @error('photo') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
+
             <div class="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
                 {{-- Audience --}}
                 <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
@@ -72,6 +95,14 @@
                     </div>
                 </div>
 
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-within:ring-2 focus-within:ring-calm/40"
+                       title="{{ __('Add a photo') }}">
+                    <x-coven::icon name="image" class="size-4" />
+                    <span class="hidden sm:inline">{{ __('Photo') }}</span>
+                    <span class="sr-only sm:hidden">{{ __('Add a photo') }}</span>
+                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                </label>
+
                 <div class="ml-auto flex items-center gap-3">
                     <span x-cloak x-show="shared" x-transition.opacity.duration.300ms role="status" class="text-sm text-calm-text">{{ __('Shared') }}</span>
 
@@ -82,7 +113,7 @@
 
                     <button type="submit"
                             wire:loading.attr="disabled" wire:target="publish"
-                            x-bind:disabled="length === 0 && ! $wire.body"
+                            x-bind:disabled="length === 0 && ! $wire.body && ! $wire.photo"
                             class="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2 text-sm font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100">
                         <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="publish" />
                         {{ __('Share') }}

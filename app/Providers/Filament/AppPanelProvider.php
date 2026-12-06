@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\ModulePlugins;
 use App\Support\PanelNavigation;
 use App\Support\ThemeColors;
+use Coven\Social\Http\Middleware\RedirectOldFeed;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -71,6 +72,8 @@ class AppPanelProvider extends PanelProvider
             ->plugins(app(ModulePlugins::class)->forPanel('app'))
             ->authMiddleware([
                 Authenticate::class,
+                // The member feed moved to the Coven shell; old feed links follow it there.
+                RedirectOldFeed::class,
             ]);
     }
 }
