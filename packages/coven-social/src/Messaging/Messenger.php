@@ -165,13 +165,18 @@ final readonly class Messenger
         return true;
     }
 
+    /** Sends, then marks the conversation read for the sender: replying means you have read it. */
     private function deliver(Profile $viewer, string $conversationId, string $body): Message
     {
         try {
-            return $this->sendMessage->handle($viewer, $conversationId, $body, [], (bool) config('coven.messages.encrypt', true));
+            $message = $this->sendMessage->handle($viewer, $conversationId, $body, [], (bool) config('coven.messages.encrypt', true));
         } catch (InvalidArgumentException) {
             throw new MessagingRefused(__('That message could not be sent. Please check it and try again.'));
         }
+
+        $this->markRead->handle($viewer, $conversationId);
+
+        return $message;
     }
 
     private function guardMember(string $me, string $conversationId): void

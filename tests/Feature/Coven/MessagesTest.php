@@ -1,12 +1,11 @@
 <?php
 
-use App\Models\User;
 use Coven\Social\Livewire\Conversation;
 use Coven\Social\Livewire\Messages;
 use Coven\Social\Livewire\NewMessage;
 use Coven\Social\Messaging\Inbox;
-use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\MessagingRefused;
+use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\Presenter;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Carbon;
@@ -202,6 +201,19 @@ it('shows the conversation with its messages and marks it read', function () {
         ->assertDontSee('<b>bold</b>', false);
 
     expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0);
+});
+
+it('counts a conversation as read once you reply', function () {
+    messagingFollow($this->rowan, $this->ash);
+    messagingFollow($this->ash, $this->rowan);
+    $conversation = messagingSend($this->ash, $this->rowan, 'Coffee Saturday?')->conversation_id;
+
+    $this->travel(1)->minutes();
+    $this->actingAs($this->rowan->user);
+    app(Messenger::class)->send($this->rowan, $conversation, 'Yes please.');
+
+    expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0)
+        ->and(app(Inbox::class)->unreadCount($this->ash))->toBe(1);
 });
 
 it('stores message text encrypted', function () {

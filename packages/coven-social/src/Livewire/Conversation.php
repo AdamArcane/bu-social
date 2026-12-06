@@ -7,8 +7,8 @@ namespace Coven\Social\Livewire;
 use App\Support\MemberProfileAccess;
 use Coven\Social\Messaging\ConversationSummary;
 use Coven\Social\Messaging\Inbox;
-use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\MessagingRefused;
+use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\Presenter;
 use Illuminate\Contracts\View\View;
 use Liberu\SocialNetwork\Messaging\Models\Message;
@@ -85,7 +85,6 @@ final class Conversation extends Component
         }
 
         $this->body = '';
-        $messenger->markRead($this->viewer(), $this->conversationId);
         $this->dispatch('coven-message-sent');
     }
 
