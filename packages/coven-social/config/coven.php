@@ -82,4 +82,20 @@ return [
     'compose' => [
         'max_length' => 5000,
     ],
+
+    'messages' => [
+        // Longest single message, in characters.
+        'max_length' => 4000,
+
+        // Pacing. Generous for real conversation, tight enough to stop a flood.
+        'per_minute' => 30,
+        'new_conversations_per_day' => 20,
+
+        // First messages to people outside your circle (no follow, no shared group).
+        'requests_per_day' => 5,
+
+        // Store message text encrypted with the app key. Protects backups and database dumps;
+        // it is not end-to-end encryption, since the server can still read messages.
+        'encrypt' => true,
+    ],
 ];

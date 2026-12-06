@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Coven\Social\Support;
 
 use App\Support\PanelNavigation;
+use Coven\Social\Messaging\Inbox;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
-use Liberu\SocialNetwork\Messaging\Filament\Pages\Conversations;
 use Liberu\SocialNetwork\Notifications\Filament\Pages\Notifications;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -37,7 +37,7 @@ final class Navigation
 
     /**
      * Notifications and messages: icons in the phone header, rail items on desktop.
-     * They still open the /app pages until those move into the shell.
+     * Notifications still open the /app page until it moves into the shell.
      *
      * @return list<array{label: string, route: string, icon: string, active: bool, count: int}>
      */
@@ -49,9 +49,7 @@ final class Navigation
             $items[] = ['label' => __('Notifications'), 'route' => 'filament.app.pages.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications()];
         }
 
-        if (self::pageAvailable('filament.app.pages.conversations', Conversations::class)) {
-            $items[] = ['label' => __('Messages'), 'route' => 'filament.app.pages.conversations', 'icon' => 'message', 'also' => [], 'count' => 0];
-        }
+        $items[] = ['label' => __('Messages'), 'route' => 'coven.messages', 'icon' => 'message', 'also' => ['coven.messages.*'], 'count' => self::unreadMessages()];
 
         return self::resolve($items);
     }
@@ -224,6 +222,19 @@ final class Navigation
             $profile = app(GetProfile::class)->forUser((int) auth()->id());
 
             return SocialNotification::query()->where('profile_id', $profile->getKey())->where('state', 'unread')->count();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    private static function unreadMessages(): int
+    {
+        if (! auth()->check()) {
+            return 0;
+        }
+
+        try {
+            return app(Inbox::class)->unreadCount(app(GetProfile::class)->forUser((int) auth()->id()));
         } catch (Throwable) {
             return 0;
         }
