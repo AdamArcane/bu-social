@@ -7,56 +7,8 @@
 }
 
 .coven-public *, .coven-public *::before, .coven-public *::after { box-sizing: border-box; }
-.coven-wrap { width: min(74rem, calc(100% - 2.5rem)); margin-inline: auto; }
-.coven-public-header { background: var(--coven-paper); border-bottom: 1px solid var(--coven-border); }
 
-.coven-public-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    min-height: 4.5rem;
-}
-
-.coven-public-bar > a, .cs-logo a { display: inline-flex; text-decoration: none; }
-
-.coven-landing-hero {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(2rem, 6vw, 6rem);
-    align-items: center;
-    padding-block: clamp(2rem, 5vw, 4.75rem);
-}
-
-.coven-landing-copy h1, .coven-topics h2 {
-    margin: 0;
-    font-family: var(--coven-display);
-    font-weight: 400;
-    letter-spacing: -.055em;
-}
-
-.coven-landing-copy h1 { max-width: 15ch; font-size: clamp(2.65rem, 5.7vw, 6rem); line-height: 1.02; text-wrap: balance; }
-.coven-landing-copy em { color: var(--coven-link); font-weight: inherit; }
-.coven-landing-copy p { max-width: 39ch; margin-block: 1.5rem; color: var(--coven-muted); font-size: clamp(1rem, 1.8vw, 1.125rem); }
-/* The tagline sits above the headline as a quiet italic kicker, led in by a short pink rule. */
-.coven-landing-copy .coven-landing-tagline { display: flex; align-items: center; gap: .75rem; max-width: none; margin: 0 0 1.25rem; color: var(--coven-link); font: italic 400 clamp(1.1rem, 1.6vw, 1.3rem)/1.2 var(--coven-display); letter-spacing: -.01em; }
-.coven-landing-tagline::before { content: ""; width: 2rem; height: 2px; border-radius: 2px; background: var(--bu-pink); }
-.coven-landing-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
-.coven-landing-image { overflow: hidden; aspect-ratio: 1.1; border-radius: 1.6rem; background: #263b40; box-shadow: var(--coven-shadow); }
-.coven-landing-image img, .cs-art img, .coven-island-scene { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
-
-.coven-topics { padding-block: clamp(2rem, 5vw, 4rem); background: var(--coven-paper); border-top: 1px solid var(--coven-border); }
-.coven-topics h2 { font-size: clamp(2.2rem, 4vw, 3.35rem); line-height: 1.1; }
-.coven-topic-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; padding: 0; margin: 1.4rem 0 0; list-style: none; }
-.coven-topic-list li { padding: 1.25rem; background: var(--coven-canvas); border: 1px solid var(--coven-border); border-radius: var(--coven-radius); }
-.coven-topic-list svg { display: block; width: 1.4rem; color: var(--coven-link); }
-.coven-topic-list h3 { margin: .65rem 0 .25rem; font-size: 1.05rem; }
-.coven-topic-list p { margin: 0; color: var(--coven-muted); font-size: .9rem; }
-
-@media (max-width: 44rem) {
-    .coven-landing-hero, .coven-topic-list { grid-template-columns: 1fr; }
-    .coven-landing-image { aspect-ratio: 1.55; border-radius: var(--coven-radius); }
-}
+.cs-logo a { display: inline-flex; text-decoration: none; }
 
 /*
  * Sign-in pages. Light by default: cream page, the lighthouse photo framed beside the form.
@@ -79,14 +31,6 @@
 .cs-theme .cs-theme-sun { display: none; }
 .dark .cs-theme .cs-theme-sun { display: block; }
 .dark .cs-theme .cs-theme-moon { display: none; }
-
-/* The Island scene's swells drift slowly, only for people who have not asked for less motion. */
-@media (prefers-reduced-motion: no-preference) {
-    .coven-island-swell { animation: coven-swell 14s ease-in-out infinite alternate; }
-    .coven-island-swell--slow { animation-duration: 22s; animation-direction: alternate-reverse; }
-}
-
-@keyframes coven-swell { from { transform: translateX(0); } to { transform: translateX(-60px); } }
 
 .cs-logo { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; margin-block: 1.25rem; }
 .dark .cs-logo { margin-block: -1.75rem 1.25rem; }

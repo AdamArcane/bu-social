@@ -4,8 +4,13 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Route;
 
+// The public front door. Signed-in members have nothing to do here, so they go straight on to their Home.
 Route::get('/', function () {
-    return view('welcome');
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return view('coven::pages.landing');
 });
 
 // Authenticated home — super admins land in the "admin" panel, members who have not
