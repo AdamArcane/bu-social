@@ -7,6 +7,7 @@ namespace Coven\Social\Encouragement;
 use Coven\Social\Encouragement\Models\WarmThought;
 use Coven\Social\Privacy\Blocks;
 use Coven\Social\Privacy\Directory;
+use Coven\Social\Safety\Mutes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
@@ -26,6 +27,7 @@ final readonly class WarmThoughts
         private GentleNotifications $notifications,
         private Blocks $blocks,
         private Directory $directory,
+        private Mutes $mutes,
     ) {}
 
     /** @return bool false when the thought was already sent, so nothing new happened. */
@@ -91,7 +93,7 @@ final readonly class WarmThoughts
 
     /**
      * Names of the people thinking of the recipient, per post or discussion. Someone the
-     * recipient has since blocked, or who blocked them, is left out.
+     * recipient has since blocked or muted, or who blocked them, is left out.
      *
      * @param  list<string|int>  $ids
      * @return array<string, list<string>>
@@ -104,7 +106,7 @@ final readonly class WarmThoughts
 
         return WarmThought::query()->where('recipient_profile_id', $recipient->getKey())
             ->where('subject_type', $subjectType)->whereIn('subject_id', array_map('strval', $ids))
-            ->whereNotIn('sender_profile_id', $this->blocks->involving((string) $recipient->getKey()))
+            ->whereNotIn('sender_profile_id', [...$this->blocks->involving((string) $recipient->getKey()), ...$this->mutes->profileIds($recipient)])
             ->with('sender.user')->oldest()->oldest('id')->get()
             ->groupBy('subject_id')
             ->map(fn ($thoughts): array => $thoughts

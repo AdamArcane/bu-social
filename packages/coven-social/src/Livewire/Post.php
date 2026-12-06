@@ -21,6 +21,7 @@ use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** One post on its own page, with its comments and their replies. */
@@ -101,6 +102,15 @@ final class Post extends Component
         }
 
         $this->reset('reply', 'replyTo');
+    }
+
+    /** A block ends the follow that made this post visible; go home rather than show a 404. */
+    #[On('coven-safety-changed')]
+    public function safetyChanged(): void
+    {
+        if ($this->view() === null) {
+            $this->redirectRoute('coven.home', navigate: true);
+        }
     }
 
     public function render(InteractWithFollowingPost $interact): View

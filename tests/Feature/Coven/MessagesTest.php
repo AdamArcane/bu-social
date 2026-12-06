@@ -10,6 +10,7 @@ use Coven\Social\Messaging\MessagePreferences;
 use Coven\Social\Messaging\MessagingRefused;
 use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\Presenter;
+use Coven\Social\Safety\Report;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,6 @@ use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Messaging\Actions\SendMessage;
 use Liberu\SocialNetwork\Messaging\Models\Message;
-use Liberu\SocialNetwork\Moderation\Models\ModerationReport;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
@@ -340,10 +340,13 @@ it('reports a message to the moderators once', function () {
         ->call('report', $message->getKey(), 'worried')
         ->assertSee('You have already reported this message.');
 
-    $report = ModerationReport::query()->sole();
-    expect($report->target_type)->toBe('social_message')
+    $report = Report::query()->sole();
+    expect($report->target_type)->toBe('message')
         ->and($report->target_id)->toBe($message->getKey())
-        ->and($report->reason)->toBe('worried');
+        ->and($report->target_author_profile_id)->toBe($this->ash->getKey())
+        ->and($report->reason)->toBe('worried')
+        ->and($report->priority)->toBe('urgent')
+        ->and($report->snapshot)->toBe(['conversation' => $message->conversation_id]);
 
     // Your own messages are not yours to report.
     $this->actingAs($this->ash->user);

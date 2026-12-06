@@ -15,10 +15,18 @@
                         <x-coven::icon :name="$style['icon']" class="size-6" />
                     </span>
                     @if ($canLeave)
+                        <div class="flex items-center gap-1">
+                        @if ($mutedInFeed)
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-sunken px-2.5 py-1 text-xs text-ink-muted">
+                                <x-coven::icon name="bell-off" class="size-3.5" /> {{ __('Muted in your feed') }}
+                            </span>
+                        @endif
+                        <x-coven::safety-menu type="group" :id="$model->getKey()" :name="$model->name" :muted="$mutedInFeed" />
                         <button type="button" wire:click="leave" wire:confirm="{{ __('Leave this group? You can join again any time.') }}"
                                 class="rounded-full px-3 py-1.5 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
                             {{ __('Leave group') }}
                         </button>
+                        </div>
                     @elseif (! $isMember && ! $hasOtherStatus)
                         <button type="button" wire:click="join" wire:loading.attr="disabled" wire:target="join"
                                 class="inline-flex items-center gap-2 rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink transition-colors hover:bg-action-hover disabled:opacity-60">
@@ -49,7 +57,13 @@
                         <ol class="space-y-3">
                             @foreach ($replies as $item)
                                 <li wire:key="welcome-reply-{{ $item->id }}" class="rounded-2xl bg-canvas/70 px-3.5 py-3">
-                                    <x-coven::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />
+                                    <div class="flex items-start justify-between gap-2">
+                                        <x-coven::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />
+                                        @if ($item->profile_id !== $viewerId)
+                                            <x-coven::safety-menu type="reply" :id="$item->id" :handle="$item->profile->handle"
+                                                :name="$item->profile->getRelation('user')?->getAttribute('name') ?: $item->profile->handle" class="-my-1.5 -mr-1.5 shrink-0" />
+                                        @endif
+                                    </div>
                                     <p class="mt-2 text-[0.98rem] leading-relaxed break-words whitespace-pre-line text-ink">{{ $item->body }}</p>
                                 </li>
                             @endforeach

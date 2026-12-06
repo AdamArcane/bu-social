@@ -22,6 +22,7 @@ use Coven\Social\Livewire\Notifications;
 use Coven\Social\Livewire\Post;
 use Coven\Social\Livewire\ReflectionCard;
 use Coven\Social\Privacy\Friendships;
+use Coven\Social\Safety\Mutes;
 use Coven\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -184,6 +185,31 @@ describe('thinking of you', function () {
         Livewire::actingAs($this->writerUser)->test(Notifications::class)->assertDontSee('Ana Bell')->assertSee('All quiet');
     });
 
+    it('stays quiet from someone the writer muted, and comes back if they unmute', function () {
+        $post = encouragementPost($this->writerUser, 'Small steps.');
+        app(Mutes::class)->muteProfile($this->writer, $this->friend);
+
+        Livewire::actingAs($this->friendUser)->test(Home::class)->call('thinkingOfYou', $post->getKey());
+
+        expect(WarmThought::query()->count())->toBe(1)
+            ->and(SocialNotification::query()->where('profile_id', $this->writer->getKey())->count())->toBe(0);
+        Livewire::actingAs($this->writerUser)->test(Home::class)->assertDontSee('is thinking of you.');
+
+        app(Mutes::class)->unmute($this->writer, 'profile', (string) $this->friend->getKey());
+        Livewire::actingAs($this->writerUser)->test(Home::class)->assertSee('Ana Bell is thinking of you.');
+    });
+
+    it('drops a muted sender from notifications already gathered', function () {
+        $post = encouragementPost($this->writerUser, 'One more day.');
+        Livewire::actingAs($this->friendUser)->test(Home::class)->call('thinkingOfYou', $post->getKey());
+        Livewire::actingAs($this->otherUser)->test(Home::class)->call('thinkingOfYou', $post->getKey());
+
+        app(Mutes::class)->muteProfile($this->writer, $this->friend);
+
+        Livewire::actingAs($this->writerUser)->test(Notifications::class)
+            ->assertSee('Ben Cole is thinking of you.')->assertDontSee('Ana Bell');
+    });
+
     it('can be sent from a profile once a day', function () {
         Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])
             ->assertSee('Thinking of you')->call('warmThought')->call('warmThought');
@@ -197,6 +223,20 @@ describe('thinking of you', function () {
 });
 
 describe('kind words', function () {
+    it('keeps a muted sender’s notes out of sight without telling them', function () {
+        app(Mutes::class)->muteProfile($this->writer, $this->friend);
+
+        Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])
+            ->set('kindWord', 'You did well.')->call('sendKindWord')->assertHasNoErrors()->assertDispatched('coven-kind-word-sent');
+
+        expect(KindWord::query()->count())->toBe(1)
+            ->and(SocialNotification::query()->where('profile_id', $this->writer->getKey())->count())->toBe(0);
+        Livewire::actingAs($this->writerUser)->test(KindWords::class)->assertDontSee('You did well.');
+
+        app(Mutes::class)->unmute($this->writer, 'profile', (string) $this->friend->getKey());
+        Livewire::actingAs($this->writerUser)->test(KindWords::class)->assertSee('You did well.');
+    });
+
     it('are kept for the recipient alone, and can be let go', function () {
         Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])
             ->set('kindWord', 'Thank you for checking in on me last week.')

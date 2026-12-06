@@ -51,13 +51,13 @@ it('reads support resources from config, so they can be localised', function () 
         ->assertDontSee('immediate danger');
 });
 
-it('lists the guidelines and support under Help in More', function () {
+it('lists muted and blocked, the guidelines and support under Help in More', function () {
     $this->actingAs(covenMember());
 
     $help = collect(Navigation::directory())->firstWhere('label', 'Help');
 
     expect($help)->not->toBeNull()
-        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('coven.guidelines'), route('coven.support')]);
+        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('coven.safety.settings'), route('coven.guidelines'), route('coven.support')]);
 });
 
 it('walks a new member through their first week, then gets out of the way', function () {

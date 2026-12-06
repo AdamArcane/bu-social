@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Coven\Social\Encouragement\ReplyWishes;
 use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Privacy\Directory;
+use Coven\Social\Safety\Mutes;
 use Coven\Social\Support\Avatar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -24,8 +25,9 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
  * groups, in one stream, newest first. Never ranked.
  *
  * Posts are read through VisiblePosts, so each post's privacy level decides who sees it;
- * discussions through StarterGroupAccess. Paging re-reads the newest $limit of each source and
- * merges them, so new items push older ones down instead of being skipped or repeated.
+ * discussions through StarterGroupAccess. Anyone or any group the viewer muted is left out.
+ * Paging re-reads the newest $limit of each source and merges them, so new items push older
+ * ones down instead of being skipped or repeated.
  */
 final readonly class MixedTimeline
 {
@@ -37,6 +39,7 @@ final readonly class MixedTimeline
         private Directory $directory,
         private ReplyWishes $wishes,
         private WarmThoughts $warmThoughts,
+        private Mutes $mutes,
     ) {}
 
     /**
@@ -157,7 +160,10 @@ final readonly class MixedTimeline
     /** @return Builder<Publication> */
     private function postQuery(Profile $viewer, ?CarbonInterface $before = null, ?CarbonInterface $since = null): Builder
     {
+        $muted = $this->mutes->profileIds($viewer);
+
         return $this->posts->home($viewer)
+            ->when($muted !== [], fn (Builder $query) => $query->whereNotIn($query->qualifyColumn('author_profile_id'), $muted))
             ->when($before, fn (Builder $query) => $query->where($query->qualifyColumn('published_at'), '<', $before))
             ->when($since, fn (Builder $query) => $query->where($query->qualifyColumn('published_at'), '>=', $since));
     }
@@ -166,9 +172,11 @@ final readonly class MixedTimeline
     private function discussionQuery(Profile $viewer, ?CarbonInterface $before = null, ?CarbonInterface $since = null): Builder
     {
         $joined = StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id');
-        $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->select('id');
+        $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->whereNotIn('id', $this->mutes->groupIds($viewer))->select('id');
+        $mutedPeople = $this->mutes->profileIds($viewer);
 
         return StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
+            ->when($mutedPeople !== [], fn (Builder $query) => $query->whereNotIn($query->qualifyColumn('profile_id'), $mutedPeople))
             ->when($before, fn (Builder $query) => $query->where($query->qualifyColumn('created_at'), '<', $before))
             ->when($since, fn (Builder $query) => $query->where($query->qualifyColumn('created_at'), '>=', $since));
     }

@@ -8,6 +8,7 @@ use App\Models\GroupDiscussion;
 use Coven\Social\Encouragement\ReplyWishes;
 use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Feed\FanOutPublication;
+use Coven\Social\Http\Middleware\EnsureNotSuspended;
 use Coven\Social\Live\NudgeGroupMembers;
 use Coven\Social\Live\NudgeNotificationOwner;
 use Coven\Social\Live\Nudger;
@@ -53,6 +54,9 @@ final class CovenServiceProvider extends ServiceProvider
 
         // Livewire 4 resolves "coven::name" through a namespace, not explicit registrations.
         Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
+
+        // A suspension takes effect on the next click, not only the next page load.
+        Livewire::addPersistentMiddleware([EnsureNotSuspended::class]);
 
         Event::listen(PublicationPublished::class, FanOutPublication::class);
         $this->forgetEncouragementWithItsSubject();

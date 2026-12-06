@@ -153,5 +153,8 @@
     @if ($directory !== [])
         <x-coven::more-menu :groups="$directory" />
     @endif
+    @auth
+        @livewire('coven::safety-sheet')
+    @endauth
 </body>
 </html>

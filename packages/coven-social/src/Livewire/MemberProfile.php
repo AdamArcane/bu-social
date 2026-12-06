@@ -29,6 +29,7 @@ use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Actions\RemoveFollow;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -125,6 +126,17 @@ final class MemberProfile extends Component
         }
     }
 
+    /** After a block from the "..." menu this profile is no longer visible, so leave it. */
+    #[On('coven-safety-changed')]
+    public function safetyChanged(): void
+    {
+        $viewer = app(GetProfile::class)->forUser((int) auth()->id());
+
+        if (! app(Directory::class)->findable($viewer)->whereRaw('lower(handle) = ?', [mb_strtolower($this->handle)])->exists()) {
+            $this->redirectRoute('coven.people', navigate: true);
+        }
+    }
+
     /** "Thinking of you", from their profile rather than a post. Once a day at most. */
     public function warmThought(WarmThoughts $warmThoughts): void
     {
@@ -178,6 +190,7 @@ final class MemberProfile extends Component
             'name' => $name,
             'firstName' => strtok((string) $name, ' ') ?: $name,
             'handle' => $profile->handle,
+            'profileId' => (string) $profile->getKey(),
             'bio' => $canSeeDetails && $bio !== '' ? $bio : null,
             'avatar' => Avatar::url($profile, $user),
             'level' => $settings->profileLevel($profile),

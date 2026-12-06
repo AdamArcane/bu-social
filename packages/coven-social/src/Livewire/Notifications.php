@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Coven\Social\Encouragement\GentleNotifications;
 use Coven\Social\Encouragement\People;
 use Coven\Social\Privacy\Blocks;
+use Coven\Social\Safety\Mutes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -52,7 +53,7 @@ final class Notifications extends Component
             (array) ($notification->payload['senders'] ?? []), 'is_string'))->unique()->values();
 
         $senders = $senderIds->isEmpty() ? collect() : Profile::query()
-            ->whereKey($senderIds->all())->whereNotIn('id', app(Blocks::class)->involving((string) $viewer->getKey()))->with('user')->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
+            ->whereKey($senderIds->all())->whereNotIn('id', [...app(Blocks::class)->involving((string) $viewer->getKey()), ...app(Mutes::class)->profileIds($viewer)])->with('user')->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
 
         $rows = [];
 

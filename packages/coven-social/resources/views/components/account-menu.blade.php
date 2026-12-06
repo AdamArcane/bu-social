@@ -7,6 +7,8 @@
     $settingsUrl = Navigation::settingsUrl();
     $accountUrl = Navigation::accountUrl();
     $adminUrl = Navigation::adminUrl($user);
+    $safetyUrl = Navigation::safetySettingsUrl();
+    $reports = Navigation::reportsQueue($user);
 @endphp
 <div x-data="{ open: false }" x-on:keydown.escape.window="open = false" x-on:click.outside="open = false" {{ $attributes->class('relative') }}>
     <button type="button"
@@ -56,6 +58,24 @@
         @if ($accountUrl)
             <a href="{{ $accountUrl }}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
                 <x-coven::icon name="lock" class="size-4 text-ink-muted" /> {{ __('Account & security') }}
+            </a>
+        @endif
+        @if ($safetyUrl)
+            <a href="{{ $safetyUrl }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                <x-coven::icon name="ban" class="size-4 text-ink-muted" /> {{ __('Muted and blocked') }}
+            </a>
+        @endif
+        @if ($reports)
+            <a href="{{ $reports['url'] }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                <x-coven::icon name="flag" class="size-4 text-ink-muted" />
+                <span class="flex-1">{{ __('Reports') }}</span>
+                @if ($reports['open'] > 0)
+                    <span @class([
+                        'rounded-full px-2 py-0.5 text-xs font-medium tabular-nums',
+                        'bg-warm-soft text-warm-text' => $reports['urgent'] > 0,
+                        'bg-surface-sunken text-ink-muted' => $reports['urgent'] === 0,
+                    ])>{{ $reports['open'] }}<span class="sr-only"> {{ trans_choice('open report|open reports', $reports['open']) }}</span></span>
+                @endif
             </a>
         @endif
         @if (config('coven.live.enabled', true))

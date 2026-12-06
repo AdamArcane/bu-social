@@ -7,6 +7,7 @@ namespace Coven\Social\Encouragement;
 use Coven\Social\Encouragement\Models\KindWord;
 use Coven\Social\Privacy\Blocks;
 use Coven\Social\Privacy\Directory;
+use Coven\Social\Safety\Mutes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,6 +24,7 @@ final readonly class KindWords
         private GentleNotifications $notifications,
         private Blocks $blocks,
         private Directory $directory,
+        private Mutes $mutes,
     ) {}
 
     public function send(Profile $sender, Profile $recipient, string $body): KindWord
@@ -64,15 +66,15 @@ final readonly class KindWords
     }
 
     /**
-     * Notes kept for the recipient, newest first. A sender they have since blocked, or who
-     * blocked them, drops out.
+     * Notes kept for the recipient, newest first. A sender they have since blocked or muted,
+     * or who blocked them, drops out (and comes back if they unmute).
      *
      * @return Builder<KindWord>
      */
     public function keptFor(Profile $recipient): Builder
     {
         return KindWord::query()->where('recipient_profile_id', $recipient->getKey())
-            ->whereNotIn('sender_profile_id', $this->blocks->involving((string) $recipient->getKey()))
+            ->whereNotIn('sender_profile_id', [...$this->blocks->involving((string) $recipient->getKey()), ...$this->mutes->profileIds($recipient)])
             ->latest()->latest('id');
     }
 

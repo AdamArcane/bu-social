@@ -14,7 +14,13 @@
             </span>
             <span class="truncate">{{ $item->groupName }}</span>
         </a>
-        <span class="shrink-0 text-[0.7rem] font-medium tracking-wide text-ink-faint uppercase">{{ __('Group discussion') }}</span>
+        <span class="flex shrink-0 items-center gap-1">
+            <span class="text-[0.7rem] font-medium tracking-wide text-ink-faint uppercase">{{ __('Group discussion') }}</span>
+            @unless ($item->isOwn)
+                <x-coven::safety-menu type="discussion" :id="$item->id" :handle="$item->author->handle"
+                    :name="$item->author->getRelation('user')?->getAttribute('name') ?: $item->author->handle" class="relative z-10 -my-2 -mr-2" />
+            @endunless
+        </span>
     </div>
 
     <h2 id="discussion-{{ $item->id }}-title" class="mt-3 font-display text-lg leading-snug font-medium text-ink">
