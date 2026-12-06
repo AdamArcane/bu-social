@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="You don’t have to fit in to belong. Find groups, have real conversations, and get to know people at your own pace.">
-    <title>{{ config('coven.brand.name') }}</title>
+    <title>{{ collect([config('coven.brand.name'), config('coven.brand.tagline')])->filter()->implode(' · ') }}</title>
+    @include('coven::partials.meta')
     <link rel="icon" type="image/png" href="{{ asset(config('coven.brand.mark')) }}">
     <link rel="apple-touch-icon" href="{{ asset(config('coven.brand.touch_icon')) }}">
     @fonts
@@ -30,8 +30,11 @@
     <main>
         <section class="coven-wrap coven-landing-hero" aria-labelledby="landing-title">
             <div class="coven-landing-copy">
+                @if (filled(config('coven.brand.tagline')))
+                    <p class="coven-landing-tagline">{{ config('coven.brand.tagline') }}</p>
+                @endif
                 <h1 id="landing-title">You don’t have to fit in to <em>belong.</em></h1>
-                <p>A place for real conversations, everyday interests, and figuring things out together. Come as you are and join in at your own pace.</p>
+                <p>Real conversations, everyday interests, and figuring things out together. Come as you are and join in at your own pace.</p>
                 <div class="coven-landing-actions">
                     @auth
                         <a class="coven-button coven-button-primary" href="{{ route('dashboard') }}">Go to the community</a>
