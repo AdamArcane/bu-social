@@ -72,6 +72,24 @@
                 @endif
             </a>
         @endif
+        @if (config('coven.live.enabled', true))
+            {{-- Shown once the live-updates script has read this member's setting. --}}
+            <button type="button" role="menuitemcheckbox" x-data="covenLiveSwitch" x-show="$store.covenLive?.available" style="display: none"
+                    x-bind:aria-checked="$store.covenLive?.enabled ? 'true' : 'false'" x-bind:aria-busy="$store.covenLive?.busy ? 'true' : 'false'"
+                    x-on:click="toggle()"
+                    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                <x-coven::icon name="live" class="size-4 text-ink-muted" />
+                <span class="min-w-0 flex-1">
+                    {{ __('Live updates') }}
+                    <span class="block text-xs text-ink-muted" x-text="$store.covenLive?.enabled ? @js(__('New things appear while you are here')) : @js(__('Pages update when you open them'))"></span>
+                </span>
+                <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none"
+                      x-bind:class="$store.covenLive?.enabled ? 'bg-calm' : 'bg-line-strong'" aria-hidden="true">
+                    <span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-[var(--ease-calm)] motion-reduce:transition-none"
+                          x-bind:class="$store.covenLive?.enabled && 'translate-x-4'"></span>
+                </span>
+            </button>
+        @endif
         @if ($adminUrl)
             <a href="{{ $adminUrl }}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
                 <x-coven::icon name="shield" class="size-4 text-ink-muted" /> {{ __('Administration') }}

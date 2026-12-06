@@ -1,4 +1,7 @@
 <div>
+    {{-- New messages show up in the list while it is open. --}}
+    <div x-data="covenLive(['conversation'], {{ \Coven\Social\Live\ClientConfig::pollSeconds('conversation') * 3 }}, '$refresh')" hidden></div>
+
     <div class="flex items-end justify-between gap-4 px-4 pt-6 pb-4 sm:px-0 lg:pt-9">
         <div>
             <h1 class="font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Messages') }}</h1>

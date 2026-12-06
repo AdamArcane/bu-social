@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
+use Carbon\CarbonImmutable;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Live\ClientConfig;
 use Coven\Social\Onboarding\FirstWeek;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -14,6 +16,7 @@ use InvalidArgumentException;
 use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -25,16 +28,50 @@ final class Home extends Component
 
     public int $limit = 0;
 
+    /**
+     * The feed shows what was there when it was loaded. Anything newer waits behind the
+     * "new posts" pill, so nothing moves while someone is reading.
+     */
+    #[Locked]
+    public string $loadedAt = '';
+
+    #[Locked]
+    public int $newCount = 0;
+
     public function mount(): void
     {
         $this->limit = $this->pageSize();
         $this->normalizeShow();
+        $this->catchUp();
     }
 
     public function updatedShow(): void
     {
         $this->normalizeShow();
         $this->limit = $this->pageSize();
+        $this->catchUp();
+    }
+
+    /** Called by the live-updates script on a nudge or every so often while the tab is visible. */
+    public function checkForNew(MixedTimeline $timeline): void
+    {
+        $count = $timeline->countNewSince($this->viewer(), $this->loadedAt(), $this->show, $this->newCap());
+
+        if ($count === $this->newCount) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $this->newCount = $count;
+    }
+
+    /** The pill: bring the new items in and go back to the top. */
+    public function showNew(): void
+    {
+        $this->limit = $this->pageSize();
+        $this->catchUp();
+        $this->dispatch('coven-feed-top');
     }
 
     public function loadMore(): void
@@ -67,13 +104,14 @@ final class Home extends Component
     #[On('coven-post-published')]
     public function refreshFeed(): void
     {
-        // Re-rendering re-reads the feed, so the author's new post is already there.
+        // The author's own post shows at once, along with anything that was waiting.
+        $this->catchUp();
     }
 
     public function render(MixedTimeline $timeline): View
     {
         $viewer = $this->viewer();
-        $feed = $timeline->forViewer($viewer, $this->limit, $this->show);
+        $feed = $timeline->forViewer($viewer, $this->limit, $this->show, $this->loadedAt());
 
         return view('coven::livewire.home', [
             'items' => $feed['items'],
@@ -81,6 +119,8 @@ final class Home extends Component
             'hasMore' => $feed['hasMore'],
             'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
             'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],
+            'newCap' => $this->newCap(),
+            'pollSeconds' => ClientConfig::pollSeconds('feed'),
             'joinedGroups' => StarterGroupAccess::groups()
                 ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
                 ->orderBy('name')->get(['id', 'slug', 'name']),
@@ -90,6 +130,26 @@ final class Home extends Component
     private function viewer(): Profile
     {
         return app(GetProfile::class)->forUser((int) auth()->id());
+    }
+
+    /**
+     * Whole seconds, because stored times are: everything up to the end of this second is shown,
+     * and anything from the next second on counts as new.
+     */
+    private function catchUp(): void
+    {
+        $this->loadedAt = now()->startOfSecond()->addSecond()->toIso8601String();
+        $this->newCount = 0;
+    }
+
+    private function loadedAt(): CarbonImmutable
+    {
+        return $this->loadedAt === '' ? CarbonImmutable::now()->addSecond() : CarbonImmutable::parse($this->loadedAt)->setTimezone(config('app.timezone'));
+    }
+
+    private function newCap(): int
+    {
+        return max(1, (int) config('coven.live.feed_cap', 20));
     }
 
     private function normalizeShow(): void

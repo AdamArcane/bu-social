@@ -41,17 +41,17 @@ final class Navigation
      * Notifications and messages: icons in the phone header, rail items on desktop.
      * Notifications still open the /app page until it moves into the shell.
      *
-     * @return list<array{label: string, route: string, icon: string, active: bool, count: int}>
+     * @return list<array{label: string, route: string, icon: string, active: bool, count: int, live: string}>
      */
     public static function secondary(): array
     {
         $items = [];
 
         if (self::pageAvailable('filament.app.pages.notifications', Notifications::class)) {
-            $items[] = ['label' => __('Notifications'), 'route' => 'filament.app.pages.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications()];
+            $items[] = ['label' => __('Notifications'), 'route' => 'filament.app.pages.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications(), 'live' => 'notifications'];
         }
 
-        $items[] = ['label' => __('Messages'), 'route' => 'coven.messages', 'icon' => 'message', 'also' => ['coven.messages.*'], 'count' => self::unreadMessages()];
+        $items[] = ['label' => __('Messages'), 'route' => 'coven.messages', 'icon' => 'message', 'also' => ['coven.messages.*'], 'count' => self::unreadMessages(), 'live' => 'messages'];
 
         return self::resolve($items);
     }
@@ -216,6 +216,16 @@ final class Navigation
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /**
+     * The counts the live badge refreshes, keyed like each item's `live` key.
+     *
+     * @return array<string, int>
+     */
+    public static function liveCounts(): array
+    {
+        return ['notifications' => self::unreadNotifications(), 'messages' => self::unreadMessages()];
     }
 
     private static function unreadNotifications(): int

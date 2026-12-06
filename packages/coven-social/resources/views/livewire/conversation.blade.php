@@ -1,9 +1,12 @@
-<div wire:poll.visible.20s="poll"
-     x-data="{
-         toBottom(smooth) { this.$nextTick(() => window.scrollTo({ top: document.body.scrollHeight, behavior: smooth ? 'smooth' : 'instant' })) },
+<div x-data="{
+         newReply: false,
+         toBottom(smooth) { this.newReply = false; this.$nextTick(() => window.scrollTo({ top: document.body.scrollHeight, behavior: smooth && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' })) },
+         nearBottom() { return window.innerHeight + window.scrollY >= document.body.scrollHeight - 360 },
      }"
      x-init="toBottom(false)"
      x-on:coven-message-sent.window="toBottom(true)"
+     x-on:coven-conversation-new.window="nearBottom() ? toBottom(true) : newReply = true"
+     x-on:scroll.window.throttle.200ms="if (newReply && nearBottom()) newReply = false"
      class="-mb-12 flex min-h-[calc(100dvh-7.5rem)] flex-col lg:-mb-16 lg:min-h-dvh">
 
     {{-- Who you are talking with. Sits under the phone top bar, at the top of the page on desktop. --}}
@@ -198,6 +201,19 @@
             @endforeach
         </section>
     </div>
+
+    @if ($conversationId !== null)
+        {{-- Replies arrive while you are here. Reading further up? They wait behind a button instead. --}}
+        <div x-data="covenLive(['conversation'], {{ $pollSeconds }}, 'poll', @js($conversationId))" class="pointer-events-none sticky bottom-[calc(4rem+4.75rem)] z-20 flex h-0 justify-center lg:bottom-[5.75rem]">
+            <button type="button" x-show="newReply" style="display: none" x-on:click="toBottom(true)"
+                    x-transition:enter="transition-opacity ease-[var(--ease-calm)] duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition-opacity ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+                    class="pointer-events-auto -translate-y-[calc(100%+0.75rem)] inline-flex items-center gap-2 rounded-full bg-ink py-2 pr-4 pl-3.5 text-sm font-medium text-on-ink shadow-lift transition-colors duration-200 hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-calm">
+                <x-coven::icon name="arrow-down" class="size-4" /> {{ __('New reply') }}
+            </button>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" x-text="newReply ? @js(__('New reply')) : ''"></p>
+    @endif
 
     {{-- The composer stays above the phone tab bar and the keyboard. --}}
     <form wire:submit="send"

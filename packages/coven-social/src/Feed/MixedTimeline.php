@@ -10,6 +10,7 @@ use App\Support\StarterGroupAccess;
 use Carbon\CarbonInterface;
 use Coven\Social\Safety\Mutes;
 use Coven\Social\Support\Avatar;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -23,8 +24,9 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
  * groups, in one stream, newest first. Never ranked.
  *
  * Each source is read through the rules its own pages use (GetFollowingPosts for posts,
- * StarterGroupAccess for groups). Paging re-reads the newest $limit of each source and
- * merges them, so new items push older ones down instead of being skipped or repeated.
+ * StarterGroupAccess for groups), minus anyone or any group the viewer muted. Paging
+ * re-reads the newest $limit of each source and merges them, so new items push older
+ * ones down instead of being skipped or repeated.
  */
 final readonly class MixedTimeline
 {
@@ -32,20 +34,39 @@ final readonly class MixedTimeline
 
     public function __construct(private GetFollowingPosts $posts, private InteractWithFollowingPost $interact, private Mutes $mutes) {}
 
-    /** @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool} */
-    public function forViewer(Profile $viewer, int $limit, string $show = 'all'): array
+    /**
+     * Items from before $before only, when given: the page keeps showing what it loaded, and
+     * anything newer waits behind the "new posts" pill instead of pushing the reader's place down.
+     *
+     * @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool}
+     */
+    public function forViewer(Profile $viewer, int $limit, string $show = 'all', ?CarbonInterface $before = null): array
     {
-        $muted = $this->mutes->profileIds($viewer);
-        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->posts->query($viewer)
-            ->when($muted !== [], fn ($query) => $query->whereNotIn('author_profile_id', $muted))
+        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->postQuery($viewer, before: $before)
             ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
-        $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1);
+        $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1, $before);
 
         $merged = $posts->concat($discussions)
             ->sortByDesc(fn (PostView|DiscussionView $item): string => $this->sortKey($item))
             ->values();
 
         return ['items' => $merged->take($limit), 'hasMore' => $merged->count() > $limit];
+    }
+
+    /**
+     * How many items arrived at or after $since that the viewer did not write themselves, up to $cap.
+     * Read through the same rules as the feed, so blocked or hidden people never count.
+     */
+    public function countNewSince(Profile $viewer, CarbonInterface $since, string $show = 'all', int $cap = 20): int
+    {
+        $posts = $show === 'groups' ? 0 : $this->postQuery($viewer, since: $since)
+            ->where('author_profile_id', '!=', $viewer->getKey())
+            ->limit($cap)->pluck('id')->count();
+        $discussions = $show === 'people' ? 0 : $this->discussionQuery($viewer, since: $since)
+            ->where('profile_id', '!=', $viewer->getKey())
+            ->limit($cap)->pluck('id')->count();
+
+        return min($cap, $posts + $discussions);
     }
 
     public function post(Profile $viewer, string $postId): ?PostView
@@ -108,15 +129,34 @@ final readonly class MixedTimeline
         })->values();
     }
 
-    /** @return Collection<int, DiscussionView> */
-    private function discussionViews(Profile $viewer, int $limit): Collection
+    /** @return Builder<Publication> */
+    private function postQuery(Profile $viewer, ?CarbonInterface $before = null, ?CarbonInterface $since = null): Builder
+    {
+        $muted = $this->mutes->profileIds($viewer);
+
+        return $this->posts->query($viewer)
+            ->when($muted !== [], fn (Builder $query) => $query->whereNotIn($query->qualifyColumn('author_profile_id'), $muted))
+            ->when($before, fn (Builder $query) => $query->where($query->qualifyColumn('published_at'), '<', $before))
+            ->when($since, fn (Builder $query) => $query->where($query->qualifyColumn('published_at'), '>=', $since));
+    }
+
+    /** @return Builder<GroupDiscussion> */
+    private function discussionQuery(Profile $viewer, ?CarbonInterface $before = null, ?CarbonInterface $since = null): Builder
     {
         $joined = StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id');
         $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->whereNotIn('id', $this->mutes->groupIds($viewer))->select('id');
         $mutedPeople = $this->mutes->profileIds($viewer);
 
-        $discussions = StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
-            ->when($mutedPeople !== [], fn ($query) => $query->whereNotIn('profile_id', $mutedPeople))
+        return StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
+            ->when($mutedPeople !== [], fn (Builder $query) => $query->whereNotIn($query->qualifyColumn('profile_id'), $mutedPeople))
+            ->when($before, fn (Builder $query) => $query->where($query->qualifyColumn('created_at'), '<', $before))
+            ->when($since, fn (Builder $query) => $query->where($query->qualifyColumn('created_at'), '>=', $since));
+    }
+
+    /** @return Collection<int, DiscussionView> */
+    private function discussionViews(Profile $viewer, int $limit, ?CarbonInterface $before = null): Collection
+    {
+        $discussions = $this->discussionQuery($viewer, before: $before)
             ->with(['community', 'profile.user'])->withCount('replies')
             ->latest('created_at')->latest('id')->limit($limit)->get();
         $viewable = $this->viewable($viewer, $discussions->pluck('profile_id'));

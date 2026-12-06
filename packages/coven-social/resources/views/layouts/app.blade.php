@@ -5,6 +5,7 @@
     $directory = Navigation::directory();
     $directoryActive = collect($directory)->flatMap(fn ($group) => $group['items'])->contains('active', true);
     $brand = config('coven.brand.name');
+    $live = app(\Coven\Social\Live\ClientConfig::class)->for(auth()->user());
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
@@ -12,11 +13,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f1eee6">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if ($live)
+        <meta name="coven-live" content="{{ json_encode($live, JSON_UNESCAPED_SLASHES) }}">
+    @endif
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:400,500,600|instrument-sans:400,500,600&display=swap">
-    @vite('packages/coven-social/resources/css/coven.css')
+    @vite(['packages/coven-social/resources/css/coven.css', 'packages/coven-social/resources/js/coven.js'])
 </head>
 <body class="min-h-full bg-canvas font-sans text-ink antialiased">
     <a href="#main" class="sr-only z-50 rounded-full bg-action px-4 py-2 text-sm text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{{ __('Skip to content') }}</a>
@@ -35,10 +40,7 @@
                            'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $item['active'],
                        ])>
                         <x-coven::icon :name="$item['icon']" class="size-[1.3rem]" />
-                        @if ($item['count'] > 0)
-                            <span class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-warm ring-2 ring-canvas" aria-hidden="true"></span>
-                        @endif
-                        <span class="sr-only">{{ $item['count'] > 0 ? trans_choice(':label, :count new|:label, :count new', $item['count'], ['label' => $item['label'], 'count' => $item['count']]) : $item['label'] }}</span>
+                        <x-coven::live-count :live="$item['live']" :count="$item['count']" :label="$item['label']" variant="dot" />
                     </a>
                 @endforeach
                 <x-coven::account-menu placement="down" class="ml-1" />
@@ -77,11 +79,7 @@
                            ])>
                             <x-coven::icon :name="$item['icon']" @class(['size-5', 'text-calm-text' => $item['active']]) />
                             <span class="flex-1">{{ $item['label'] }}</span>
-                            @if ($item['count'] > 0)
-                                <span class="min-w-6 rounded-full bg-warm-soft px-2 py-0.5 text-center text-xs font-medium tabular-nums text-warm-text">
-                                    {{ $item['count'] > 99 ? '99+' : $item['count'] }}<span class="sr-only"> {{ __('new') }}</span>
-                                </span>
-                            @endif
+                            <x-coven::live-count :live="$item['live']" :count="$item['count']" :label="$item['label']" variant="pill" />
                         </a>
                     @endforeach
                 @endif
