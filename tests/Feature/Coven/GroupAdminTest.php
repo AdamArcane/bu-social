@@ -322,8 +322,10 @@ describe('group icons', function () {
             expect($first)->toStartWith('group-icons/');
             Storage::disk('public')->assertExists($first);
 
+            // Like the browser's single-file uploader, drop the current file before adding its replacement.
             Livewire::test(EditGroup::class, ['record' => $group->id])
-                ->fillForm(['icon_path' => UploadedFile::fake()->image('two.png', 300, 300)])
+                ->fillForm(['icon_path' => null])
+                ->fillForm(['icon_path' => [UploadedFile::fake()->image('two.png', 300, 300)]])
                 ->call('save')->assertHasNoFormErrors();
             $second = $group->fresh()->icon_path;
             expect($second)->not->toBe($first);
