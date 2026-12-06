@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Feed;
 
+use Coven\Social\Privacy\Level;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Feed\Events\FeedEntryAdded;
 use Liberu\SocialNetwork\Feed\Models\FeedEntry;
@@ -31,7 +32,7 @@ final class FanOutPublication
         );
         event(new FeedEntryAdded($entry));
 
-        if ($publication->audience !== 'private') {
+        if ($publication->audience !== Level::OnlyMe->value) {
             FanOutToFollowers::dispatch((string) $publication->getKey(), $authorProfileId);
         }
     }

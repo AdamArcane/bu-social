@@ -18,6 +18,14 @@ return [
         'fan_out_chunk' => 500,
     ],
 
+    'privacy' => [
+        // The audience a new member's posts start with, until they choose their own default.
+        'post_default' => 'friends',
+
+        // How many people a Circle can hold. Small on purpose: it is for your closest people.
+        'circle_limit' => 25,
+    ],
+
     'compose' => [
         'max_length' => 5000,
     ],

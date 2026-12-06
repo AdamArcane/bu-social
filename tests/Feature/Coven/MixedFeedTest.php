@@ -28,7 +28,7 @@ function mixedMember(string $name): array
 
 function mixedPost(User $author, string $body): Publication
 {
-    Livewire::actingAs($author)->test(Composer::class)->set('body', $body)->call('publish')->assertHasNoErrors();
+    Livewire::actingAs($author)->test(Composer::class)->set('body', $body)->set('audience', 'public')->call('publish')->assertHasNoErrors();
 
     return Publication::query()->latest('created_at')->latest('id')->firstOrFail();
 }
@@ -147,6 +147,7 @@ it('shares a photo with alt text from the composer', function () {
     $photo = UploadedFile::fake()->image('tea.jpg', 800, 600);
 
     Livewire::actingAs($this->authorUser)->test(Composer::class)
+        ->set('audience', 'public')
         ->set('photo', $photo)->call('publish')->assertHasErrors('photoAlt')
         ->set('photoAlt', 'A mug of tea on a windowsill')->call('publish')->assertHasNoErrors()
         ->assertSet('photo', null)->assertDispatched('coven-post-published');

@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Coven\Social\Feed;
 
 use App\Models\GroupDiscussion;
-use App\Support\MemberProfileAccess;
 use App\Support\StarterGroupAccess;
 use Carbon\CarbonInterface;
+use Coven\Social\Privacy\Directory;
 use Coven\Social\Support\Avatar;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Liberu\SocialNetwork\Feed\Actions\GetFollowingPosts;
 use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
@@ -21,20 +20,20 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
  * The home feed: posts from you and the people you follow, and discussions from your
  * groups, in one stream, newest first. Never ranked.
  *
- * Each source is read through the rules its own pages use (GetFollowingPosts for posts,
- * StarterGroupAccess for groups). Paging re-reads the newest $limit of each source and
+ * Posts are read through VisiblePosts, so each post's privacy level decides who sees it;
+ * discussions through StarterGroupAccess. Paging re-reads the newest $limit of each source and
  * merges them, so new items push older ones down instead of being skipped or repeated.
  */
 final readonly class MixedTimeline
 {
     public const SHOW = ['all', 'people', 'groups'];
 
-    public function __construct(private GetFollowingPosts $posts, private InteractWithFollowingPost $interact) {}
+    public function __construct(private VisiblePosts $posts, private InteractWithFollowingPost $interact, private Directory $directory) {}
 
     /** @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool} */
     public function forViewer(Profile $viewer, int $limit, string $show = 'all'): array
     {
-        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->posts->query($viewer)
+        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->posts->home($viewer)
             ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
         $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1);
 
@@ -45,13 +44,26 @@ final readonly class MixedTimeline
         return ['items' => $merged->take($limit), 'hasMore' => $merged->count() > $limit];
     }
 
+    /**
+     * One member's posts, newest first, as the viewer may see them.
+     *
+     * @return array{items: Collection<int, PostView>, hasMore: bool}
+     */
+    public function byAuthor(Profile $viewer, Profile $author, int $limit): array
+    {
+        $posts = $this->postViews($viewer, $this->posts->by($viewer, $author)
+            ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
+
+        return ['items' => $posts->take($limit)->values(), 'hasMore' => $posts->count() > $limit];
+    }
+
     public function post(Profile $viewer, string $postId): ?PostView
     {
         if (! Str::isUuid($postId)) {
             return null;
         }
 
-        $post = $this->posts->query($viewer)->find($postId);
+        $post = $this->posts->anywhere($viewer)->find($postId);
 
         return $post === null ? null : $this->postViews($viewer, $post->newCollection([$post]))->first();
     }
@@ -133,7 +145,7 @@ final readonly class MixedTimeline
     /** @return Collection<string, string> */
     private function viewable(Profile $viewer, Collection $profileIds): Collection
     {
-        return MemberProfileAccess::visibleProfiles($viewer)->whereKey($profileIds->unique()->all())->pluck('id', 'id');
+        return $this->directory->findable($viewer)->whereKey($profileIds->unique()->all())->pluck('id', 'id');
     }
 
     /** Newest first; ties broken by kind and id so the order never shuffles between loads. */

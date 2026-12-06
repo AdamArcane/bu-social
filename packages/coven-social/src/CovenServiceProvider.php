@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Coven\Social;
 
 use Coven\Social\Feed\FanOutPublication;
+use Coven\Social\Privacy\Closeness;
+use Coven\Social\Privacy\Level;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +24,9 @@ final class CovenServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/coven.php', 'coven');
+
+        // Read once per request, forgotten before the next: safe under Octane.
+        $this->app->scoped(Closeness::class);
     }
 
     public function boot(): void
@@ -29,6 +34,9 @@ final class CovenServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'coven');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'coven');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+
+        $this->acceptPrivacyLevels();
 
         // Livewire 4 resolves "coven::name" through a namespace, not explicit registrations.
         Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
@@ -36,5 +44,18 @@ final class CovenServiceProvider extends ServiceProvider
         Event::listen(PublicationPublished::class, FanOutPublication::class);
 
         $this->publishes([__DIR__.'/../config/coven.php' => config_path('coven.php')], 'coven-config');
+    }
+
+    /**
+     * Let the modules store Coven's privacy levels in their own audience and visibility columns.
+     * Module code that does not know a level treats it as hidden, so this can only fail closed.
+     */
+    private function acceptPrivacyLevels(): void
+    {
+        config([
+            // "followers" stays accepted because the feed module's own publish action writes it.
+            'social-network-publishing.audiences' => [...array_map(fn (Level $level): string => $level->value, Level::forPosts()), ...array_keys(Level::LEGACY)],
+            'social-network-profiles.visibilities' => array_map(fn (Level $level): string => $level->value, array_reverse(Level::forSettings())),
+        ]);
     }
 }

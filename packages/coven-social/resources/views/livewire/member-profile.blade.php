@@ -12,41 +12,128 @@
             <div class="h-24 bg-gradient-to-br from-calm-soft via-shell to-warm-soft sm:h-28" aria-hidden="true"></div>
 
             <div class="px-5 pb-6 sm:px-7">
-                <div class="-mt-10 flex items-end justify-between gap-3">
+                <div class="-mt-10 flex flex-wrap items-end justify-between gap-3">
                     <x-coven::avatar :name="$name" :url="$avatar" size="lg"
                         class="!size-20 !text-2xl ring-4 ring-surface" />
 
-                    <div class="pb-1">
+                    <div class="flex flex-wrap items-center justify-end gap-2 pb-1">
                         @if ($isOwn)
                             @if ($editUrl)
                                 <a href="{{ $editUrl }}" class="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60">
                                     <x-coven::icon name="pen" class="size-4" /> {{ __('Edit profile') }}
                                 </a>
                             @endif
-                        @elseif ($isFollowing)
-                            <button type="button" wire:click="unfollow" wire:loading.attr="disabled"
-                                    x-data="{ hover: false }" x-on:mouseenter="hover = true" x-on:mouseleave="hover = false"
-                                    class="inline-flex min-w-28 items-center justify-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-warm hover:bg-warm-soft/60 hover:text-warm-text disabled:opacity-60">
-                                <span x-show="! hover">{{ __('Following') }}</span>
-                                <span x-show="hover" x-cloak>{{ __('Unfollow') }}</span>
-                            </button>
-                        @elseif ($canFollow)
-                            <button type="button" wire:click="follow" wire:loading.attr="disabled"
-                                    class="inline-flex min-w-28 items-center justify-center gap-2 rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink transition-colors duration-200 hover:bg-action/90 disabled:opacity-60">
-                                <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="follow" />
-                                {{ __('Follow') }}
-                            </button>
+                        @else
+                            @switch($friendship)
+                                @case('incoming')
+                                    <button type="button" wire:click="acceptFriend" wire:loading.attr="disabled"
+                                            class="inline-flex items-center justify-center gap-2 rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink transition-colors duration-200 hover:bg-action/90 disabled:opacity-60">
+                                        <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="acceptFriend" />
+                                        <x-coven::icon name="user-check" class="size-4" wire:loading.remove wire:target="acceptFriend" />
+                                        {{ __('Accept friend') }}
+                                    </button>
+                                    <button type="button" wire:click="declineFriend" wire:loading.attr="disabled"
+                                            class="rounded-full px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                                        {{ __('Not now') }}
+                                    </button>
+                                    @break
+                                @case('requested')
+                                    <button type="button" wire:click="cancelRequest" wire:loading.attr="disabled"
+                                            x-data="{ hover: false }" x-on:mouseenter="hover = true" x-on:mouseleave="hover = false" x-on:focus="hover = true" x-on:blur="hover = false"
+                                            class="inline-flex min-w-36 items-center justify-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-warm hover:bg-warm-soft/60 hover:text-warm-text disabled:opacity-60">
+                                        <span x-show="! hover" class="inline-flex items-center gap-2"><x-coven::icon name="check" class="size-4" /> {{ __('Requested') }}</span>
+                                        <span x-show="hover" x-cloak>{{ __('Cancel request') }}</span>
+                                    </button>
+                                    @break
+                                @case('friends')
+                                    <span class="inline-flex items-center gap-2 rounded-full bg-calm-soft px-4 py-2 text-sm font-medium text-calm-text">
+                                        <x-coven::icon name="user-check" class="size-4" /> {{ __('Friends') }}
+                                    </span>
+                                    @break
+                                @default
+                                    <button type="button" wire:click="addFriend" wire:loading.attr="disabled"
+                                            class="inline-flex items-center justify-center gap-2 rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink transition-colors duration-200 hover:bg-action/90 disabled:opacity-60">
+                                        <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="addFriend" />
+                                        <x-coven::icon name="user-plus" class="size-4" wire:loading.remove wire:target="addFriend" />
+                                        {{ __('Add friend') }}
+                                    </button>
+                            @endswitch
+
+                            @if ($isFollowing)
+                                <button type="button" wire:click="unfollow" wire:loading.attr="disabled"
+                                        x-data="{ hover: false }" x-on:mouseenter="hover = true" x-on:mouseleave="hover = false"
+                                        class="inline-flex min-w-28 items-center justify-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-warm hover:bg-warm-soft/60 hover:text-warm-text disabled:opacity-60">
+                                    <span x-show="! hover">{{ __('Following') }}</span>
+                                    <span x-show="hover" x-cloak>{{ __('Unfollow') }}</span>
+                                </button>
+                            @elseif ($canFollow)
+                                <button type="button" wire:click="follow" wire:loading.attr="disabled"
+                                        class="inline-flex min-w-28 items-center justify-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60 disabled:opacity-60">
+                                    <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="follow" />
+                                    {{ __('Follow') }}
+                                </button>
+                            @endif
+
+                            {{-- Quieter choices: the Circle, and ending a friendship. --}}
+                            <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
+                                <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="menu"
+                                        class="inline-flex size-9 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:border-calm hover:text-ink">
+                                    <x-coven::icon name="chevron-down" class="size-4" />
+                                    <span class="sr-only">{{ __('More choices for :name', ['name' => $name]) }}</span>
+                                </button>
+                                <div x-cloak x-show="open" role="menu"
+                                     x-transition:enter="transition ease-[var(--ease-calm)] duration-200" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+                                     class="absolute top-full right-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-surface p-1.5 text-left shadow-lift">
+                                    @if ($inCircle)
+                                        <button type="button" role="menuitem" wire:click="removeFromCircle" x-on:click="open = false"
+                                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70">
+                                            <x-coven::icon name="circle-dot" class="mt-0.5 size-4 text-calm-text" />
+                                            <span>
+                                                <span class="block text-sm font-medium text-ink">{{ __('Take out of your Circle') }}</span>
+                                                <span class="block text-xs text-ink-muted">{{ __('They are not told.') }}</span>
+                                            </span>
+                                        </button>
+                                    @else
+                                        <button type="button" role="menuitem" wire:click="addToCircle" x-on:click="open = false" @disabled($circleFull)
+                                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70 disabled:opacity-60">
+                                            <x-coven::icon name="circle-dot" class="mt-0.5 size-4 text-calm-text" />
+                                            <span>
+                                                <span class="block text-sm font-medium text-ink">{{ __('Add to your Circle') }}</span>
+                                                <span class="block text-xs text-ink-muted">{{ $circleFull ? __('Your Circle is full.') : __('Only you can see who is in it. They are not told.') }}</span>
+                                            </span>
+                                        </button>
+                                    @endif
+                                    @if ($friendship === 'friends')
+                                        <button type="button" role="menuitem" wire:click="unfriend" wire:confirm="{{ __('End your friendship with :name? They are not told, and you both keep following each other.', ['name' => $firstName]) }}" x-on:click="open = false"
+                                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70">
+                                            <x-coven::icon name="x" class="mt-0.5 size-4 text-warm-text" />
+                                            <span class="block text-sm font-medium text-ink">{{ __('Unfriend') }}</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
                         @endif
                     </div>
                 </div>
+
+                @if ($notice)
+                    <p role="status" class="mt-4 rounded-xl bg-warm-soft/70 px-3 py-2 text-sm text-warm-text">{{ $notice }}</p>
+                @endif
 
                 <h1 id="profile-name" class="mt-4 font-display text-[1.6rem] leading-tight font-medium tracking-[-0.01em] text-ink">{{ $name }}</h1>
                 <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
                     <span>{{ '@'.$handle }}</span>
                     @if ($isOwn)
                         <span class="rounded-full bg-calm-soft px-2 py-0.5 text-[0.65rem] font-medium tracking-wide text-calm-text uppercase">{{ __('You') }}</span>
-                    @elseif ($followsYou)
-                        <span class="rounded-full bg-surface-sunken px-2 py-0.5 text-xs text-ink-muted">{{ __('Follows you') }}</span>
+                    @else
+                        @if ($inCircle)
+                            <span class="inline-flex items-center gap-1 rounded-full bg-calm-soft px-2 py-0.5 text-xs text-calm-text" title="{{ __('Only you can see this') }}">
+                                <x-coven::icon name="circle-dot" class="size-3" /> {{ __('In your Circle') }}
+                            </span>
+                        @endif
+                        @if ($followsYou)
+                            <span class="rounded-full bg-surface-sunken px-2 py-0.5 text-xs text-ink-muted">{{ __('Follows you') }}</span>
+                        @endif
                     @endif
                 </p>
 
@@ -65,21 +152,69 @@
                         </div>
                     @endif
                     <div class="flex items-center gap-1.5">
-                        <x-coven::icon :name="$visibility === 'public' ? 'globe' : ($visibility === 'followers' ? 'users' : 'lock')" class="size-4" />
-                        <dt class="sr-only">{{ __('Profile visibility') }}</dt>
-                        <dd>{{ match ($visibility) { 'public' => __('Open profile'), 'followers' => __('Followers only'), default => __('Private') } }}</dd>
+                        <x-coven::icon :name="$level->icon()" class="size-4" />
+                        <dt class="sr-only">{{ __('Profile visible to') }}</dt>
+                        <dd>
+                            @if ($privacyUrl)
+                                <a href="{{ $privacyUrl }}" wire:navigate class="underline decoration-line-strong underline-offset-4 transition-colors hover:text-calm-text">{{ __('Visible to :level', ['level' => $level->label()]) }}</a>
+                            @else
+                                {{ __('Visible to :level', ['level' => $level->label()]) }}
+                            @endif
+                        </dd>
                     </div>
                 </dl>
+
+                @unless ($canSeeDetails)
+                    <div class="mt-5 flex items-start gap-3 rounded-2xl bg-surface-sunken/60 px-4 py-3.5">
+                        <x-coven::icon name="lock" class="mt-0.5 size-4 text-ink-muted" />
+                        <p class="text-sm leading-relaxed text-ink-muted">
+                            @if ($level === \Coven\Social\Privacy\Level::Circle)
+                                {{ __(':name keeps their profile for the few people closest to them.', ['name' => $firstName]) }}
+                            @elseif ($level === \Coven\Social\Privacy\Level::Friends)
+                                {{ __(':name shares their profile with friends. Once you are friends, their posts and story show here.', ['name' => $firstName]) }}
+                            @else
+                                {{ __(':name shares their profile with friends and their friends.', ['name' => $firstName]) }}
+                            @endif
+                        </p>
+                    </div>
+                @endunless
             </div>
         </article>
+
+        @if ($canSeeDetails)
+            <section aria-labelledby="profile-posts" class="space-y-3 pt-2">
+                <h2 id="profile-posts" class="px-2 font-display text-lg font-medium text-ink sm:px-1">{{ $isOwn ? __('Your posts') : __('Posts') }}</h2>
+
+                @forelse ($posts as $post)
+                    <x-coven::post-card :post="$post" :can-like="$canLike" wire:key="profile-post-{{ $post->id }}" />
+                @empty
+                    <p class="rounded-card border border-dashed border-line px-5 py-8 text-center text-sm text-ink-muted">
+                        {{ $isOwn ? __('What you share appears here, each post visible only to the people you chose.') : __('Nothing shared with you yet.') }}
+                    </p>
+                @endforelse
+
+                @if ($hasMore)
+                    <div x-data x-intersect.margin.400px="$wire.loadMore()" class="flex justify-center py-6">
+                        <button type="button" wire:click="loadMore" wire:loading.attr="disabled" wire:target="loadMore"
+                                class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                            <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="loadMore" />
+                            {{ __('Show more') }}
+                        </button>
+                    </div>
+                @endif
+            </section>
+        @endif
     </div>
 </div>
 
 <x-slot:aside>
     <section class="rounded-card border border-line bg-surface p-5 shadow-soft">
-        <h2 class="font-display text-lg font-medium text-ink">{{ __('Following, gently') }}</h2>
+        <h2 class="font-display text-lg font-medium text-ink">{{ __('Friends and following') }}</h2>
         <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-            {{ __('Following someone brings their posts into your Home feed. There are no follower counts here, and nobody is told when you stop following.') }}
+            {{ __('Following brings someone\'s posts into your Home. Friends is a two-way choice: it lets you see what they share with friends, and when you become friends you follow each other.') }}
+        </p>
+        <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+            {{ __('Nobody is told when you unfollow, decline, or change your Circle.') }}
         </p>
     </section>
 </x-slot:aside>

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
+use Coven\Social\Privacy\Circle;
+use Coven\Social\Privacy\Level;
+use Coven\Social\Privacy\PrivacySettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -30,7 +34,12 @@ final class Composer extends Component
 
     public string $photoAlt = '';
 
-    public string $audience = 'public';
+    public string $audience = 'friends';
+
+    public function mount(GetProfile $profiles, PrivacySettings $settings): void
+    {
+        $this->audience = $settings->postDefault($profiles->forUser((int) auth()->id()))->value;
+    }
 
     public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish): void
     {
@@ -79,6 +88,7 @@ final class Composer extends Component
             throw $exception;
         }
 
+        // The audience stays as chosen, so a run of posts to the same people needs one choice.
         $this->reset('body', 'photo', 'photoAlt');
         $this->dispatch('coven-post-published');
     }
@@ -91,8 +101,16 @@ final class Composer extends Component
 
     public function render(): View
     {
+        $audiences = self::audiences();
+        $viewer = app(GetProfile::class)->forUser((int) auth()->id());
+
+        if (app(Circle::class)->count($viewer) === 0) {
+            $audiences[Level::Circle->value]['hint'] = __('No one yet. Choose your people in Privacy.');
+        }
+
         return view('coven::livewire.composer', [
-            'audiences' => self::audiences(),
+            'audiences' => $audiences,
+            'privacyUrl' => Route::has('coven.privacy') ? route('coven.privacy') : null,
             'maxLength' => $this->maxLength(),
         ]);
     }
@@ -100,11 +118,9 @@ final class Composer extends Component
     /** @return array<string, array{label: string, hint: string, icon: string}> */
     public static function audiences(): array
     {
-        return [
-            'public' => ['label' => __('Everyone'), 'hint' => __('Anyone here can read it'), 'icon' => 'globe'],
-            'followers' => ['label' => __('Followers'), 'hint' => __('Only people who follow you'), 'icon' => 'users'],
-            'private' => ['label' => __('Just me'), 'hint' => __('A private note to yourself'), 'icon' => 'lock'],
-        ];
+        return collect(Level::forPosts())->mapWithKeys(fn (Level $level): array => [
+            $level->value => ['label' => $level->label(), 'hint' => $level->hint(), 'icon' => $level->icon()],
+        ])->all();
     }
 
     private function maxLength(): int

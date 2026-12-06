@@ -6,11 +6,11 @@ namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Feed\PostInteractions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
-use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\On;
@@ -41,7 +41,7 @@ final class Home extends Component
         $this->limit += $this->pageSize();
     }
 
-    public function toggleLike(string $postId, bool $like, InteractWithFollowingPost $interact): void
+    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
     {
         try {
             $interact->like($this->viewer(), $postId, $like);
