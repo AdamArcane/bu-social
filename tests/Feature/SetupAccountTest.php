@@ -18,14 +18,14 @@ it('renders the setup wizard for a newly registered user', function () {
         ->assertSee('Finish setup');
 });
 
-it('sends an unfinished account to setup from the dashboard', function () {
+it('sends an unfinished account to the welcome flow from the dashboard', function () {
     $user = User::factory()->create();
     $team = Team::factory()->create(['user_id' => $user->id]);
     $user->forceFill(['current_team_id' => $team->id])->save();
 
     $this->actingAs($user)
         ->get(route('dashboard'))
-        ->assertRedirect(route('filament.app.pages.setup-account'));
+        ->assertRedirect(route('coven.welcome'));
 });
 
 it('saves profile and team details and completes onboarding', function () {
