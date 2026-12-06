@@ -6,6 +6,8 @@ namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
 use Carbon\CarbonImmutable;
+use Coven\Social\Encouragement\CheckIns;
+use Coven\Social\Encouragement\Feeling;
 use Coven\Social\Feed\MixedTimeline;
 use Coven\Social\Feed\PostInteractions;
 use Coven\Social\Live\ClientConfig;
@@ -119,6 +121,7 @@ final class Home extends Component
         return view('coven::livewire.home', [
             'items' => $feed['items'],
             'firstWeek' => app(FirstWeek::class)->for(auth()->user(), $viewer),
+            'supportInCheckIn' => $this->checkInOffersSupport($viewer),
             'hasMore' => $feed['hasMore'],
             'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
             'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],
@@ -128,6 +131,13 @@ final class Home extends Component
                 ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
                 ->orderBy('name')->get(['id', 'slug', 'name']),
         ])->layout('coven::layouts.app', ['title' => __('Home')]);
+    }
+
+    /** True when today's check-in card already points to support, so nothing else on Home repeats it. */
+    private function checkInOffersSupport(Profile $viewer): bool
+    {
+        return CheckIns::settings($viewer)->check_in_card
+            && app(CheckIns::class)->today($viewer)?->feeling === Feeling::Heavy;
     }
 
     private function viewer(): Profile

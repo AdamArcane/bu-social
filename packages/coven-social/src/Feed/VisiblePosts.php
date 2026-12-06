@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social\Feed;
 
 use Coven\Social\Privacy\Closeness;
+use Coven\Social\Privacy\Level;
 use Illuminate\Database\Eloquent\Builder;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
@@ -14,7 +15,9 @@ use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
  * Posts a viewer may see, decided by each post's own level through Closeness.
  *
  * `anywhere()` is every post the viewer may open (a post's page, a profile's posts).
- * `home()` narrows that to the viewer and the people they follow, which is what Home shows.
+ * `home()` narrows that to what Home shows: the viewer's own posts, posts by people they follow,
+ * and Circle posts by anyone who put the viewer in their Circle. A Circle needs no follow, so
+ * without that last part a Circle post would reach nobody's Home.
  */
 final readonly class VisiblePosts
 {
@@ -48,9 +51,14 @@ final readonly class VisiblePosts
             ->where('relationship_type', 'follow')
             ->where('status', 'accepted');
 
+        $circledBy = $this->closeness->circleOwnerIds((string) $viewer->getKey());
+
         return $this->anywhere($viewer)->where(fn (Builder $posts) => $posts
             ->where('author_profile_id', $viewer->getKey())
-            ->orWhereIn('author_profile_id', $following));
+            ->orWhereIn('author_profile_id', $following)
+            ->orWhere(fn (Builder $circle) => $circle
+                ->where('audience', Level::Circle->value)
+                ->whereIn('author_profile_id', $circledBy)));
     }
 
     /** @return Builder<Publication> one member's posts, as the viewer may see them */

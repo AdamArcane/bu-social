@@ -70,7 +70,8 @@
                 {{-- Audience --}}
                 <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
                     <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="listbox"
-                            class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-calm-text transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60">
+                            x-bind:class="$wire.audience === 'public' ? 'border-bu-gold/70 bg-warm-soft/60 text-warm-text' : 'border-line text-calm-text hover:border-calm hover:bg-calm-soft/60'"
+                            class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-200">
                         @foreach ($audiences as $key => $option)
                             <span class="inline-flex items-center gap-1.5" x-show="$wire.audience === '{{ $key }}'" @if ($key !== $audience) x-cloak @endif>
                                 <x-coven::icon :name="$option['icon']" class="size-3.5" /> {{ $option['label'] }}
@@ -83,14 +84,14 @@
                     <div x-cloak x-show="open"
                          x-transition:enter="transition ease-[var(--ease-calm)] duration-200" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
                          role="listbox" aria-label="{{ __('Who can see this') }}"
-                         class="absolute top-full left-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-surface p-1.5 shadow-lift">
+                         class="absolute bottom-full left-0 z-40 mb-2 w-[min(18rem,calc(100vw-3rem))] rounded-2xl border border-line bg-surface p-1.5 shadow-lift sm:top-full sm:bottom-auto sm:mt-2 sm:mb-0">
                         @foreach ($audiences as $key => $option)
                             <button type="button" role="option"
                                     x-bind:aria-selected="$wire.audience === '{{ $key }}'"
                                     x-on:click="$wire.audience = '{{ $key }}'; open = false"
                                     class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70"
                                     x-bind:class="$wire.audience === '{{ $key }}' && 'bg-calm-soft/60'">
-                                <x-coven::icon :name="$option['icon']" class="mt-0.5 size-4 text-calm-text" />
+                                <x-coven::icon :name="$option['icon']" @class(['mt-0.5 size-4', 'text-warm-text' => $key === 'public', 'text-calm-text' => $key !== 'public']) />
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-sm font-medium text-ink">{{ $option['label'] }}</span>
                                     <span class="block text-xs text-ink-muted">{{ $option['hint'] }}</span>
@@ -133,6 +134,13 @@
                     </button>
                 </div>
             </div>
+
+            {{-- A post anyone can read says so before it is shared. --}}
+            <p x-cloak x-show="$wire.audience === 'public'" x-transition.opacity.duration.200ms
+               class="mt-2.5 flex items-start gap-1.5 text-xs leading-snug text-warm-text">
+                <x-coven::icon name="globe" class="mt-px size-3.5 shrink-0" />
+                {{ __('Anyone with an account here can see this post on your profile.') }}
+            </p>
         </div>
     </form>
 </section>

@@ -42,21 +42,23 @@ final readonly class CheckIns
     }
 
     /**
-     * Posts "I could use some company today" to the member's friends (their Circle sees it too),
-     * inviting listening rather than advice. The private note is never part of it.
+     * Posts "I could use some company today" at the level the member picks (Circle, Friends,
+     * Friends of friends or Everyone), inviting listening rather than advice. The feeling and
+     * the private note are never part of it.
      */
-    public function askForCompany(Profile $profile, CheckIn $checkIn): void
+    public function askForCompany(Profile $profile, CheckIn $checkIn, Level $level = Level::Friends): void
     {
+        abort_unless(in_array($level, Level::forSettings(), true), 422);
         abort_unless($checkIn->profile_id === $profile->getKey(), 404);
 
         if ($checkIn->shared_publication_id !== null) {
             return;
         }
 
-        DB::transaction(function () use ($profile, $checkIn): void {
+        DB::transaction(function () use ($profile, $checkIn, $level): void {
             $post = $this->create->handle($profile, [
                 'kind' => 'post',
-                'audience' => Level::Friends->value,
+                'audience' => $level->value,
                 'body' => __((string) config('coven.encouragement.company_post', 'I could use some company today.')),
             ]);
             $this->publish->handle($profile, $post);
