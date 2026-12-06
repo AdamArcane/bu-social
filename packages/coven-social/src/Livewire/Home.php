@@ -58,6 +58,12 @@ final class Home extends Component
         $firstWeek->dismiss(auth()->user());
     }
 
+    #[On('coven-safety-changed')]
+    public function safetyChanged(): void
+    {
+        // Re-rendering re-reads mutes and blocks.
+    }
+
     #[On('coven-post-published')]
     public function refreshFeed(): void
     {

@@ -16,6 +16,7 @@ use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Actions\RemoveFollow;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -55,6 +56,17 @@ final class MemberProfile extends Component
         }
     }
 
+    /** After a block from the "..." menu this profile is no longer visible, so leave it. */
+    #[On('coven-safety-changed')]
+    public function safetyChanged(): void
+    {
+        $viewer = app(GetProfile::class)->forUser((int) auth()->id());
+
+        if (! MemberProfileAccess::visibleProfiles($viewer)->whereRaw('lower(handle) = ?', [mb_strtolower($this->handle)])->exists()) {
+            $this->redirectRoute('coven.people', navigate: true);
+        }
+    }
+
     public function render(): View
     {
         [$viewer, $profile] = $this->profiles();
@@ -65,6 +77,7 @@ final class MemberProfile extends Component
         return view('coven::livewire.member-profile', [
             'name' => $user?->getAttribute('name') ?: $profile->handle,
             'handle' => $profile->handle,
+            'profileId' => (string) $profile->getKey(),
             'bio' => $bio !== '' ? $bio : null,
             'avatar' => Avatar::url($profile, $user),
             'visibility' => $profile->visibility,

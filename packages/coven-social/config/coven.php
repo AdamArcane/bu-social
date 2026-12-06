@@ -79,6 +79,12 @@ return [
         ],
     ],
 
+    'safety' => [
+        // Who is emailed when a member reports they are worried about someone. Empty means
+        // every administrator (super admins and ADMIN_EMAILS).
+        'urgent_recipients' => array_filter(array_map('trim', explode(',', (string) env('COVEN_SAFETY_EMAILS', '')))),
+    ],
+
     'compose' => [
         'max_length' => 5000,
     ],

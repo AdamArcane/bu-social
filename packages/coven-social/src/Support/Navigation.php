@@ -6,6 +6,8 @@ namespace Coven\Social\Support;
 
 use App\Support\PanelNavigation;
 use Coven\Social\Messaging\Inbox;
+use Coven\Social\Safety\Moderators;
+use Coven\Social\Safety\Report;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
@@ -166,7 +168,11 @@ final class Navigation
     {
         $items = [];
 
-        foreach ([['coven.guidelines', __('Our guidelines'), 'heroicon-o-book-open'], ['coven.support', __('Support and crisis help'), 'heroicon-o-lifebuoy']] as [$route, $label, $icon]) {
+        foreach ([
+            ['coven.safety.settings', __('Muted and blocked'), 'heroicon-o-no-symbol'],
+            ['coven.guidelines', __('Our guidelines'), 'heroicon-o-book-open'],
+            ['coven.support', __('Support and crisis help'), 'heroicon-o-lifebuoy'],
+        ] as [$route, $label, $icon]) {
             if (Route::has($route)) {
                 $url = route($route);
                 $items[] = ['label' => $label, 'url' => $url, 'icon' => $icon, 'active' => $current === $url];
@@ -250,6 +256,34 @@ final class Navigation
     public static function accountUrl(): ?string
     {
         return Route::has('profile.show') ? route('profile.show') : null;
+    }
+
+    /** The member's own mute and block list. */
+    public static function safetySettingsUrl(): ?string
+    {
+        return auth()->check() && Route::has('coven.safety.settings') ? route('coven.safety.settings') : null;
+    }
+
+    /**
+     * The reports queue for moderators, with how many reports are waiting.
+     *
+     * @return array{url: string, open: int, urgent: int}|null
+     */
+    public static function reportsQueue(?Authenticatable $user): ?array
+    {
+        if ($user === null || ! Moderators::allows($user) || ! Route::has('coven.safety.reports')) {
+            return null;
+        }
+
+        $open = Report::query()->where('state', 'open')->toBase()
+            ->selectRaw('count(*) as open_count, sum(case when priority = ? then 1 else 0 end) as urgent_count', ['urgent'])
+            ->first();
+
+        return [
+            'url' => route('coven.safety.reports'),
+            'open' => (int) ($open->open_count ?? 0),
+            'urgent' => (int) ($open->urgent_count ?? 0),
+        ];
     }
 
     public static function ownProfileUrl(): ?string

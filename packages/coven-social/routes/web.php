@@ -1,5 +1,6 @@
 <?php
 
+use Coven\Social\Http\Middleware\EnsureNotSuspended;
 use Coven\Social\Http\Middleware\EnsureOnboarded;
 use Coven\Social\Livewire\Conversation;
 use Coven\Social\Livewire\Discussion;
@@ -12,10 +13,12 @@ use Coven\Social\Livewire\MessageSettings;
 use Coven\Social\Livewire\NewMessage;
 use Coven\Social\Livewire\People;
 use Coven\Social\Livewire\Post;
+use Coven\Social\Livewire\ReportsQueue;
+use Coven\Social\Livewire\SafetySettings;
 use Coven\Social\Livewire\Welcome;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureOnboarded::class])
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureNotSuspended::class, EnsureOnboarded::class])
     ->group(function (): void {
         Route::livewire('/home', Home::class)->name('coven.home');
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('coven.post');
@@ -29,11 +32,13 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/messages/new', NewMessage::class)->name('coven.messages.new');
         Route::livewire('/messages/new/{handle}', Conversation::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('coven.messages.new.to');
         Route::livewire('/messages/{conversation}', Conversation::class)->where('conversation', '[0-9a-fA-F-]{36}')->name('coven.messages.show');
+        Route::livewire('/settings/safety', SafetySettings::class)->name('coven.safety.settings');
+        Route::livewire('/safety/reports', ReportsQueue::class)->name('coven.safety.reports');
         Route::livewire('/@{handle}', MemberProfile::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('coven.profile');
     });
 
 // First arrival: outside EnsureOnboarded, since this is where that middleware sends people.
-Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session')])
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureNotSuspended::class])
     ->group(function (): void {
         Route::livewire('/welcome', Welcome::class)->name('coven.welcome');
     });

@@ -43,6 +43,9 @@
                                 <x-coven::icon name="trash" class="size-4" /><span class="sr-only sm:not-sr-only">{{ __('Delete') }}</span>
                             </button>
                         </div>
+                    @else
+                        <x-coven::safety-menu type="discussion" :id="$post->id" :handle="$post->profile->handle"
+                            :name="$post->profile->getRelation('user')?->getAttribute('name') ?: $post->profile->handle" class="-mr-2 shrink-0" />
                     @endif
                 </div>
                 <h1 id="discussion-title" class="mt-4 font-display text-[1.45rem] leading-snug font-medium tracking-[-0.01em] text-ink">{{ $post->title }}</h1>
@@ -60,7 +63,13 @@
                 <ol class="space-y-2.5">
                     @foreach ($replies as $item)
                         <li wire:key="reply-{{ $item->id }}" class="animate-settle rounded-card border border-line/70 bg-surface px-4 py-3.5 sm:px-5">
-                            <x-coven::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />
+                            <div class="flex items-start justify-between gap-2">
+                                <x-coven::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />
+                                @if ($item->profile_id !== $viewerId)
+                                    <x-coven::safety-menu type="reply" :id="$item->id" :handle="$item->profile->handle"
+                                        :name="$item->profile->getRelation('user')?->getAttribute('name') ?: $item->profile->handle" class="-my-1.5 -mr-2 shrink-0" />
+                                @endif
+                            </div>
                             <p class="mt-2 text-[0.98rem] leading-relaxed break-words whitespace-pre-line text-ink sm:pl-[2.6rem]">{{ $item->body }}</p>
                         </li>
                     @endforeach

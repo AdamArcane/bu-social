@@ -8,6 +8,7 @@ use App\Models\GroupDiscussion;
 use App\Support\MemberProfileAccess;
 use App\Support\StarterGroupAccess;
 use Carbon\CarbonInterface;
+use Coven\Social\Safety\Mutes;
 use Coven\Social\Support\Avatar;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -29,12 +30,14 @@ final readonly class MixedTimeline
 {
     public const SHOW = ['all', 'people', 'groups'];
 
-    public function __construct(private GetFollowingPosts $posts, private InteractWithFollowingPost $interact) {}
+    public function __construct(private GetFollowingPosts $posts, private InteractWithFollowingPost $interact, private Mutes $mutes) {}
 
     /** @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool} */
     public function forViewer(Profile $viewer, int $limit, string $show = 'all'): array
     {
+        $muted = $this->mutes->profileIds($viewer);
         $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->posts->query($viewer)
+            ->when($muted !== [], fn ($query) => $query->whereNotIn('author_profile_id', $muted))
             ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
         $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1);
 
@@ -109,9 +112,11 @@ final readonly class MixedTimeline
     private function discussionViews(Profile $viewer, int $limit): Collection
     {
         $joined = StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id');
-        $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->select('id');
+        $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->whereNotIn('id', $this->mutes->groupIds($viewer))->select('id');
+        $mutedPeople = $this->mutes->profileIds($viewer);
 
         $discussions = StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
+            ->when($mutedPeople !== [], fn ($query) => $query->whereNotIn('profile_id', $mutedPeople))
             ->with(['community', 'profile.user'])->withCount('replies')
             ->latest('created_at')->latest('id')->limit($limit)->get();
         $viewable = $this->viewable($viewer, $discussions->pluck('profile_id'));

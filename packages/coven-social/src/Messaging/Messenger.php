@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social\Messaging;
 
 use App\Support\MemberProfileAccess;
+use Coven\Social\Safety\Reports;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
@@ -13,7 +14,6 @@ use Liberu\SocialNetwork\Messaging\Actions\DeleteMessage;
 use Liberu\SocialNetwork\Messaging\Actions\MarkConversationRead;
 use Liberu\SocialNetwork\Messaging\Actions\SendMessage;
 use Liberu\SocialNetwork\Messaging\Models\Message;
-use Liberu\SocialNetwork\Moderation\Actions\CreateReport;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\BlockProfile;
 
@@ -36,7 +36,7 @@ final readonly class Messenger
         private MarkConversationRead $markRead,
         private DeleteMessage $deleteMessage,
         private BlockProfile $blockProfile,
-        private CreateReport $createReport,
+        private Reports $reports,
     ) {}
 
     /** Whether the viewer may start a conversation with this person at all. */
@@ -157,13 +157,10 @@ final readonly class Messenger
         $message = Message::query()->where('conversation_id', $conversationId)->findOrFail($messageId);
         abort_if((string) $message->sender_profile_id === (string) $viewer->getKey(), 403);
 
-        try {
-            $this->createReport->handle($viewer, 'social_message', (string) $message->getKey(), $reason, 'conversation:'.$conversationId);
-        } catch (InvalidArgumentException) {
-            return false;
-        }
-
-        return true;
+        // The message stays encrypted at rest: the report keeps where it is, not a copy of it.
+        return $this->reports->file($viewer, 'message', (string) $message->getKey(), (string) $message->sender_profile_id, $reason, null, [
+            'conversation' => $conversationId,
+        ]) !== null;
     }
 
     /** Sends, then marks the conversation read for the sender: replying means you have read it. */

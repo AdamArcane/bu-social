@@ -11,6 +11,7 @@ use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** A discussion in a group, its replies, and the author's edit and delete. */
@@ -80,6 +81,17 @@ final class Discussion extends Component
         $groups->deleteDiscussion($this->viewer(), $this->group, $this->discussion);
 
         $this->redirectRoute('coven.groups.show', ['group' => $this->group], navigate: true);
+    }
+
+    /** After blocking its author the discussion is hidden from you; go back to the group. */
+    #[On('coven-safety-changed')]
+    public function safetyChanged(StarterGroupActions $groups): void
+    {
+        try {
+            $groups->findDiscussion($this->ensureMember($groups), $this->viewer(), $this->discussion);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->redirectRoute('coven.groups.show', ['group' => $this->group], navigate: true);
+        }
     }
 
     public function render(StarterGroupActions $groups): View

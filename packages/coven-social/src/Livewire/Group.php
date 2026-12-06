@@ -10,7 +10,10 @@ use Illuminate\Contracts\View\View;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
+use Coven\Social\Safety\Mute;
+use Coven\Social\Safety\Mutes;
 
 /** One group: its welcome thread and discussions, and starting a new one. */
 final class Group extends Component
@@ -72,6 +75,12 @@ final class Group extends Component
         $this->limit += self::PAGE_SIZE;
     }
 
+    #[On('coven-safety-changed')]
+    public function safetyChanged(): void
+    {
+        // Re-rendering re-reads mutes and blocks.
+    }
+
     public function render(StarterGroupActions $groups): View
     {
         $viewer = $this->viewer();
@@ -94,6 +103,7 @@ final class Group extends Component
             'replies' => $replies,
             'viewableAuthors' => $groups->viewableAuthors($viewer, $authorIds),
             'viewerId' => $viewer->getKey(),
+            'mutedInFeed' => app(Mutes::class)->isMuted($viewer, Mute::GROUP, (string) $group->getKey()),
         ])->layout('coven::layouts.app', ['title' => $group->name]);
     }
 

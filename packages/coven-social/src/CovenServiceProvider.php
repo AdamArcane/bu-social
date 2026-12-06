@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social;
 
 use Coven\Social\Feed\FanOutPublication;
+use Coven\Social\Http\Middleware\EnsureNotSuspended;
 use Coven\Social\Messaging\MessageGuard;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
@@ -35,6 +36,9 @@ final class CovenServiceProvider extends ServiceProvider
 
         // Livewire 4 resolves "coven::name" through a namespace, not explicit registrations.
         Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
+
+        // A suspension takes effect on the next click, not only the next page load.
+        Livewire::addPersistentMiddleware([EnsureNotSuspended::class]);
 
         Event::listen(PublicationPublished::class, FanOutPublication::class);
 

@@ -53,6 +53,9 @@
                 @endif
             </p>
         </div>
+        @unless ($post->isOwn)
+            <x-coven::safety-menu type="post" :id="$post->id" :handle="$post->authorHandle" :name="$post->authorName" class="-mr-2 shrink-0 self-start" />
+        @endunless
     </header>
 
     <div class="mt-3 sm:pl-[3.25rem]">

@@ -17,6 +17,9 @@
                         class="!size-20 !text-2xl ring-4 ring-surface" />
 
                     <div class="flex items-center gap-2 pb-1">
+                        @unless ($isOwn)
+                            <x-coven::safety-menu type="profile" :id="$profileId" :handle="$handle" :name="$name" />
+                        @endunless
                         @if ($messageUrl)
                             <a href="{{ $messageUrl }}" wire:navigate
                                class="inline-flex size-10 items-center justify-center rounded-full border border-line-strong text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60 sm:size-auto sm:gap-2 sm:px-4 sm:py-2 sm:text-sm sm:font-medium">
