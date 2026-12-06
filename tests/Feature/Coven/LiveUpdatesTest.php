@@ -200,13 +200,15 @@ describe('nudges', function () {
 
         GroupDiscussion::query()->create(['community_id' => $group->getKey(), 'profile_id' => $this->friend->getKey(), 'title' => 'Small win', 'body' => 'I went outside today.']);
 
+        $activeOthers = Membership::query()->where('community_id', $group->getKey())->where('status', 'active')
+            ->where('profile_id', '!=', $this->friend->getKey())->pluck('profile_id')->map(fn ($id) => (string) $id)->all();
+
         // Everyone active in the group (the seeded host included), never the author, an outsider or someone who left.
         expect(nudgedProfiles(Nudger::FEED))->toContain((string) $this->reader->getKey())
             ->not->toContain((string) $this->friend->getKey())
             ->not->toContain((string) $outsider->getKey())
             ->not->toContain((string) $left->getKey())
-            ->and(nudgedProfiles(Nudger::FEED))->toEqualCanonicalizing(Membership::query()->where('community_id', $group->getKey())
-                ->where('status', 'active')->where('profile_id', '!=', $this->friend->getKey())->pluck('profile_id')->map(fn ($id) => (string) $id)->all());
+            ->and(nudgedProfiles(Nudger::FEED))->toEqualCanonicalizing($activeOthers);
     });
 
     it('nudges the owner when a notification arrives or is read', function () {
@@ -284,6 +286,7 @@ describe('the feed pill', function () {
         [, $stranger] = liveMember('Group friend');
         Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $stranger->getKey(), 'status' => 'active']);
         GroupDiscussion::query()->create(['community_id' => $group->getKey(), 'profile_id' => $stranger->getKey(), 'title' => 'New here', 'body' => 'Hello all']);
+        $this->actingAs($this->readerUser);
 
         $home->call('checkForNew')->assertSet('newCount', 1)->assertSee('1 new post')
             ->set('show', 'people')->assertSet('newCount', 0)
