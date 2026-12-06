@@ -43,8 +43,8 @@
                 </div>
             </div>
 
-            <div class="coven-landing-image">
-                <img src="{{ asset('images/moonlit-clearing.webp') }}" width="1122" height="1402" alt="" fetchpriority="high">
+            <div class="coven-landing-image" aria-hidden="true">
+                <x-coven-island-scene />
             </div>
         </section>
 

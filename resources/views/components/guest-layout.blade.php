@@ -20,7 +20,7 @@
             {{ $slot }}
         </div>
         <div class="cs-art" aria-hidden="true">
-            <img src="{{ asset('images/moonlit-clearing.webp') }}" width="1122" height="1402" alt="" loading="lazy">
+            <x-coven-island-scene />
         </div>
     </main>
     @stack('modals')

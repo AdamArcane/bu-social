@@ -39,8 +39,8 @@
 .coven-landing-copy em { color: var(--coven-link); font-weight: inherit; }
 .coven-landing-copy p { max-width: 39ch; margin-block: 1.5rem; color: var(--coven-muted); font-size: clamp(1rem, 1.8vw, 1.125rem); }
 .coven-landing-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
-.coven-landing-image { overflow: hidden; aspect-ratio: 1.1; border-radius: 1.6rem; background: #352642; box-shadow: var(--coven-shadow); }
-.coven-landing-image img, .cs-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
+.coven-landing-image { overflow: hidden; aspect-ratio: 1.1; border-radius: 1.6rem; background: #263b40; box-shadow: var(--coven-shadow); }
+.coven-landing-image img, .cs-art img, .coven-island-scene { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
 
 .coven-topics { padding-block: clamp(2rem, 5vw, 4rem); background: var(--coven-paper); border-top: 1px solid var(--coven-border); }
 .coven-topics h2 { font-size: clamp(2.2rem, 4vw, 3.35rem); line-height: 1.1; }
@@ -60,7 +60,15 @@
 .cs-auth { display: grid; min-height: 100svh; }
 .cs-auth-content { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(1rem, 4vw, 3rem); }
 .cs-art { display: none; overflow: hidden; background: #263b40; }
-.cs-art img { position: absolute; inset: 0; }
+.cs-art img, .cs-art .coven-island-scene { position: absolute; inset: 0; }
+
+/* The Island scene's swells drift slowly, only for people who have not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .coven-island-swell { animation: coven-swell 14s ease-in-out infinite alternate; }
+    .coven-island-swell--slow { animation-duration: 22s; animation-direction: alternate-reverse; }
+}
+
+@keyframes coven-swell { from { transform: translateX(0); } to { transform: translateX(-60px); } }
 
 .cs-logo { margin-block-end: 1.5rem; }
 .cs-card { width: 100%; max-width: 29rem; padding: clamp(1.25rem, 4vw, 2.25rem); background: var(--coven-paper); border: 1px solid var(--coven-border); border-radius: var(--coven-radius); box-shadow: var(--coven-shadow); }
