@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Coven\Social\Onboarding;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $user_id
  * @property int $current_step
  * @property ?string $guidelines_version
- * @property ?\Illuminate\Support\Carbon $guidelines_accepted_at
- * @property ?\Illuminate\Support\Carbon $first_week_dismissed_at
+ * @property ?Carbon $guidelines_accepted_at
+ * @property ?Carbon $first_week_dismissed_at
  */
 final class MemberOnboarding extends Model
 {

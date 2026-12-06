@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\StarterGroupReply;
+use App\Models\User;
 use App\Support\StarterGroupAccess;
 use App\Support\StarterGroupActions;
 use Coven\Social\Livewire\Home;
@@ -104,6 +105,6 @@ it('can be dismissed, and is not shown to members past their first fortnight', f
 
     expect(MemberOnboarding::query()->where('user_id', $user->id)->value('first_week_dismissed_at'))->not->toBeNull();
 
-    $this->actingAs(\App\Models\User::factory()->create(['onboarding_completed_at' => now()->subDays(15)]));
+    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()->subDays(15)]));
     Livewire::test(Home::class)->assertDontSee('Settling in');
 });
