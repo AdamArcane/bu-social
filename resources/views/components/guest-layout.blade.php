@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     @include('coven::partials.color-scheme')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
+    @include('coven::partials.meta', ['pageTitle' => $title ?? null])
 
     @if (config('coven.brand.mark'))
         <link rel="icon" type="image/png" href="{{ asset(config('coven.brand.mark')) }}">

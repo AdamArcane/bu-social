@@ -74,3 +74,19 @@ it('offers a recovery code without needing script on the two-factor page', funct
         ->assertSee('name="recovery_code"', false)
         ->assertDontSee('x-show', false);
 });
+
+it('shows the tagline under the name on the sign-in pages', function (string $path, string $title) {
+    $this->get($path)
+        ->assertOk()
+        ->assertSee('<p class="cs-tagline">A place to be you</p>', false)
+        ->assertSee('<meta property="og:title" content="'.$title.' · BU Social">', false);
+})->with([
+    'login' => ['/login', 'Log in'],
+    'register' => ['/register', 'Create your account'],
+]);
+
+it('leaves the tagline out of the sign-in pages when it is blank', function () {
+    config(['coven.brand.tagline' => '']);
+
+    $this->get('/login')->assertOk()->assertDontSee('cs-tagline', false);
+});

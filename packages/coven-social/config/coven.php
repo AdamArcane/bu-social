@@ -7,12 +7,19 @@ return [
      */
     'brand' => [
         'name' => env('COVEN_BRAND_NAME', 'BU Social'),
-        'tagline' => env('COVEN_BRAND_TAGLINE', 'A quieter place to talk, listen and lift each other up.'),
+        // BU reads as "be you". Shown under the name on the landing and sign-in pages, and in link previews.
+        'tagline' => env('COVEN_BRAND_TAGLINE', 'A place to be you'),
+
+        // The sentence search results and link previews show after the tagline.
+        'description' => env('COVEN_BRAND_DESCRIPTION', 'You don’t have to fit in to belong. Find groups, have real conversations, and get to know people at your own pace.'),
 
         // Public paths. The mark is the lighthouse alone, sized for 32px; the logo adds the wordmark.
         'mark' => env('COVEN_BRAND_MARK', 'images/brand/bu-social-mark.png'),
         'touch_icon' => env('COVEN_BRAND_TOUCH_ICON', 'images/brand/apple-touch-icon.png'),
         'logo' => env('COVEN_BRAND_LOGO', 'images/brand/bu-social-logo.png'),
+
+        // 1200×630 card that link previews (iMessage, Slack, Facebook) show for the site.
+        'share_image' => env('COVEN_BRAND_SHARE_IMAGE', 'images/brand/bu-social-share.jpg'),
     ],
 
     'feed' => [

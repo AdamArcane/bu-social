@@ -2,6 +2,9 @@
 
 <div class="cs-logo">
     {{ $logo }}
+    @if (filled(config('coven.brand.tagline')))
+        <p class="cs-tagline">{{ config('coven.brand.tagline') }}</p>
+    @endif
 </div>
 
 <div class="cs-card">
