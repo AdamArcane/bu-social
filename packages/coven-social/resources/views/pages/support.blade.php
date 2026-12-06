@@ -66,7 +66,7 @@
                 <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-calm" aria-hidden="true"></span><span>{{ __('Reach out to them directly, if you feel able to. A simple “I noticed, and I am here” can matter more than you know.') }}</span></li>
                 <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-calm" aria-hidden="true"></span><span>{{ __('Share this page with them. Everything on it is free and confidential.') }}</span></li>
                 <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-calm" aria-hidden="true"></span><span>{{ __('Let us know by reporting the post and choosing “I’m worried about this person”. We will look as soon as we can.') }}</span></li>
-                <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-warm" aria-hidden="true"></span><span>{{ __('If you believe someone is in immediate danger, contact emergency services. Do not wait for us.') }}</span></li>
+                <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-warm" aria-hidden="true"></span><span>{{ __('If you believe someone’s life is at risk right now, contact emergency services. Do not wait for us.') }}</span></li>
             </ul>
         </section>
 

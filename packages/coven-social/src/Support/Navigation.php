@@ -168,7 +168,7 @@ final class Navigation
     {
         $items = [];
 
-        foreach ([['coven.guidelines', __('Community guidelines'), 'heroicon-o-book-open'], ['coven.support', __('Support and crisis help'), 'heroicon-o-lifebuoy']] as [$route, $label, $icon]) {
+        foreach ([['coven.guidelines', __('Our guidelines'), 'heroicon-o-book-open'], ['coven.support', __('Support and crisis help'), 'heroicon-o-lifebuoy']] as [$route, $label, $icon]) {
             if (Route::has($route)) {
                 $url = route($route);
                 $items[] = ['label' => $label, 'url' => $url, 'icon' => $icon, 'active' => $current === $url];

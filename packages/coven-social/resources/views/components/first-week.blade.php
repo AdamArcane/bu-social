@@ -41,10 +41,10 @@
                 @else
                     <a href="{{ $step['url'] }}" @if (str_starts_with((string) $step['url'], url('/groups')) || str_starts_with((string) $step['url'], url('/@'))) wire:navigate @endif class="{{ $rowClasses }} group hover:bg-surface-sunken/60">
                         <span class="size-7 shrink-0 rounded-full border-2 border-dashed border-line-strong transition-colors group-hover:border-calm" aria-hidden="true"></span>
-                        <span class="min-w-0 flex-1">
-                            <span class="block text-[0.95rem] font-medium text-ink">{{ $step['label'] }}</span>
-                            <span class="block text-sm text-ink-muted">{{ $step['hint'] }}</span>
-                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[0.95rem] font-medium text-ink">{{ $step['label'] }}</div>
+                            <div class="text-sm text-ink-muted">{{ $step['hint'] }}</div>
+                        </div>
                         <x-coven::icon name="arrow-right" class="size-4 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
                     </a>
                 @endif

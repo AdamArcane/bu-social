@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Support\StarterGroupAccess;
+use App\Support\StarterGroupActions;
 use Coven\Social\Livewire\Welcome;
 use Coven\Social\Onboarding\MemberOnboarding;
 use Database\Seeders\StarterGroupsSeeder;
@@ -43,8 +45,11 @@ function welcomeMember(string $name, string $handle, array $profile = []): Profi
 
 function welcomeJoin(Profile $profile, string $slug): void
 {
-    $group = \App\Support\StarterGroupAccess::groups()->where('slug', $slug)->firstOrFail();
-    app(\App\Support\StarterGroupActions::class)->join($profile, $slug);
+    $group = StarterGroupAccess::groups()->where('slug', $slug)->firstOrFail();
+    $previous = auth()->user();
+    test()->actingAs(User::query()->findOrFail($profile->user_id));
+    app(StarterGroupActions::class)->join($profile, $slug);
+    test()->actingAs($previous);
     expect(Membership::query()->where('community_id', $group->getKey())->where('profile_id', $profile->getKey())->value('status'))->toBe('active');
 }
 
