@@ -21,6 +21,9 @@ final readonly class GentleNotifications
 
     public const KIND_WORD = 'coven.kind_word';
 
+    /** Someone created their account through the recipient's invite link. */
+    public const INVITE_JOINED = 'coven.invite_joined';
+
     /** The most senders a gathered notification remembers. */
     private const MAX_SENDERS = 20;
 

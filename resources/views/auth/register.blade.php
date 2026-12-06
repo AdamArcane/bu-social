@@ -7,6 +7,20 @@
 
         <x-validation-errors />
 
+        @if (class_exists(\Coven\Social\Invites\Invites::class) && ($heldInvite = app(\Coven\Social\Invites\Invites::class)->held(session()->driver())))
+            @php($inviterName = \Coven\Social\Encouragement\People::name($heldInvite->profile))
+            <p class="cs-invite-banner">
+                <span class="cs-invite-avatar">
+                    @if ($inviterAvatar = \Coven\Social\Support\Avatar::url($heldInvite->profile, $heldInvite->profile->user))
+                        <img src="{{ $inviterAvatar }}" alt="" width="36" height="36" decoding="async">
+                    @else
+                        <span aria-hidden="true">{{ mb_strtoupper(mb_substr(ltrim($inviterName, '@'), 0, 1)) }}</span>
+                    @endif
+                </span>
+                <span>{{ $heldInvite->community ? __(':name invited you to :group.', ['name' => $inviterName, 'group' => $heldInvite->community->getAttribute('name')]) : __(':name invited you. Welcome.', ['name' => $inviterName]) }}</span>
+            </p>
+        @endif
+
         <form method="POST" action="{{ route('register') }}" class="cs-form">
             @csrf
 

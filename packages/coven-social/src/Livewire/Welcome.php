@@ -5,8 +5,14 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupActions;
+use Coven\Social\Encouragement\People;
+use Coven\Social\Invites\InviteJoin;
+use Coven\Social\Invites\Invites;
 use Coven\Social\Onboarding\MemberOnboarding;
 use Coven\Social\Onboarding\PeopleSuggestions;
+use Coven\Social\Privacy\Circle;
+use Coven\Social\Privacy\Friendships;
+use Coven\Social\Privacy\PrivacyRefused;
 use Coven\Social\Profile\ProfileDetails;
 use Coven\Social\Support\Avatar;
 use Coven\Social\Support\GroupStyle;
@@ -71,6 +77,9 @@ final class Welcome extends Component
 
         $profile = $this->viewer();
         $state = MemberOnboarding::for((int) $user->getAuthIdentifier());
+
+        // Arrived through an invite link: note it, tell the inviter quietly, join a group link's group.
+        app(Invites::class)->claim($user, $profile, session()->driver());
 
         $this->step = max(1, min(self::STEPS, $state->current_step));
         $this->name = (string) $user->getAttribute('name');
@@ -158,6 +167,31 @@ final class Welcome extends Component
         $create->follow($viewer, $target);
     }
 
+    /** One tap from the welcome flow: ask the person who invited you to be friends. */
+    public function befriendInviter(Friendships $friendships): void
+    {
+        $inviter = $this->inviter();
+
+        try {
+            $friendships->request($this->viewer(), $inviter);
+        } catch (PrivacyRefused $refused) {
+            $this->addError('inviter', $refused->getMessage());
+        }
+    }
+
+    /** Put the person who invited you in your Circle, or take them out again. They are not told. */
+    public function toggleInviterCircle(Circle $circle): void
+    {
+        $inviter = $this->inviter();
+        $viewer = $this->viewer();
+
+        try {
+            $circle->includes($viewer, $inviter) ? $circle->remove($viewer, $inviter) : $circle->add($viewer, $inviter);
+        } catch (PrivacyRefused $refused) {
+            $this->addError('inviter', $refused->getMessage());
+        }
+    }
+
     public function back(): void
     {
         $this->step = max(1, $this->step - 1);
@@ -180,13 +214,23 @@ final class Welcome extends Component
         $user->forceFill($attributes)->save();
         $this->state()->update(['current_step' => self::STEPS]);
 
+        // Someone who came through a group link lands in that group, if they are still in it.
+        $group = app(Invites::class)->arrivalOf($this->viewer())?->community;
+
+        if ($group !== null && app(StarterGroupActions::class)->membership($this->viewer(), $group)?->getAttribute('status') === 'active') {
+            $this->redirectRoute('coven.groups.show', ['group' => $group->getAttribute('slug')], navigate: true);
+
+            return;
+        }
+
         $this->redirectRoute('coven.home', navigate: true);
     }
 
     public function render(StarterGroupActions $groups): View
     {
         $viewer = $this->viewer();
-        $data = ['steps' => self::STEPS, 'brand' => config('coven.brand.name')];
+        $arrival = app(Invites::class)->arrivalOf($viewer);
+        $data = ['steps' => self::STEPS, 'brand' => config('coven.brand.name'), 'inviter' => $this->inviterCard($viewer, $arrival)];
 
         if ($this->step === 1) {
             $data['currentAvatar'] = Avatar::url($viewer, auth()->user());
@@ -202,7 +246,8 @@ final class Welcome extends Component
                 'joined' => $statuses->get($group->getKey()) === 'active',
                 'pending' => $statuses->get($group->getKey()) === 'pending',
                 'style' => GroupStyle::for($group->slug),
-            ]);
+                'invited' => $arrival?->community_id !== null && (string) $arrival->community_id === (string) $group->getKey(),
+            ])->sortByDesc('invited')->values();
         }
 
         if ($this->step === 4) {
@@ -216,7 +261,7 @@ final class Welcome extends Component
                 ->all();
 
             $order = array_flip(array_keys($this->suggested));
-            $data['people'] = Profile::query()->whereKey(array_keys($this->suggested))->with('user')->get()
+            $data['people'] = Profile::query()->whereKey(array_keys($this->suggested))->whereKeyNot((string) $arrival?->inviter_profile_id)->with('user')->get()
                 ->sortBy(fn (Profile $profile): int => $order[(string) $profile->getKey()] ?? PHP_INT_MAX)
                 ->values()
                 ->map(fn (Profile $profile): array => [
@@ -232,6 +277,42 @@ final class Welcome extends Component
 
         return view('coven::livewire.welcome', $data)
             ->layout('coven::layouts.focus', ['title' => __('Welcome')]);
+    }
+
+    /**
+     * The person whose link brought this newcomer here, and where the two of them stand.
+     *
+     * @return array{name: string, firstName: string, avatar: ?string, handle: string, friendship: string, inCircle: bool, circleFull: bool, group: ?string}|null
+     */
+    private function inviterCard(Profile $viewer, ?InviteJoin $arrival): ?array
+    {
+        if ($arrival === null) {
+            return null;
+        }
+
+        $inviter = $arrival->inviter;
+        $name = People::name($inviter);
+        $circle = app(Circle::class);
+        $inCircle = $circle->includes($viewer, $inviter);
+
+        return [
+            'name' => $name,
+            'firstName' => str_starts_with($name, '@') ? $name : (explode(' ', $name)[0] ?: $name),
+            'avatar' => Avatar::url($inviter, $inviter->user),
+            'handle' => (string) $inviter->handle,
+            'friendship' => app(Friendships::class)->status($viewer, $inviter),
+            'inCircle' => $inCircle,
+            'circleFull' => ! $inCircle && $circle->count($viewer) >= Circle::limit(),
+            'group' => $arrival->community?->getAttribute('name'),
+        ];
+    }
+
+    private function inviter(): Profile
+    {
+        $arrival = app(Invites::class)->arrivalOf($this->viewer());
+        abort_if($arrival === null, 404);
+
+        return $arrival->inviter;
     }
 
     /**

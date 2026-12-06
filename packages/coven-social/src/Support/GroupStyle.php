@@ -10,7 +10,7 @@ namespace Coven\Social\Support;
  */
 final class GroupStyle
 {
-    /** @return array{icon: string, tint: string, band: string} */
+    /** @return array{icon: string, tone: string, tint: string, band: string} */
     public static function for(string $slug): array
     {
         $style = match ($slug) {
@@ -29,6 +29,7 @@ final class GroupStyle
 
         return [
             'icon' => $icon,
+            'tone' => $tone,
             'tint' => match ($tone) {
                 'calm' => 'bg-calm-soft text-calm-text',
                 'warm' => 'bg-warm-soft text-warm-text',

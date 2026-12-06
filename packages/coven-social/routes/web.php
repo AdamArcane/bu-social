@@ -1,5 +1,6 @@
 <?php
 
+use Coven\Social\Http\Controllers\InviteController;
 use Coven\Social\Http\Controllers\LiveController;
 use Coven\Social\Http\Middleware\EnsureNotSuspended;
 use Coven\Social\Http\Middleware\EnsureOnboarded;
@@ -9,6 +10,7 @@ use Coven\Social\Livewire\EditProfile;
 use Coven\Social\Livewire\Group;
 use Coven\Social\Livewire\Groups;
 use Coven\Social\Livewire\Home;
+use Coven\Social\Livewire\InviteFriends;
 use Coven\Social\Livewire\Journal;
 use Coven\Social\Livewire\KindWords;
 use Coven\Social\Livewire\MemberProfile;
@@ -36,6 +38,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/groups/{group}/{discussion}', Discussion::class)
             ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('coven.groups.discussion');
         Route::livewire('/notifications', Notifications::class)->name('coven.notifications');
+        Route::livewire('/invite', InviteFriends::class)->name('coven.invite');
         Route::livewire('/kind-words', KindWords::class)->name('coven.kind-words');
         Route::livewire('/reflections', Journal::class)->name('coven.reflections');
         Route::livewire('/messages', Messages::class)->name('coven.messages');
@@ -58,6 +61,10 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
 Route::middleware('web')->group(function (): void {
     Route::view('/guidelines', 'coven::pages.guidelines')->name('coven.guidelines');
     Route::view('/support', 'coven::pages.support')->name('coven.support');
+
+    // An invite link. Throttled per visitor so codes cannot be guessed at speed.
+    Route::get('/i/{code}', [InviteController::class, 'show'])->where('code', '[A-Za-z0-9]{1,32}')
+        ->middleware('throttle:30,1')->name('coven.invite.show');
 });
 
 // Live updates. Outside EnsureOnboarded: a background check must never answer with a redirect.

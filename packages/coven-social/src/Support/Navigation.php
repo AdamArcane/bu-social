@@ -185,13 +185,14 @@ final class Navigation
     }
 
     /**
-     * The shell's own private pages: kept notes and your check-ins and reflections.
+     * The shell's own private pages: your invite link, kept notes, and your check-ins and reflections.
      *
      * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
      */
     private static function personal(): array
     {
         $pages = [
+            ['coven.invite', __('Invite friends'), 'heroicon-o-user-plus'],
             ['coven.kind-words', __('Kind words'), 'heroicon-o-envelope-open'],
             ['coven.reflections', __('Check-ins and reflections'), 'heroicon-o-pencil-square'],
         ];

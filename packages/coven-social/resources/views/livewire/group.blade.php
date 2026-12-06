@@ -21,12 +21,25 @@
                                 <x-coven::icon name="bell-off" class="size-3.5" /> {{ __('Muted in your feed') }}
                             </span>
                         @endif
+                        @if (\Illuminate\Support\Facades\Route::has('coven.invite'))
+                            <a href="{{ route('coven.invite') }}#group-{{ $model->slug }}"
+                               class="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-calm hover:bg-calm-soft/60">
+                                <x-coven::icon name="user-plus" class="size-4" /> {{ __('Invite') }}
+                            </a>
+                        @endif
                         <x-coven::safety-menu type="group" :id="$model->getKey()" :name="$model->name" :muted="$mutedInFeed" />
                         <button type="button" wire:click="leave" wire:confirm="{{ __('Leave this group? You can join again any time.') }}"
                                 class="rounded-full px-3 py-1.5 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
                             {{ __('Leave group') }}
                         </button>
                         </div>
+                    @elseif ($isMember)
+                        @if (\Illuminate\Support\Facades\Route::has('coven.invite'))
+                            <a href="{{ route('coven.invite') }}#group-{{ $model->slug }}"
+                               class="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-calm hover:bg-calm-soft/60">
+                                <x-coven::icon name="user-plus" class="size-4" /> {{ __('Invite') }}
+                            </a>
+                        @endif
                     @elseif (! $isMember && ! $hasOtherStatus)
                         <button type="button" wire:click="join" wire:loading.attr="disabled" wire:target="join"
                                 class="inline-flex items-center gap-2 rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink transition-colors hover:bg-action-hover disabled:opacity-60">

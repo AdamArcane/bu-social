@@ -21,6 +21,7 @@
 
     <link rel="stylesheet" href="{{ asset('css/coven-foundation.css') }}?v={{ filemtime(public_path('css/coven-foundation.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/coven-public.css') }}?v={{ filemtime(public_path('css/coven-public.css')) }}">
+    @stack('head')
 </head>
 <body class="coven-public coven-auth">
     <button type="button" class="cs-theme" aria-label="{{ __('Switch between light and dark') }}"
