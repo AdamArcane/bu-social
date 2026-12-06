@@ -19,7 +19,7 @@ final class ReportAction extends Model
 
     protected $fillable = ['report_id', 'actor_user_id', 'action', 'note'];
 
-    /** @return BelongsTo<\Illuminate\Database\Eloquent\Model, $this> */
+    /** @return BelongsTo<Model, $this> */
     public function actor(): BelongsTo
     {
         return $this->belongsTo((string) config('auth.providers.users.model'), 'actor_user_id');
