@@ -18,7 +18,8 @@
         <meta name="coven-live" content="{{ json_encode($live, JSON_UNESCAPED_SLASHES) }}">
     @endif
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset(config('coven.brand.mark')) }}">
+    <link rel="apple-touch-icon" href="{{ asset(config('coven.brand.touch_icon')) }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:400,500,600|instrument-sans:400,500,600&display=swap">
     @vite(['packages/coven-social/resources/css/coven.css', 'packages/coven-social/resources/js/coven.js'])

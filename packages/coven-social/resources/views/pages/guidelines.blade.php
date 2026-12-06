@@ -39,7 +39,7 @@
         ],
         [
             'icon' => 'shield', 'tint' => 'bg-warm-soft text-warm-text',
-            'title' => __('Keep it real and keep it clean'),
+            'title' => __('Keep it real'),
             'points' => [
                 __('Be yourself. No impersonation, fake accounts, or pretending to be a professional you are not.'),
                 __('No spam, scams, selling, or recruiting people into anything.'),
