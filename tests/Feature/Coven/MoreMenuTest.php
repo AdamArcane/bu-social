@@ -46,3 +46,16 @@ it('shows the More sheet in the shell', function () {
         ->assertSee('x-trap.inert.noscroll="open"', false)
         ->assertSee('href="'.route('filament.app.pages.events').'"', false);
 });
+
+it('puts More in the desktop rail and as the last phone tab, not in the phone header', function () {
+    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
+
+    $html = $this->get(route('coven.home'))->assertOk()->getContent();
+    $header = str($html)->between('<header', '</header>');
+    $tabBar = str($html)->after('fixed inset-x-0 bottom-0')->before('</nav>');
+
+    expect(substr_count($html, "\$dispatch('coven-more', { opener: \$el })"))->toBe(2)
+        ->and((string) $header)->not->toContain('coven-more')
+        ->and((string) $tabBar)->toContain('coven-more')
+        ->and(str((string) $tabBar)->afterLast('href=')->toString())->toContain('coven-more');
+});

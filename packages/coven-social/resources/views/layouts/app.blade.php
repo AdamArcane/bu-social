@@ -41,17 +41,6 @@
                         <span class="sr-only">{{ $item['count'] > 0 ? trans_choice(':label, :count new|:label, :count new', $item['count'], ['label' => $item['label'], 'count' => $item['count']]) : $item['label'] }}</span>
                     </a>
                 @endforeach
-                @if ($directory !== [])
-                    <button type="button" x-data x-on:click="$dispatch('coven-more')" aria-haspopup="dialog"
-                            @class([
-                                'inline-flex size-10 items-center justify-center rounded-full transition-colors duration-200',
-                                'bg-surface text-ink shadow-soft' => $directoryActive,
-                                'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $directoryActive,
-                            ])>
-                        <x-coven::icon name="grid" class="size-[1.3rem]" />
-                        <span class="sr-only">{{ __('More') }}</span>
-                    </button>
-                @endif
                 <x-coven::account-menu placement="down" class="ml-1" />
             </div>
         </div>
@@ -98,7 +87,10 @@
                 @endif
 
                 @if ($directory !== [])
-                    <button type="button" x-data x-on:click="$dispatch('coven-more')" aria-haspopup="dialog"
+                    <button type="button" x-data="{ sheetOpen: false }"
+                            x-on:click="$dispatch('coven-more', { opener: $el })"
+                            x-on:coven-more-state.window="sheetOpen = $event.detail.open"
+                            aria-haspopup="dialog" x-bind:aria-expanded="sheetOpen"
                             @class([
                                 'group flex items-center gap-3.5 rounded-full px-4 py-2.5 text-left text-[0.95rem] transition-colors duration-200',
                                 'bg-surface font-medium text-ink shadow-soft' => $directoryActive,
@@ -145,6 +137,17 @@
             @endforeach
             @if (count($nav) < 2)
                 <x-coven::compose-trigger variant="tab" />
+            @endif
+            @if ($directory !== [])
+                <button type="button" x-data="{ sheetOpen: false }"
+                        x-on:click="$dispatch('coven-more', { opener: $el })"
+                        x-on:coven-more-state.window="sheetOpen = $event.detail.open"
+                        aria-haspopup="dialog" x-bind:aria-expanded="sheetOpen"
+                        class="group flex min-w-16 flex-col items-center justify-center gap-1 text-[0.7rem] transition-colors duration-200"
+                        x-bind:class="sheetOpen || {{ $directoryActive ? 'true' : 'false' }} ? 'font-medium text-ink' : 'text-ink-faint hover:text-ink'">
+                    <x-coven::icon name="grid" class="size-[1.35rem] transition-colors duration-200" x-bind:class="(sheetOpen || {{ $directoryActive ? 'true' : 'false' }}) && 'text-calm-text'" />
+                    {{ __('More') }}
+                </button>
             @endif
         </div>
     </nav>

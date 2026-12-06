@@ -6,10 +6,11 @@
 <div x-data="{
          open: false,
          opener: null,
-         show() { this.opener = document.activeElement; this.open = true },
+         show(opener) { this.opener = opener ?? document.activeElement; this.open = true },
          hide() { this.open = false; this.$nextTick(() => this.opener?.focus()) },
      }"
-     x-on:coven-more.window="show()"
+     x-init="$watch('open', value => $dispatch('coven-more-state', { open: value }))"
+     x-on:coven-more.window="show($event.detail?.opener)"
      x-on:keydown.escape.window="open && hide()">
     <div x-cloak x-show="open"
          class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
