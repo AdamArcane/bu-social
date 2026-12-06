@@ -11,6 +11,7 @@ use Coven\Social\Invites\Invites;
 use Coven\Social\Livewire\InviteFriends;
 use Coven\Social\Livewire\Notifications;
 use Coven\Social\Livewire\Welcome;
+use Coven\Social\Onboarding\MemberOnboarding;
 use Coven\Social\Privacy\Circle;
 use Coven\Social\Privacy\Friendships;
 use Coven\Social\Support\Navigation;
@@ -47,6 +48,8 @@ function inviteJoinGroup(Profile $profile, string $slug = 'small-wins'): void
 
     if ($previous !== null) {
         test()->actingAs($previous);
+    } else {
+        auth()->logout();
     }
 }
 
@@ -343,7 +346,7 @@ it('ignores a session that holds no usable invite', function () {
     expect(app(Invites::class)->claim($newcomer, inviteProfileOf($newcomer), session()->driver()))->toBeNull();
 });
 
-function inviteOnboarding(): \Coven\Social\Onboarding\MemberOnboarding
+function inviteOnboarding(): MemberOnboarding
 {
-    return \Coven\Social\Onboarding\MemberOnboarding::for((int) auth()->id());
+    return MemberOnboarding::for((int) auth()->id());
 }

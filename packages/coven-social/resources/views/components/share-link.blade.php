@@ -32,6 +32,8 @@
 
     @if ($compact)
         <div class="flex shrink-0 items-center gap-1">
+            {{-- The copy fallback selects this where the clipboard API is unavailable. --}}
+            <input x-ref="link" type="text" readonly value="{{ $url }}" tabindex="-1" aria-hidden="true" class="sr-only">
             <button type="button" x-show="canShare" x-cloak x-on:click="share()"
                     class="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-calm-soft/60 hover:text-calm-text focus-visible:outline-2 focus-visible:outline-calm">
                 <x-coven::icon name="share" class="size-[1.15rem]" />

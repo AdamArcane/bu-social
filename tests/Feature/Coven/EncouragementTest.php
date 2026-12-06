@@ -429,7 +429,7 @@ describe('the shell', function () {
         $this->actingAs($this->writerUser);
 
         $group = collect(Navigation::directory())->firstWhere('label', 'Just for you');
-        expect(array_column($group['items'], 'url'))->toBe([route('coven.kind-words'), route('coven.reflections')]);
+        expect(array_column($group['items'], 'url'))->toBe([route('coven.invite'), route('coven.kind-words'), route('coven.reflections')]);
 
         $this->get(route('filament.app.pages.notifications'))->assertRedirect(route('coven.notifications'));
         foreach (['coven.notifications', 'coven.kind-words', 'coven.reflections'] as $route) {
