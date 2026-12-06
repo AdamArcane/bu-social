@@ -145,6 +145,9 @@
 .cs-btn--quiet { background: transparent; color: var(--coven-link); padding-inline: .5rem; }
 .cs-btn--quiet:hover { background: var(--coven-selection); }
 .cs-card .cs-btn { text-decoration: none; }
+/* A link styled as a button keeps its button colours rather than the card's link colour. */
+.cs-card a.cs-btn--primary { color: var(--coven-on-primary); }
+.cs-card a.cs-btn--ghost { color: var(--coven-ink); }
 .cs-actions { display: grid; gap: .75rem; margin-top: .35rem; }
 .cs-actions--split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 
