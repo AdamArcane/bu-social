@@ -10,7 +10,11 @@
     }
 @endphp
 @if ($url)
-    <img src="{{ $url }}" alt="" loading="lazy" decoding="async" {{ $attributes->class([$sizes[$size], 'rounded-full object-cover ring-1 ring-line']) }}>
+    {{-- A photo that fails to load falls back to initials rather than a broken-image icon. --}}
+    <span x-data="{ broken: false }" x-init="$nextTick(() => { if ($refs.photo.complete && $refs.photo.naturalWidth === 0) broken = true })" class="contents">
+        <img x-ref="photo" x-show="! broken" x-on:error="broken = true" src="{{ $url }}" alt="" loading="lazy" decoding="async" {{ $attributes->class([$sizes[$size], 'rounded-full object-cover ring-1 ring-line']) }}>
+        <span x-cloak x-show="broken" aria-hidden="true" {{ $attributes->class([$sizes[$size], $tint, 'inline-flex items-center justify-center rounded-full font-semibold tracking-wide select-none']) }}>{{ $initials }}</span>
+    </span>
 @else
     <span aria-hidden="true" {{ $attributes->class([$sizes[$size], $tint, 'inline-flex items-center justify-center rounded-full font-semibold tracking-wide select-none']) }}>{{ $initials }}</span>
 @endif

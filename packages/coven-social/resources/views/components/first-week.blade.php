@@ -1,4 +1,4 @@
-@props(['steps'])
+@props(['steps', 'support' => true])
 @php
     $done = collect($steps)->where('done', true)->count();
     $total = count($steps);
@@ -51,9 +51,12 @@
             </li>
         @endforeach
     </ol>
+    {{-- Left out on a heavy check-in day: the check-in card offers support then, once is enough. --}}
+    @if ($support)
     <p class="border-t border-line/70 px-6 py-3 text-sm text-ink-muted">
         <x-coven::icon name="life-buoy" class="mr-1 inline size-4 align-[-3px] text-warm-text" />
         {{ __('Having a hard time?') }}
         <a href="{{ route('coven.support') }}" class="font-medium text-warm-text underline-offset-4 hover:underline">{{ __('Support is always here') }}</a>.
     </p>
+    @endif
 </section>

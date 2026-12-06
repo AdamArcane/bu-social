@@ -6,7 +6,7 @@
 
     <div class="space-y-3 px-3 sm:px-0">
         @if ($firstWeek)
-            <x-coven::first-week :steps="$firstWeek" wire:key="first-week" />
+            <x-coven::first-week :steps="$firstWeek" :support="! $supportInCheckIn" wire:key="first-week" />
         @endif
 
         @livewire('coven::check-in-card')
