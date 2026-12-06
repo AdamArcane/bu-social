@@ -1,12 +1,18 @@
 <?php
 
-it('renders the Coven Social landing at /', function () {
+it('renders the branded landing at /', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSee('Coven Social')
+        ->assertSee('BU Social')
         ->assertSeeText('You don’t have to fit in to belong.')
         ->assertSee('Create an account')
         ->assertSee('The Front Porch');
+});
+
+it('shows the BU Social lighthouse as the mark and favicon', function () {
+    $this->get('/')
+        ->assertSee('images/brand/bu-social-mark.png', false)
+        ->assertSee('rel="apple-touch-icon"', false);
 });
 
 it('links the landing CTAs to the real auth routes', function () {

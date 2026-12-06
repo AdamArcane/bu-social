@@ -8,7 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f1eee6">
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset(config('coven.brand.mark')) }}">
+    <link rel="apple-touch-icon" href="{{ asset(config('coven.brand.touch_icon')) }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:400,500,600|instrument-sans:400,500,600&display=swap">
     @vite('packages/coven-social/resources/css/coven.css')
