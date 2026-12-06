@@ -13,7 +13,6 @@ use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use JoelButcher\Socialstream\Providers;
 use Liberu\Foundation\Organizations\Models\Team;
 
@@ -128,10 +127,5 @@ final class SetupAccount extends Page implements HasForms
 
         Notification::make()->title('Account setup complete')->success()->send();
         $this->redirect(route('coven.groups'));
-    }
-
-    public function providerLabel(string $provider): string
-    {
-        return Providers::name($provider) ?: Str::headline(str_replace('-', ' ', $provider));
     }
 }

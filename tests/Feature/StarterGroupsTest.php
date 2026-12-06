@@ -207,3 +207,35 @@ it('sends old app group links to the new pages', function () {
     $this->get(route('filament.app.pages.starter-groups', ['group' => 'small-wins', 'discussion' => '12']))
         ->assertRedirect(route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => '12']));
 });
+
+it('asks members to slow down after a burst of discussions or replies', function () {
+    $this->actingAs(onboardedMember());
+    Livewire::test(Groups::class)->call('join', 'work-in-progress');
+
+    foreach (range(1, 5) as $number) {
+        Livewire::test(Group::class, ['group' => 'work-in-progress'])
+            ->set('draftTitle', "Check-in {$number}")
+            ->set('draftBody', 'How is everyone doing today?')
+            ->call('startDiscussion')
+            ->assertHasNoErrors();
+    }
+
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
+        ->set('draftTitle', 'One more')
+        ->set('draftBody', 'Just one more thought.')
+        ->call('startDiscussion')
+        ->assertHasErrors(['draftBody' => 'Please wait a minute before starting another discussion.']);
+
+    $post = GroupDiscussion::query()->latest('id')->firstOrFail();
+    $discussion = Livewire::test(Discussion::class, ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()]);
+
+    foreach (range(1, 10) as $number) {
+        $discussion->set('reply', "Reply {$number}")->call('postReply')->assertHasNoErrors();
+    }
+
+    $discussion->set('reply', 'Reply 11')->call('postReply')
+        ->assertHasErrors(['reply' => 'Please wait a minute before replying again.']);
+
+    expect(GroupDiscussion::query()->count())->toBe(5)
+        ->and(StarterGroupReply::query()->count())->toBe(10);
+});

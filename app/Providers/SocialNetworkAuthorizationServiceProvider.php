@@ -7,7 +7,6 @@ namespace App\Providers;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use Liberu\Foundation\Organizations\Models\Team;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 final class SocialNetworkAuthorizationServiceProvider extends ServiceProvider
@@ -43,12 +42,6 @@ final class SocialNetworkAuthorizationServiceProvider extends ServiceProvider
                 }
 
                 return (string) $subject->getAttribute('user_id') === (string) $user->getAuthIdentifier();
-            }
-
-            if (is_int($subject) || is_string($subject)) {
-                $team = Team::query()->find($subject);
-
-                return $team !== null && $user->belongsToTeam($team);
             }
 
             return false;
