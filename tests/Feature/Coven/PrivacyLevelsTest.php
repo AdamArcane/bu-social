@@ -334,7 +334,7 @@ it('moves the old values to the nearest level that is no wider', function () {
     $this->friend->update(['visibility' => 'followers']);
     $this->stranger->update(['visibility' => 'private']);
 
-    $migration = require base_path('packages/bu-social/database/migrations/2026_12_06_200100_move_to_BU_privacy_levels.php');
+    $migration = require base_path('packages/bu-social/database/migrations/2026_12_06_200100_move_to_coven_privacy_levels.php');
     $migration->up();
 
     expect($post->refresh()->audience)->toBe('friends')

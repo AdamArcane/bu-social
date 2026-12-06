@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace bu\Social\Encouragement;
 
-use Carbon\CarbonImmutable;
 use bu\Social\Encouragement\Models\Reflection;
+use Carbon\CarbonImmutable;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**

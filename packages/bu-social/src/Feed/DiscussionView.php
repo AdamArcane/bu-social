@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace bu\Social\Feed;
 
-use Carbon\CarbonInterface;
 use bu\Social\Encouragement\ReplyWish;
+use Carbon\CarbonInterface;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /** A group discussion as it appears in the home feed. */
