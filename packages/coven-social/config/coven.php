@@ -18,6 +18,14 @@ return [
         'fan_out_chunk' => 500,
     ],
 
+    'privacy' => [
+        // The audience a new member's posts start with, until they choose their own default.
+        'post_default' => 'friends',
+
+        // How many people a Circle can hold. Small on purpose: it is for your closest people.
+        'circle_limit' => 25,
+    ],
+
     'onboarding' => [
         // Days after finishing the welcome flow that the "first week" card stays on Home.
         'first_week_days' => 14,
@@ -97,7 +105,7 @@ return [
         'per_minute' => 30,
         'new_conversations_per_day' => 20,
 
-        // First messages to people outside your circle (no follow, no shared group).
+        // First messages that land as requests (from outside your Circle and friends, by default).
         'requests_per_day' => 5,
 
         // Store message text encrypted with the app key. Protects backups and database dumps;
@@ -132,5 +140,32 @@ return [
 
         // The feed pill stops counting here and reads "20+ new posts".
         'feed_cap' => 20,
+    ],
+
+    /*
+     * Encouragement. Every limit here exists so a gentle gesture can never become a flood.
+     */
+    'encouragement' => [
+        // "Thinking of you" gestures one member can send in an hour.
+        'warm_thoughts_per_hour' => 30,
+
+        // Kind words one member can send in a day, and the longest one can be.
+        'kind_words_per_day' => 10,
+        'kind_word_max_length' => 500,
+
+        // What "ask for company" after a check-in posts to your friends.
+        'company_post' => 'I could use some company today.',
+
+        // Days the weekly reflection is offered (0 = Sunday ... 6 = Saturday), in the member's timezone.
+        'reflection_days' => [0, 6],
+
+        // One prompt a week, in turn. Each is an invitation, never a requirement.
+        'reflection_prompts' => [
+            'What helped you this week, even a little?',
+            'Who made this week a bit lighter?',
+            'What is one small thing that went well?',
+            'What are you ready to set down before next week?',
+            'When did you feel most like yourself this week?',
+        ],
     ],
 ];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social\Feed;
 
 use Carbon\CarbonInterface;
+use Coven\Social\Encouragement\ReplyWish;
 
 /**
  * Everything a post card renders, resolved up front so the view runs no queries.
@@ -27,6 +28,10 @@ final readonly class PostView
         public bool $liked = false,
         public int $commentCount = 0,
         public bool $authorViewable = false,
+        public ?ReplyWish $wish = null,
+        public bool $warmSent = false,
+        /** @var list<string> Who is thinking of the author about this post. Only filled for the author. */
+        public array $warmFrom = [],
     ) {}
 
     public function initials(): string

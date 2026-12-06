@@ -75,8 +75,8 @@ it('flags a query that is too long', function () {
         ->assertDontSee('Looking for someone?');
 });
 
-it('hides private profiles and blocked people', function () {
-    coven_person('Private Pine', 'private_pine', 'private');
+it('finds people whatever their profile level, without showing a bio they keep close, and hides blocked people', function () {
+    coven_person('Private Pine', 'private_pine', 'circle', 'Only for my closest people.');
     $blocker = coven_person('Blocking Birch', 'blocking_birch');
     coven_person('Open Oak', 'open_oak');
     $viewer = covenMember();
@@ -87,8 +87,10 @@ it('hides private profiles and blocked people', function () {
     Livewire::test(People::class)
         ->set('query', 'o')
         ->assertSee('Open Oak')
-        ->assertDontSee('Private Pine')
-        ->assertDontSee('Blocking Birch');
+        ->assertDontSee('Blocking Birch')
+        ->set('query', 'pine')
+        ->assertSee('Private Pine')
+        ->assertDontSee('Only for my closest people.');
 });
 
 it('shows more people on request', function () {

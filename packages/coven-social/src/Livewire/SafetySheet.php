@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberProfileAccess;
 use App\Support\StarterGroupAccess;
+use Coven\Social\Privacy\Directory;
 use Coven\Social\Safety\Mute;
 use Coven\Social\Safety\Mutes;
 use Coven\Social\Safety\Reports;
@@ -167,11 +167,11 @@ final class SafetySheet extends Component
         $this->dispatch('coven-safety-changed');
     }
 
-    /** The person the action is about: someone the viewer can see, and never themselves. */
+    /** The person the action is about: someone the viewer can find, and never themselves. */
     private function target(): Profile
     {
         $viewer = $this->viewer();
-        $profile = MemberProfileAccess::visibleProfiles($viewer)
+        $profile = app(Directory::class)->findable($viewer)
             ->whereRaw('lower(handle) = ?', [mb_strtolower($this->handle)])
             ->first();
 

@@ -15,6 +15,24 @@
                 {{ trans_choice('{0} Comments|{1} 1 comment|[2,*] :count comments', $total) }}
             </h2>
 
+            @if ($item->wish && ! $item->isOwn)
+                <x-coven::wish-note :wish="$item->wish" :name="$item->authorName" />
+            @elseif ($item->isOwn && $item->audience !== 'private')
+                <div class="flex flex-wrap items-center gap-1.5 px-1" role="group" aria-label="{{ __('What would help?') }}">
+                    <span class="mr-1 text-xs text-ink-muted">{{ __('What would help?') }}</span>
+                    @foreach ($wishes as $option)
+                        <button type="button" wire:click="setWish('{{ $option->value }}')" aria-pressed="{{ $item->wish === $option ? 'true' : 'false' }}"
+                                @class([
+                                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors duration-200',
+                                    $option->tint().' border-transparent' => $item->wish === $option,
+                                    'border-line text-ink-muted hover:border-line-strong hover:text-ink' => $item->wish !== $option,
+                                ])>
+                            <x-coven::icon :name="$option->icon()" class="size-3.5" /> {{ $option->label() }}
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+
             @if ($comments->isEmpty())
                 <p class="px-1 text-[0.95rem] text-ink-muted">{{ __('No comments yet. Yours could be the first.') }}</p>
             @else
@@ -56,7 +74,7 @@
                         </div>
                     @endif
                     <x-coven::reply-form :label="$replyingTo ? __('Write a reply') : __('Write a comment')"
-                                         :placeholder="$replyingTo ? __('Add something kind or useful…') : __('Say something kind…')" />
+                                         :placeholder="$replyingTo ? __('Add something kind or useful…') : ($item->wish?->replyPrompt() ?? __('Say something kind…'))" />
                 </div>
             @endif
         </section>

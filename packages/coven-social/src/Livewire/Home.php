@@ -7,13 +7,14 @@ namespace Coven\Social\Livewire;
 use App\Support\StarterGroupAccess;
 use Carbon\CarbonImmutable;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Feed\PostInteractions;
 use Coven\Social\Live\ClientConfig;
+use Coven\Social\Livewire\Concerns\SendsWarmThoughts;
 use Coven\Social\Onboarding\FirstWeek;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
-use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\Locked;
@@ -23,6 +24,8 @@ use Livewire\Component;
 
 final class Home extends Component
 {
+    use SendsWarmThoughts;
+
     #[Url(as: 'show', except: 'all')]
     public string $show = 'all';
 
@@ -79,7 +82,7 @@ final class Home extends Component
         $this->limit += $this->pageSize();
     }
 
-    public function toggleLike(string $postId, bool $like, InteractWithFollowingPost $interact): void
+    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
     {
         try {
             $interact->like($this->viewer(), $postId, $like);

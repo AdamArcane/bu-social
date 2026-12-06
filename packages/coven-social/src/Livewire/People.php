@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberDirectory;
+use Coven\Social\Privacy\Directory;
+use Coven\Social\Privacy\Friendships;
+use Coven\Social\Privacy\PrivacyRefused;
 use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
@@ -36,24 +38,39 @@ final class People extends Component
         $this->limit += self::PAGE_SIZE;
     }
 
-    public function render(): View
+    public function acceptFriend(string $profileId, Friendships $friendships): void
     {
-        $viewer = app(GetProfile::class)->forUser((int) auth()->id());
-        $results = MemberDirectory::search($viewer, $this->query, $this->limit);
+        try {
+            $friendships->accept($this->viewer(), $this->requester($profileId));
+        } catch (PrivacyRefused) {
+            // Already answered or withdrawn; re-rendering shows where things stand.
+        }
+    }
+
+    public function declineFriend(string $profileId, Friendships $friendships): void
+    {
+        $friendships->decline($this->viewer(), $this->requester($profileId));
+    }
+
+    public function render(Directory $directory, Friendships $friendships): View
+    {
+        $viewer = $this->viewer();
+        $results = $directory->search($viewer, $this->query, $this->limit);
 
         return view('coven::livewire.people', [
+            'requests' => $friendships->incoming($viewer)->map(fn (Profile $profile): array => $this->card($profile, $viewer, $directory)),
             'searched' => $results !== null,
-            'tooLong' => MemberDirectory::isTooLong($this->query),
-            'people' => collect($results?->items() ?? [])->map(fn (Profile $profile): array => $this->card($profile, $viewer)),
+            'tooLong' => Directory::isTooLong($this->query),
+            'people' => collect($results?->items() ?? [])->map(fn (Profile $profile): array => $this->card($profile, $viewer, $directory)),
             'hasMore' => $results?->hasMorePages() ?? false,
         ])->layout('coven::layouts.app', ['title' => __('People')]);
     }
 
     /** @return array{id: string, name: string, handle: string, bio: ?string, avatar: ?string, url: ?string, isSelf: bool} */
-    private function card(Profile $profile, Profile $viewer): array
+    private function card(Profile $profile, Profile $viewer, Directory $directory): array
     {
         $user = $profile->getRelation('user');
-        $bio = is_string($profile->bio) ? trim($profile->bio) : '';
+        $bio = is_string($profile->bio) && $directory->canSeeDetails($viewer, $profile) ? trim($profile->bio) : '';
 
         return [
             'id' => (string) $profile->getKey(),
@@ -64,5 +81,18 @@ final class People extends Component
             'url' => route('coven.profile', ['handle' => $profile->handle]),
             'isSelf' => $profile->is($viewer),
         ];
+    }
+
+    private function viewer(): Profile
+    {
+        return app(GetProfile::class)->forUser((int) auth()->id());
+    }
+
+    private function requester(string $profileId): Profile
+    {
+        $profile = Str::isUuid($profileId) ? Profile::query()->find($profileId) : null;
+        abort_if($profile === null, 404);
+
+        return $profile;
     }
 }

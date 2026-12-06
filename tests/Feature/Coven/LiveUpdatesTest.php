@@ -20,6 +20,7 @@ use Liberu\SocialNetwork\Notifications\Actions\MarkRead;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
+use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 
 function liveMember(string $name): array
@@ -354,6 +355,8 @@ describe('conversations', function () {
     });
 
     it('counts unread messages for the badge', function () {
+        // Friends reach each other's inbox directly; anyone else lands in Requests, which is not counted.
+        Relationship::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->reader->getKey(), 'target_profile_id' => $this->friend->getKey(), 'relationship_type' => 'friend', 'status' => 'accepted']);
         app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
 
         $this->actingAs($this->readerUser)->getJson(route('coven.live.counts'))

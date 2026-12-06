@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupActions;
+use Coven\Social\Encouragement\ReplyWish;
+use Coven\Social\Encouragement\ReplyWishes;
+use Coven\Social\Safety\Mute;
+use Coven\Social\Safety\Mutes;
 use Coven\Social\Support\GroupStyle;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Coven\Social\Safety\Mute;
-use Coven\Social\Safety\Mutes;
 
 /** One group: its welcome thread and discussions, and starting a new one. */
 final class Group extends Component
@@ -26,6 +29,8 @@ final class Group extends Component
     public string $draftTitle = '';
 
     public string $draftBody = '';
+
+    public ?string $draftWish = null;
 
     public string $reply = '';
 
@@ -46,16 +51,18 @@ final class Group extends Component
         $groups->leave($this->viewer(), $this->group);
     }
 
-    public function startDiscussion(StarterGroupActions $groups): void
+    public function startDiscussion(StarterGroupActions $groups, ReplyWishes $wishes): void
     {
         $this->draftTitle = trim($this->draftTitle);
         $this->draftBody = trim($this->draftBody);
         $data = $this->validate([
             'draftTitle' => ['required', 'string', 'max:120'],
             'draftBody' => ['required', 'string', 'max:5000'],
+            'draftWish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [], ['draftTitle' => 'title', 'draftBody' => 'post']);
 
         $post = $groups->startDiscussion($this->viewer(), $this->group, ['title' => $data['draftTitle'], 'body' => $data['draftBody']]);
+        $wishes->set(ReplyWishes::DISCUSSION, (string) $post->getKey(), ReplyWish::tryFromInput($data['draftWish'] ?? null));
 
         $this->redirectRoute('coven.groups.discussion', ['group' => $this->group, 'discussion' => $post->getKey()], navigate: true);
     }
@@ -81,7 +88,7 @@ final class Group extends Component
         // Re-rendering re-reads mutes and blocks.
     }
 
-    public function render(StarterGroupActions $groups): View
+    public function render(StarterGroupActions $groups, ReplyWishes $wishes): View
     {
         $viewer = $this->viewer();
         $group = $groups->group($this->group);
@@ -104,6 +111,7 @@ final class Group extends Component
             'viewableAuthors' => $groups->viewableAuthors($viewer, $authorIds),
             'viewerId' => $viewer->getKey(),
             'mutedInFeed' => app(Mutes::class)->isMuted($viewer, Mute::GROUP, (string) $group->getKey()),
+            'wishes' => $discussions === null ? [] : $wishes->for(ReplyWishes::DISCUSSION, $discussions->getCollection()->modelKeys()),
         ])->layout('coven::layouts.app', ['title' => $group->name]);
     }
 

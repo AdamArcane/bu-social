@@ -26,6 +26,9 @@
     <h2 id="discussion-{{ $item->id }}-title" class="mt-3 font-display text-lg leading-snug font-medium text-ink">
         <a href="{{ $url }}" wire:navigate class="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none">{{ $item->title }}</a>
     </h2>
+    @if ($item->wish)
+        <p class="mt-2"><x-coven::wish-chip :wish="$item->wish" /></p>
+    @endif
     @if ($item->excerpt !== '')
         <p class="mt-1.5 line-clamp-3 text-[0.975rem] leading-relaxed text-ink-muted">{{ $item->excerpt }}</p>
     @endif

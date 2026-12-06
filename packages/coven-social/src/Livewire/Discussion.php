@@ -5,8 +5,16 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupActions;
+use Coven\Social\Encouragement\People;
+use Coven\Social\Encouragement\ReplyWish;
+use Coven\Social\Encouragement\ReplyWishes;
+use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Support\GroupStyle;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -29,6 +37,8 @@ final class Discussion extends Component
 
     public string $draftBody = '';
 
+    public ?string $draftWish = null;
+
     public bool $editing = false;
 
     public function mount(string $group, string $discussion, StarterGroupActions $groups): void
@@ -48,32 +58,52 @@ final class Discussion extends Component
         $this->reset('reply');
     }
 
-    public function edit(StarterGroupActions $groups): void
+    public function edit(StarterGroupActions $groups, ReplyWishes $wishes): void
     {
         $post = $groups->ownedDiscussion($this->viewer(), $this->group, $this->discussion);
         $this->draftTitle = $post->title;
         $this->draftBody = $post->body;
+        $this->draftWish = $wishes->of(ReplyWishes::DISCUSSION, (string) $post->getKey())?->value;
         $this->editing = true;
     }
 
     public function cancelEdit(): void
     {
-        $this->reset('editing', 'draftTitle', 'draftBody');
+        $this->reset('editing', 'draftTitle', 'draftBody', 'draftWish');
         $this->resetValidation(['draftTitle', 'draftBody']);
     }
 
-    public function save(StarterGroupActions $groups): void
+    public function save(StarterGroupActions $groups, ReplyWishes $wishes): void
     {
         $this->draftTitle = trim($this->draftTitle);
         $this->draftBody = trim($this->draftBody);
         $data = $this->validate([
             'draftTitle' => ['required', 'string', 'max:120'],
             'draftBody' => ['required', 'string', 'max:5000'],
+            'draftWish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [], ['draftTitle' => 'title', 'draftBody' => 'post']);
 
         $groups->updateDiscussion($this->viewer(), $this->group, $this->discussion, ['title' => $data['draftTitle'], 'body' => $data['draftBody']]);
+        $wishes->set(ReplyWishes::DISCUSSION, $this->discussion, ReplyWish::tryFromInput($data['draftWish'] ?? null));
 
         $this->cancelEdit();
+    }
+
+    /** "Thinking of you", sent to the person who started this discussion. */
+    public function thinkingOfYou(StarterGroupActions $groups, WarmThoughts $warmThoughts): void
+    {
+        $viewer = $this->viewer();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+        $post = $groups->findDiscussion($this->ensureMember($groups), $viewer, $this->discussion);
+        $post->loadMissing('profile');
+
+        try {
+            $warmThoughts->send($viewer, $post->profile, ReplyWishes::DISCUSSION, (string) $post->getKey());
+        } catch (InvalidArgumentException) {
+            return;
+        }
+
+        $this->skipRender();
     }
 
     public function delete(StarterGroupActions $groups): void
@@ -89,23 +119,30 @@ final class Discussion extends Component
     {
         try {
             $groups->findDiscussion($this->ensureMember($groups), $this->viewer(), $this->discussion);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->redirectRoute('coven.groups.show', ['group' => $this->group], navigate: true);
         }
     }
 
-    public function render(StarterGroupActions $groups): View
+    public function render(StarterGroupActions $groups, ReplyWishes $wishes, WarmThoughts $warmThoughts): View
     {
         $viewer = $this->viewer();
         $group = $this->ensureMember($groups);
         $post = $groups->findDiscussion($group, $viewer, $this->discussion);
         $replies = $groups->replies($viewer, $group, $post);
+        $id = (string) $post->getKey();
+        $ownsPost = $post->profile_id === $viewer->getKey();
 
         return view('coven::livewire.discussion', [
             'model' => $group,
             'style' => GroupStyle::for($group->slug),
             'post' => $post,
-            'ownsPost' => $post->profile_id === $viewer->getKey(),
+            'ownsPost' => $ownsPost,
+            'authorName' => People::name($post->profile),
+            'wish' => $wishes->of(ReplyWishes::DISCUSSION, $id),
+            'canWarm' => ! $ownsPost && Gate::allows('social-network.engagement.create', [$viewer]),
+            'warmSent' => isset($warmThoughts->sentBy($viewer, ReplyWishes::DISCUSSION, [$id])[$id]),
+            'warmFrom' => $ownsPost ? ($warmThoughts->namesFor($viewer, ReplyWishes::DISCUSSION, [$id])[$id] ?? []) : [],
             'replies' => $replies,
             'viewableAuthors' => $groups->viewableAuthors($viewer, $replies->pluck('profile_id')->push($post->profile_id)),
             'viewerId' => $viewer->getKey(),

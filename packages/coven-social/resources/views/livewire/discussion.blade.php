@@ -25,6 +25,7 @@
                                   class="w-full resize-y rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none"></textarea>
                         @error('draftBody') <p id="edit-body-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
                     </div>
+                    <x-coven::wish-picker model="draftWish" id="edit-wish" class="px-1" />
                     <div class="flex items-center justify-end gap-2">
                         <button type="button" wire:click="cancelEdit" class="rounded-full px-4 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">{{ __('Cancel') }}</button>
                         <button type="submit" class="rounded-full bg-action px-5 py-2 text-sm font-medium text-on-ink transition-colors hover:bg-action-hover">{{ __('Save changes') }}</button>
@@ -50,6 +51,19 @@
                 </div>
                 <h1 id="discussion-title" class="mt-4 font-display text-[1.45rem] leading-snug font-medium tracking-[-0.01em] text-ink">{{ $post->title }}</h1>
                 <p class="mt-2 text-[1.0625rem] leading-relaxed break-words whitespace-pre-line text-ink">{{ $post->body }}</p>
+
+                @if ($wish || $canWarm)
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <x-coven::wish-chip :wish="$wish" />
+                        @if ($canWarm)
+                            <x-coven::warm-button :sent="$warmSent" :name="$authorName" action="$wire.thinkingOfYou()" class="ml-auto" />
+                        @endif
+                    </div>
+                @endif
+
+                @if ($warmFrom !== [])
+                    <x-coven::warm-note :names="$warmFrom" class="mt-3" />
+                @endif
             @endif
         </article>
 
@@ -57,6 +71,9 @@
             <h2 id="replies-heading" class="px-1 pt-1 text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">
                 {{ trans_choice('{0} Replies|{1} 1 reply|[2,*] :count replies', $replies->count()) }}
             </h2>
+            @if ($wish && ! $ownsPost)
+                <x-coven::wish-note :wish="$wish" :name="$authorName" />
+            @endif
             @if ($replies->isEmpty())
                 <p class="px-1 text-[0.95rem] text-ink-muted">{{ __('No replies yet. Yours could be the first.') }}</p>
             @else
@@ -75,7 +92,7 @@
                     @endforeach
                 </ol>
             @endif
-            <x-coven::reply-form />
+            <x-coven::reply-form :placeholder="$wish?->replyPrompt() ?? __('Add something kind or useful…')" />
         </section>
     </div>
 </div>

@@ -6,9 +6,9 @@ namespace Coven\Social\Safety;
 
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
-use App\Support\MemberProfileAccess;
 use App\Support\StarterGroupAccess;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -28,7 +28,7 @@ final readonly class Reports
 
     public const REASONS = ['unkind', 'hate', 'spam', 'sexual', 'worried', 'other'];
 
-    public function __construct(private MixedTimeline $timeline) {}
+    public function __construct(private MixedTimeline $timeline, private Directory $directory) {}
 
     /** @return array<string, array{label: string, hint: string}> */
     public static function reasons(): array
@@ -166,7 +166,7 @@ final readonly class Reports
     private function profile(Profile $reporter, string $id): array
     {
         abort_unless(Str::isUuid($id), 404);
-        $profile = MemberProfileAccess::visibleProfiles($reporter)->with('user')->findOrFail($id);
+        $profile = $this->directory->findable($reporter)->with('user')->findOrFail($id);
 
         return [(string) $profile->getKey(), [
             'author' => $profile->handle,

@@ -4,12 +4,24 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberProfileAccess;
+use Coven\Social\Encouragement\KindWords;
+use Coven\Social\Encouragement\Models\WarmThought;
+use Coven\Social\Encouragement\WarmThoughts;
+use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Feed\PostInteractions;
+use Coven\Social\Livewire\Concerns\SendsWarmThoughts;
 use Coven\Social\Messaging\Messenger;
+use Coven\Social\Privacy\Circle;
+use Coven\Social\Privacy\Directory;
+use Coven\Social\Privacy\Friendships;
+use Coven\Social\Privacy\PrivacyRefused;
+use Coven\Social\Privacy\PrivacySettings;
 use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use InvalidArgumentException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
@@ -20,17 +32,28 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * A member's profile, reached at /@handle. Visibility, blocks and the follow rules
- * are the ones the community pages already use.
+ * A member's profile, reached at /@handle.
+ *
+ * Anyone not blocked can open it and see the name card, so people can always find each other.
+ * The bio and posts follow the member's profile level, and each post its own level.
  */
 final class MemberProfile extends Component
 {
+    use SendsWarmThoughts;
+
     #[Locked]
     public string $handle;
+
+    public string $kindWord = '';
+
+    public int $limit = 0;
+
+    public ?string $notice = null;
 
     public function mount(string $handle): void
     {
         $this->handle = $handle;
+        $this->limit = $this->pageSize();
 
         // Keep the stored spelling, so /@ROWAN shows and acts on @rowan.
         $this->handle = $this->profiles()[1]->handle;
@@ -38,8 +61,7 @@ final class MemberProfile extends Component
 
     public function follow(CreateRelationship $create): void
     {
-        [$viewer, $profile] = $this->profiles();
-        abort_if($profile->is($viewer), 403);
+        [$viewer, $profile] = $this->others();
         abort_unless(Gate::allows('social-network.social-graph.follow', [$viewer, $profile]), 403);
 
         $create->follow($viewer, $profile);
@@ -47,12 +69,59 @@ final class MemberProfile extends Component
 
     public function unfollow(RemoveFollow $remove): void
     {
-        [$viewer, $profile] = $this->profiles();
-        $remove->handle($viewer, $profile);
+        [$viewer, $profile] = $this->others();
 
-        // A followers-only profile is no longer visible once you stop following.
-        if ($profile->visibility === 'followers') {
-            $this->redirectRoute('coven.people', navigate: true);
+        $remove->handle($viewer, $profile);
+    }
+
+    public function addFriend(Friendships $friendships): void
+    {
+        $this->attempt(fn () => $friendships->request(...$this->others()));
+    }
+
+    public function acceptFriend(Friendships $friendships): void
+    {
+        $this->attempt(fn () => $friendships->accept(...$this->others()));
+    }
+
+    public function declineFriend(Friendships $friendships): void
+    {
+        $friendships->decline(...$this->others());
+    }
+
+    public function cancelRequest(Friendships $friendships): void
+    {
+        $friendships->cancel(...$this->others());
+    }
+
+    public function unfriend(Friendships $friendships): void
+    {
+        $friendships->unfriend(...$this->others());
+    }
+
+    public function addToCircle(Circle $circle): void
+    {
+        $this->attempt(fn () => $circle->add(...$this->others()));
+    }
+
+    public function removeFromCircle(Circle $circle): void
+    {
+        $circle->remove(...$this->others());
+    }
+
+    public function loadMore(): void
+    {
+        $this->limit += $this->pageSize();
+    }
+
+    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
+    {
+        try {
+            $interact->like($this->profiles()[0], $postId, $like);
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (InvalidArgumentException) {
+            // Refused; re-rendering shows the true state again.
         }
     }
 
@@ -62,34 +131,92 @@ final class MemberProfile extends Component
     {
         $viewer = app(GetProfile::class)->forUser((int) auth()->id());
 
-        if (! MemberProfileAccess::visibleProfiles($viewer)->whereRaw('lower(handle) = ?', [mb_strtolower($this->handle)])->exists()) {
+        if (! app(Directory::class)->findable($viewer)->whereRaw('lower(handle) = ?', [mb_strtolower($this->handle)])->exists()) {
             $this->redirectRoute('coven.people', navigate: true);
         }
     }
 
-    public function render(): View
+    /** "Thinking of you", from their profile rather than a post. Once a day at most. */
+    public function warmThought(WarmThoughts $warmThoughts): void
+    {
+        [$viewer, $profile] = $this->profiles();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+
+        try {
+            $warmThoughts->send($viewer, $profile);
+        } catch (InvalidArgumentException) {
+            return;
+        }
+
+        $this->skipRender();
+    }
+
+    public function sendKindWord(KindWords $kindWords): void
+    {
+        [$viewer, $profile] = $this->profiles();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+
+        $this->kindWord = trim($this->kindWord);
+        $this->validate(['kindWord' => ['required', 'string', 'max:'.$kindWords->maxLength()]], [
+            'kindWord.required' => __('Write a few words first.'),
+            'kindWord.max' => __('Kind words are short notes. Try keeping it under :max characters.', ['max' => $kindWords->maxLength()]),
+        ]);
+
+        try {
+            $kindWords->send($viewer, $profile, $this->kindWord);
+        } catch (InvalidArgumentException $exception) {
+            $this->addError('kindWord', $exception->getMessage());
+
+            return;
+        }
+
+        $this->reset('kindWord');
+        $this->dispatch('coven-kind-word-sent');
+    }
+
+    public function render(Directory $directory, Friendships $friendships, Circle $circle, PrivacySettings $settings, MixedTimeline $timeline, KindWords $kindWords): View
     {
         [$viewer, $profile] = $this->profiles();
         $user = $profile->getRelation('user');
         $isOwn = $profile->is($viewer);
         $bio = is_string($profile->bio) ? trim($profile->bio) : '';
+        $canSeeDetails = $directory->canSeeDetails($viewer, $profile);
+        $posts = $canSeeDetails ? $timeline->byAuthor($viewer, $profile, $this->limit) : ['items' => collect(), 'hasMore' => false];
+        $name = $user?->getAttribute('name') ?: $profile->handle;
+        $canEncourage = ! $isOwn && $canSeeDetails && Gate::allows('social-network.engagement.create', [$viewer]);
 
         return view('coven::livewire.member-profile', [
-            'name' => $user?->getAttribute('name') ?: $profile->handle,
+            'name' => $name,
+            'firstName' => strtok((string) $name, ' ') ?: $name,
             'handle' => $profile->handle,
             'profileId' => (string) $profile->getKey(),
-            'bio' => $bio !== '' ? $bio : null,
+            'bio' => $canSeeDetails && $bio !== '' ? $bio : null,
             'avatar' => Avatar::url($profile, $user),
-            'visibility' => $profile->visibility,
-            'joined' => $profile->created_at,
+            'level' => $settings->profileLevel($profile),
+            'joined' => $canSeeDetails ? $profile->created_at : null,
             'isOwn' => $isOwn,
+            'canSeeDetails' => $canSeeDetails,
             'canFollow' => ! $isOwn && Gate::allows('social-network.social-graph.follow', [$viewer, $profile]),
             'isFollowing' => ! $isOwn && $this->follows($viewer, $profile),
             'followsYou' => ! $isOwn && $this->follows($profile, $viewer),
+            'canEncourage' => $canEncourage,
+            'warmSentToday' => $canEncourage && WarmThought::query()->where([
+                'sender_profile_id' => $viewer->getKey(),
+                'recipient_profile_id' => $profile->getKey(),
+                'subject_type' => null,
+            ])->where('created_at', '>=', now()->subDay())->exists(),
+            'kindWordMax' => $kindWords->maxLength(),
+            'friendship' => $isOwn ? null : $friendships->status($viewer, $profile),
+            'inCircle' => ! $isOwn && $circle->includes($viewer, $profile),
+            'circleFull' => $circle->count($viewer) >= Circle::limit(),
+            'posts' => $posts['items'],
+            'hasMore' => $posts['hasMore'],
+            'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
             'messageUrl' => ! $isOwn && Route::has('coven.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
                 ? route('coven.messages.new.to', ['handle' => $profile->handle])
                 : null,
             'editUrl' => $isOwn && Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null,
+            'privacyUrl' => $isOwn && Route::has('coven.privacy') ? route('coven.privacy') : null,
         ])->layout('coven::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);
     }
 
@@ -97,7 +224,7 @@ final class MemberProfile extends Component
     private function profiles(): array
     {
         $viewer = app(GetProfile::class)->forUser((int) auth()->id());
-        $profile = MemberProfileAccess::visibleProfiles($viewer)
+        $profile = app(Directory::class)->findable($viewer)
             ->with('user')
             ->whereRaw('lower(handle) = ?', [mb_strtolower($this->handle)])
             ->first();
@@ -105,6 +232,26 @@ final class MemberProfile extends Component
         abort_if($profile === null, 404);
 
         return [$viewer, $profile];
+    }
+
+    /** @return array{Profile, Profile} the viewer and someone else */
+    private function others(): array
+    {
+        [$viewer, $profile] = $this->profiles();
+        abort_if($profile->is($viewer), 403);
+
+        return [$viewer, $profile];
+    }
+
+    private function attempt(callable $action): void
+    {
+        $this->notice = null;
+
+        try {
+            $action();
+        } catch (PrivacyRefused $refused) {
+            $this->notice = $refused->getMessage();
+        }
     }
 
     private function follows(Profile $source, Profile $target): bool
@@ -115,5 +262,10 @@ final class MemberProfile extends Component
             'relationship_type' => 'follow',
             'status' => 'accepted',
         ])->exists();
+    }
+
+    private function pageSize(): int
+    {
+        return max(1, (int) config('coven.feed.page_size', 20));
     }
 }

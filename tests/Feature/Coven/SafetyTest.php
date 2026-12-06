@@ -171,7 +171,8 @@ it('does not email anyone for an ordinary report', function () {
 it('refuses reports on your own things and things you cannot see', function () {
     $own = safetyPost($this->ash, 'My own words');
     $stranger = safetyMember('Stranger', 'stranger');
-    $hidden = safetyPost($stranger, 'Not followed');
+    $hidden = safetyPost($stranger, 'Behind a block');
+    Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $stranger->getKey(), 'target_profile_id' => $this->ash->getKey()]);
 
     $this->actingAs($this->ash->user);
     $reports = app(Reports::class);
