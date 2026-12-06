@@ -9,9 +9,11 @@ use Coven\Social\Feed\FanOutPublication;
 use Coven\Social\Live\NudgeGroupMembers;
 use Coven\Social\Live\NudgeNotificationOwner;
 use Coven\Social\Live\Nudger;
+use Coven\Social\Messaging\MessageGuard;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Liberu\SocialNetwork\Messaging\Models\Message;
 use Liberu\SocialNetwork\Notifications\Events\NotificationCreated;
 use Liberu\SocialNetwork\Notifications\Events\NotificationStateChanged;
 use Liberu\SocialNetwork\Publishing\Events\PublicationPublished;
@@ -33,10 +35,10 @@ final class CovenServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'coven');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'coven');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         // Livewire 4 resolves "coven::name" through a namespace, not explicit registrations.
         Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
@@ -44,6 +46,9 @@ final class CovenServiceProvider extends ServiceProvider
         Event::listen(PublicationPublished::class, FanOutPublication::class);
         Event::listen([NotificationCreated::class, NotificationStateChanged::class], NudgeNotificationOwner::class);
         GroupDiscussion::created(fn (GroupDiscussion $discussion) => app(NudgeGroupMembers::class)->handle($discussion));
+
+        // No message crosses a block, whichever route it arrives by.
+        Message::creating(fn (Message $message) => app(MessageGuard::class)->creating($message));
 
         $this->publishes([__DIR__.'/../config/coven.php' => config_path('coven.php')], 'coven-config');
     }

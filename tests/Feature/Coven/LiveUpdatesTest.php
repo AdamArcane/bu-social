@@ -5,7 +5,9 @@ use App\Models\User;
 use Coven\Social\Live\Nudge;
 use Coven\Social\Live\Nudger;
 use Coven\Social\Live\Preferences;
+use Coven\Social\Messaging\Messenger;
 use Coven\Social\Livewire\Composer;
+use Coven\Social\Livewire\Conversation;
 use Coven\Social\Livewire\Home;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Facades\Event;
@@ -80,7 +82,7 @@ describe('the endpoints', function () {
         app(CreateNotification::class)->handle((string) $this->reader->getKey(), 'engagement.like');
 
         $this->actingAs($this->readerUser)->getJson(route('coven.live.counts'))
-            ->assertOk()->assertExactJson(['notifications' => 1])
+            ->assertOk()->assertExactJson(['notifications' => 1, 'messages' => 0])
             ->assertHeader('Cache-Control', 'no-store, private');
     });
 
@@ -312,5 +314,49 @@ describe('the feed pill', function () {
         livePost($this->readerUser, 'Shared just now');
 
         $home->dispatch('coven-post-published')->assertSee('Shared just now')->assertSet('newCount', 0);
+    });
+});
+
+describe('conversations', function () {
+    beforeEach(function () {
+        $this->actingAs($this->friendUser);
+        app(CreateRelationship::class)->follow($this->friend, $this->reader);
+    });
+
+    it('nudges the other person, never the sender, with only the conversation id', function () {
+        liveSocket();
+        Event::fake([Nudge::class]);
+
+        $message = app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
+
+        expect(nudgedProfiles(Nudger::CONVERSATION))->toBe([(string) $this->reader->getKey()]);
+        Event::assertDispatched(Nudge::class, fn (Nudge $nudge) => $nudge->broadcastWith() === ['type' => 'conversation', 'id' => (string) $message->conversation_id]);
+    });
+
+    it('tells an open conversation when the other person replies, not when you write', function () {
+        $message = app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
+        $this->actingAs($this->readerUser);
+
+        $conversation = Livewire::test(Conversation::class, ['conversation' => (string) $message->conversation_id])
+            ->assertSee("covenLive(['conversation'], 20, 'poll'", false)
+            ->call('poll')->assertNotDispatched('coven-conversation-new');
+
+        $this->travel(1)->seconds();
+        $this->actingAs($this->friendUser);
+        app(Messenger::class)->send($this->friend, (string) $message->conversation_id, 'Are you around later?');
+        $this->actingAs($this->readerUser);
+
+        $conversation->call('poll')->assertDispatched('coven-conversation-new')->assertSee('Are you around later?');
+
+        $this->travel(1)->seconds();
+        $conversation->set('body', 'Yes, after dinner')->call('send')->assertDispatched('coven-message-sent')
+            ->call('poll')->assertNotDispatched('coven-conversation-new');
+    });
+
+    it('counts unread messages for the badge', function () {
+        app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
+
+        $this->actingAs($this->readerUser)->getJson(route('coven.live.counts'))
+            ->assertOk()->assertJson(['messages' => 1]);
     });
 });

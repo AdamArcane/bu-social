@@ -63,7 +63,8 @@ it('offers one navigation: home, groups and people, plus notifications and messa
         ->assertOk()
         ->assertSeeInOrder([route('coven.home'), route('coven.groups'), route('coven.people')], false)
         ->assertSee(route('filament.app.pages.notifications'), false)
-        ->assertSee(route('filament.app.pages.conversations'), false)
+        ->assertSee(route('coven.messages'), false)
+        ->assertDontSee(route('filament.app.pages.conversations'), false)
         ->assertDontSee('href="'.route('filament.app.pages.home-feed').'"', false)
         ->assertDontSee('Community');
 });

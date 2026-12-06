@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\MemberProfileAccess;
+use Coven\Social\Messaging\Messenger;
 use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -72,6 +73,9 @@ final class MemberProfile extends Component
             'canFollow' => ! $isOwn && Gate::allows('social-network.social-graph.follow', [$viewer, $profile]),
             'isFollowing' => ! $isOwn && $this->follows($viewer, $profile),
             'followsYou' => ! $isOwn && $this->follows($profile, $viewer),
+            'messageUrl' => ! $isOwn && Route::has('coven.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
+                ? route('coven.messages.new.to', ['handle' => $profile->handle])
+                : null,
             'editUrl' => $isOwn && Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null,
         ])->layout('coven::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);
     }

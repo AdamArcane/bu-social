@@ -151,7 +151,7 @@ function schedule(task) {
     };
 
     const onNudge = (event) => {
-        if (!isOn() || !task.types.includes(event.detail?.type)) {
+        if (!isOn() || !task.types.includes(event.detail?.type) || (task.subject && event.detail?.id !== task.subject)) {
             return;
         }
 
@@ -249,7 +249,7 @@ function boot() {
 
     if (state.config && !countsTask) {
         countsTask = schedule({
-            types: ['notifications', 'messages'],
+            types: ['notifications', 'messages', 'conversation'],
             every: state.config.poll?.notifications ?? 60,
             run: refreshCounts,
         });
@@ -264,11 +264,12 @@ function register(Alpine) {
 
     /**
      * For a Livewire component that should stay current, e.g.
-     * x-data="covenLive(['feed'], 90, 'checkForNew')".
+     * x-data="covenLive(['feed'], 90, 'checkForNew')". A subject limits nudges to one item,
+     * e.g. one conversation.
      */
-    Alpine.data('covenLive', (types, every, method) => ({
+    Alpine.data('covenLive', (types, every, method, subject = null) => ({
         init() {
-            this.stopLive = schedule({ types, every, run: () => this.$wire[method]() });
+            this.stopLive = schedule({ types, every, subject, run: () => this.$wire[method]() });
         },
         destroy() {
             this.stopLive?.();
