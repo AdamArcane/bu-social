@@ -18,8 +18,114 @@ return [
         'fan_out_chunk' => 500,
     ],
 
+    'onboarding' => [
+        // Days after finishing the welcome flow that the "first week" card stays on Home.
+        'first_week_days' => 14,
+
+        // How many people to suggest in the welcome flow.
+        'people_suggestions' => 6,
+
+        // The group a new member is nudged to say hello in. Must be a starter-group slug.
+        'introductions_group' => env('COVEN_INTRODUCTIONS_GROUP', 'the-front-porch'),
+    ],
+
+    /*
+     * Bump the version when the guidelines change in substance. Members who agreed to an
+     * earlier version see a short "we updated our guidelines" note rather than a re-agreement.
+     */
+    'guidelines' => [
+        'version' => '2026-12-06',
+    ],
+
+    /*
+     * Support and crisis resources, shown on /support without signing in. Defaults are for the
+     * United States plus an international directory; replace or localise them here.
+     * Check every number and link before launch: they are lifelines, not decoration.
+     */
+    'support' => [
+        'emergency' => [
+            'label' => 'If you or someone else is in immediate danger',
+            'detail' => 'Call your local emergency number. In the United States, that is 911.',
+            'phone' => '911',
+        ],
+        'resources' => [
+            [
+                'name' => '988 Suicide & Crisis Lifeline',
+                'region' => 'United States',
+                'detail' => 'Free and confidential, 24 hours a day. For any kind of emotional distress, not only thoughts of suicide.',
+                'actions' => [
+                    ['label' => 'Call 988', 'href' => 'tel:988', 'icon' => 'phone'],
+                    ['label' => 'Text 988', 'href' => 'sms:988', 'icon' => 'message'],
+                    ['label' => 'Chat online', 'href' => 'https://988lifeline.org/chat/', 'icon' => 'globe'],
+                ],
+            ],
+            [
+                'name' => 'Crisis Text Line',
+                'region' => 'United States',
+                'detail' => 'Text with a trained volunteer crisis counselor, 24 hours a day.',
+                'actions' => [
+                    ['label' => 'Text HOME to 741741', 'href' => 'sms:741741?&body=HOME', 'icon' => 'message'],
+                    ['label' => 'Website', 'href' => 'https://www.crisistextline.org/', 'icon' => 'globe'],
+                ],
+            ],
+            [
+                'name' => 'Find a Helpline',
+                'region' => 'Everywhere else',
+                'detail' => 'A directory of free, confidential helplines in many countries, searchable by what you are going through.',
+                'actions' => [
+                    ['label' => 'Find a helpline', 'href' => 'https://findahelpline.com/', 'icon' => 'globe'],
+                ],
+            ],
+        ],
+    ],
+
     'compose' => [
         'max_length' => 5000,
+    ],
+
+    'messages' => [
+        // Longest single message, in characters.
+        'max_length' => 4000,
+
+        // Pacing. Generous for real conversation, tight enough to stop a flood.
+        'per_minute' => 30,
+        'new_conversations_per_day' => 20,
+
+        // First messages to people outside your circle (no follow, no shared group).
+        'requests_per_day' => 5,
+
+        // Store message text encrypted with the app key. Protects backups and database dumps;
+        // it is not end-to-end encryption, since the server can still read messages.
+        'encrypt' => true,
+    ],
+
+    /*
+     * Live updates: the notification badge, an open conversation and the feed's "new posts" pill
+     * stay current while a member has the app open. Polling is the baseline and always works; when
+     * a websocket server is configured, content-free nudges make the same checks happen at once.
+     */
+    'live' => [
+        // The whole feature. Off means pages only change when they are loaded.
+        'enabled' => (bool) env('COVEN_LIVE_UPDATES', true),
+
+        // Seconds between checks while the tab is visible. "connected" is the slower safety net
+        // used while the websocket is up, in case a nudge was missed.
+        'poll' => [
+            'notifications' => 60,
+            'conversation' => 20,
+            'feed' => 90,
+            'connected' => 300,
+        ],
+
+        // The path the browser opens the websocket on, on the page's own host and port. The web
+        // server proxies it to Reverb, so no extra port is exposed (see .ddev/nginx/coven-live.conf).
+        'socket_path' => env('COVEN_LIVE_SOCKET_PATH', '/coven-live'),
+
+        // How long sending a nudge may wait on the websocket server before giving up, in seconds.
+        'timeout' => 2,
+
+        // The feed pill stops counting here and reads "20+ new posts".
+        'feed_cap' => 20,
     ],
 
     /*

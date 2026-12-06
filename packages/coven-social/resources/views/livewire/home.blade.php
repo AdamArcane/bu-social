@@ -1,15 +1,20 @@
-<div>
+<div x-data="covenFeedTop" x-on:coven-feed-top.window="toTop()">
     <div class="px-4 pt-6 pb-4 sm:px-0 lg:pt-9">
         <h1 class="font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Home') }}</h1>
         <p class="mt-1 text-sm text-ink-muted">{{ __('Posts from people you follow and talk from your groups, newest first.') }}</p>
     </div>
 
     <div class="space-y-3 px-3 sm:px-0">
+        @if ($firstWeek)
+            <x-coven::first-week :steps="$firstWeek" wire:key="first-week" />
+        @endif
+
         @livewire('coven::check-in-card')
         @livewire('coven::reflection-card')
+
         @livewire('coven::composer')
 
-        <h2 class="sr-only">{{ __('Your feed') }}</h2>
+        <h2 class="sr-only" tabindex="-1" x-ref="feedStart">{{ __('Your feed') }}</h2>
 
         <nav aria-label="{{ __('Show in your feed') }}" class="flex items-center gap-1.5 px-1 pt-2 pb-1">
             @foreach ($filters as $key => $label)
@@ -22,6 +27,22 @@
             @endforeach
             <x-coven::icon name="loader" class="ml-1 size-4 animate-spin text-ink-faint" wire:loading wire:target="show" />
         </nav>
+
+        {{-- New items wait here until the member asks for them; nothing moves on its own. --}}
+        <div x-data="covenLive(['feed'], {{ $pollSeconds }}, 'checkForNew')"
+             class="pointer-events-none sticky top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 flex h-0 justify-center lg:top-5">
+            @if ($newCount > 0)
+                <button type="button" wire:click="showNew" wire:loading.attr="disabled" wire:target="showNew"
+                        class="animate-settle motion-reduce:animate-none pointer-events-auto inline-flex items-center gap-2 rounded-full bg-ink py-2 pr-4 pl-3.5 text-sm font-medium text-on-ink shadow-lift transition-colors duration-200 hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-calm">
+                    <x-coven::icon name="arrow-up" class="size-4" wire:loading.remove wire:target="showNew" />
+                    <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="showNew" />
+                    {{ $newCount >= $newCap ? __(':count+ new posts', ['count' => $newCap]) : trans_choice('1 new post|:count new posts', $newCount, ['count' => $newCount]) }}
+                </button>
+            @endif
+        </div>
+        <p class="sr-only" role="status" aria-live="polite">
+            {{ $newCount > 0 ? ($newCount >= $newCap ? __(':count+ new posts', ['count' => $newCap]) : trans_choice('1 new post|:count new posts', $newCount, ['count' => $newCount])) : '' }}
+        </p>
 
         @forelse ($items as $item)
             @if ($item instanceof \Coven\Social\Feed\PostView)
@@ -109,4 +130,6 @@
             {{ __('Find a group') }} <span aria-hidden="true">&rarr;</span>
         </a>
     </section>
+
+    <x-coven::help-links />
 </x-slot:aside>

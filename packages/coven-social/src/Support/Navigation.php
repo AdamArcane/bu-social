@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Coven\Social\Support;
 
 use App\Support\PanelNavigation;
+use Coven\Social\Messaging\Inbox;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
-use Liberu\SocialNetwork\Messaging\Filament\Pages\Conversations;
 use Liberu\SocialNetwork\Notifications\Filament\Pages\Notifications;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -37,23 +37,21 @@ final class Navigation
 
     /**
      * Notifications and messages: icons in the phone header, rail items on desktop.
-     * They still open the /app pages until those move into the shell.
+     * Notifications still open the /app page until it moves into the shell.
      *
-     * @return list<array{label: string, route: string, icon: string, active: bool, count: int}>
+     * @return list<array{label: string, route: string, icon: string, active: bool, count: int, live: string}>
      */
     public static function secondary(): array
     {
         $items = [];
 
         if (Route::has('coven.notifications')) {
-            $items[] = ['label' => __('Notifications'), 'route' => 'coven.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications()];
+            $items[] = ['label' => __('Notifications'), 'route' => 'coven.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications(), 'live' => 'notifications'];
         } elseif (self::pageAvailable('filament.app.pages.notifications', Notifications::class)) {
-            $items[] = ['label' => __('Notifications'), 'route' => 'filament.app.pages.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications()];
+            $items[] = ['label' => __('Notifications'), 'route' => 'filament.app.pages.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications(), 'live' => 'notifications'];
         }
 
-        if (self::pageAvailable('filament.app.pages.conversations', Conversations::class)) {
-            $items[] = ['label' => __('Messages'), 'route' => 'filament.app.pages.conversations', 'icon' => 'message', 'also' => [], 'count' => 0];
-        }
+        $items[] = ['label' => __('Messages'), 'route' => 'coven.messages', 'icon' => 'message', 'also' => ['coven.messages.*'], 'count' => self::unreadMessages(), 'live' => 'messages'];
 
         return self::resolve($items);
     }
@@ -105,7 +103,7 @@ final class Navigation
         try {
             $panel = Filament::getPanel('app');
         } catch (Throwable) {
-            return [];
+            return self::help(url()->current());
         }
 
         $previous = Filament::getCurrentPanel();
@@ -120,7 +118,7 @@ final class Navigation
 
             $groups = $panel->getNavigation();
         } catch (Throwable) {
-            return [];
+            return self::help(url()->current());
         } finally {
             Filament::setCurrentPanel($previous);
         }
@@ -158,7 +156,26 @@ final class Navigation
             }
         }
 
-        return [...self::personal(), ...$directory];
+        return [...self::personal(), ...$directory, ...self::help($current)];
+    }
+
+    /**
+     * The community guidelines and support pages, always last in "More".
+     *
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
+     */
+    private static function help(string $current): array
+    {
+        $items = [];
+
+        foreach ([['coven.guidelines', __('Our guidelines'), 'heroicon-o-book-open'], ['coven.support', __('Support and crisis help'), 'heroicon-o-lifebuoy']] as [$route, $label, $icon]) {
+            if (Route::has($route)) {
+                $url = route($route);
+                $items[] = ['label' => $label, 'url' => $url, 'icon' => $icon, 'active' => $current === $url];
+            }
+        }
+
+        return $items === [] ? [] : [['label' => __('Help'), 'items' => $items]];
     }
 
     /**
@@ -170,7 +187,7 @@ final class Navigation
     {
         $pages = [
             ['coven.kind-words', __('Kind words'), 'heroicon-o-envelope-open'],
-            ['coven.reflections', __('Check-ins and reflections'), 'heroicon-o-book-open'],
+            ['coven.reflections', __('Check-ins and reflections'), 'heroicon-o-pencil-square'],
         ];
         $items = [];
 
@@ -219,6 +236,16 @@ final class Navigation
         }
     }
 
+    /**
+     * The counts the live badge refreshes, keyed like each item's `live` key.
+     *
+     * @return array<string, int>
+     */
+    public static function liveCounts(): array
+    {
+        return ['notifications' => self::unreadNotifications(), 'messages' => self::unreadMessages()];
+    }
+
     private static function unreadNotifications(): int
     {
         if (! auth()->check() || ! class_exists(SocialNotification::class)) {
@@ -229,6 +256,19 @@ final class Navigation
             $profile = app(GetProfile::class)->forUser((int) auth()->id());
 
             return SocialNotification::query()->where('profile_id', $profile->getKey())->where('state', 'unread')->count();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    private static function unreadMessages(): int
+    {
+        if (! auth()->check()) {
+            return 0;
+        }
+
+        try {
+            return app(Inbox::class)->unreadCount(app(GetProfile::class)->forUser((int) auth()->id()));
         } catch (Throwable) {
             return 0;
         }

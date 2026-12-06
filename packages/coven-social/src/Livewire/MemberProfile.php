@@ -8,6 +8,7 @@ use App\Support\MemberProfileAccess;
 use Coven\Social\Encouragement\KindWords;
 use Coven\Social\Encouragement\Models\WarmThought;
 use Coven\Social\Encouragement\WarmThoughts;
+use Coven\Social\Messaging\Messenger;
 use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -124,6 +125,9 @@ final class MemberProfile extends Component
                 'subject_type' => null,
             ])->where('created_at', '>=', now()->subDay())->exists(),
             'kindWordMax' => $kindWords->maxLength(),
+            'messageUrl' => ! $isOwn && Route::has('coven.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
+                ? route('coven.messages.new.to', ['handle' => $profile->handle])
+                : null,
             'editUrl' => $isOwn && Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null,
         ])->layout('coven::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);
     }

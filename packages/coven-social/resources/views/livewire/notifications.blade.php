@@ -1,4 +1,7 @@
 <div>
+    {{-- New notifications appear while the page is open. --}}
+    <div x-data="covenLive(['notifications'], {{ \Coven\Social\Live\ClientConfig::pollSeconds('notifications') }}, '$refresh')" hidden></div>
+
     <div class="px-4 pt-6 pb-4 sm:px-0 lg:pt-9">
         <h1 class="font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Notifications') }}</h1>
         <p class="mt-1 text-sm text-ink-muted">{{ __('What happened while you were away. Take it at your own pace.') }}</p>
