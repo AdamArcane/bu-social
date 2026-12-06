@@ -110,6 +110,15 @@
         @case('check')
             <path d="M20 6 9 17l-5-5"/>
             @break
+        @case('arrow-down')
+            <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+            @break
+        @case('arrow-up')
+            <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
+            @break
+        @case('live')
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+            @break
         @case('loader')
             <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
             @break

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social\Messaging;
 
 use Coven\Social\Privacy\Directory;
+use Coven\Social\Live\Nudger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
@@ -37,6 +38,7 @@ final readonly class Messenger
         private DeleteMessage $deleteMessage,
         private BlockProfile $blockProfile,
         private CreateReport $createReport,
+        private Nudger $nudger,
     ) {}
 
     /** Whether the viewer may start a conversation with this person at all. */
@@ -176,8 +178,24 @@ final readonly class Messenger
         }
 
         $this->markRead->handle($viewer, $conversationId);
+        $this->nudgeOthers($viewer, $conversationId);
 
         return $message;
+    }
+
+    /** The other person's open conversation, inbox and badge catch up. Nothing about the message travels. */
+    private function nudgeOthers(Profile $viewer, string $conversationId): void
+    {
+        if (! Nudger::websocketConfigured()) {
+            return;
+        }
+
+        $this->nudger->send(
+            DB::table('social_conversation_members')->where('conversation_id', $conversationId)
+                ->where('profile_id', '!=', $viewer->getKey())->pluck('profile_id'),
+            Nudger::CONVERSATION,
+            $conversationId,
+        );
     }
 
     private function guardMember(string $me, string $conversationId): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
+use Coven\Social\Live\ClientConfig;
 use Coven\Social\Messaging\ConversationSummary;
 use Coven\Social\Messaging\Inbox;
 use Coven\Social\Messaging\MessagingRefused;
@@ -38,6 +39,10 @@ final class Conversation extends Component
 
     public string $notice = '';
 
+    /** The newest message on screen, so a check can tell when someone else has replied. */
+    #[Locked]
+    public ?string $latestMessageId = null;
+
     public function mount(Messenger $messenger, ?string $conversation = null, ?string $handle = null): void
     {
         $viewer = $this->viewer();
@@ -61,6 +66,7 @@ final class Conversation extends Component
         $this->conversationId = (string) $conversation;
         abort_if($this->summary() === null, 404);
         $messenger->markRead($viewer, $this->conversationId);
+        $this->latestMessageId = $this->newestMessageId();
     }
 
     public function send(Messenger $messenger): void
@@ -85,15 +91,40 @@ final class Conversation extends Component
         }
 
         $this->body = '';
+        $this->latestMessageId = $this->newestMessageId();
         $this->dispatch('coven-message-sent');
     }
 
-    /** Called every so often while the page is visible, so replies appear without a reload. */
+    /**
+     * Called by the live-updates script when the other person replies, and every so often while
+     * the page is visible, so replies appear without a reload. The page decides whether to follow
+     * the reply down or offer a "New reply" button, so nobody is pulled away from what they read.
+     */
     public function poll(Messenger $messenger): void
     {
-        if ($this->conversationId !== null && $this->summary() !== null) {
-            $messenger->markRead($this->viewer(), $this->conversationId);
+        if ($this->conversationId === null || $this->summary() === null) {
+            return;
         }
+
+        $messenger->markRead($this->viewer(), $this->conversationId);
+        $latest = $this->newestMessageId();
+
+        if ($latest !== $this->latestMessageId) {
+            $this->latestMessageId = $latest;
+            $this->dispatch('coven-conversation-new');
+        }
+    }
+
+    private function newestMessageId(): ?string
+    {
+        if ($this->conversationId === null) {
+            return null;
+        }
+
+        $id = Message::query()->where('conversation_id', $this->conversationId)
+            ->latest('created_at')->latest('id')->value('id');
+
+        return $id === null ? null : (string) $id;
     }
 
     public function loadEarlier(): void
@@ -165,6 +196,7 @@ final class Conversation extends Component
             'days' => $messages->take($this->limit)->reverse()
                 ->map(fn (Message $message): array => Presenter::message($message, (string) $viewer->getKey()))
                 ->groupBy('day'),
+            'pollSeconds' => ClientConfig::pollSeconds('conversation'),
             'reasons' => [
                 'unkind' => __('It’s unkind, hurtful or harassing'),
                 'spam' => __('It’s spam or a scam'),

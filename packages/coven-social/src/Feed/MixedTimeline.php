@@ -9,6 +9,7 @@ use App\Support\StarterGroupAccess;
 use Carbon\CarbonInterface;
 use Coven\Social\Privacy\Directory;
 use Coven\Social\Support\Avatar;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -30,12 +31,17 @@ final readonly class MixedTimeline
 
     public function __construct(private VisiblePosts $posts, private InteractWithFollowingPost $interact, private Directory $directory) {}
 
-    /** @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool} */
-    public function forViewer(Profile $viewer, int $limit, string $show = 'all'): array
+    /**
+     * Items from before $before only, when given: the page keeps showing what it loaded, and
+     * anything newer waits behind the "new posts" pill instead of pushing the reader's place down.
+     *
+     * @return array{items: Collection<int, PostView|DiscussionView>, hasMore: bool}
+     */
+    public function forViewer(Profile $viewer, int $limit, string $show = 'all', ?CarbonInterface $before = null): array
     {
-        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->posts->home($viewer)
+        $posts = $show === 'groups' ? collect() : $this->postViews($viewer, $this->postQuery($viewer, before: $before)
             ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
-        $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1);
+        $discussions = $show === 'people' ? collect() : $this->discussionViews($viewer, $limit + 1, $before);
 
         $merged = $posts->concat($discussions)
             ->sortByDesc(fn (PostView|DiscussionView $item): string => $this->sortKey($item))
@@ -55,6 +61,22 @@ final readonly class MixedTimeline
             ->latest('published_at')->orderByDesc('id')->limit($limit + 1)->get());
 
         return ['items' => $posts->take($limit)->values(), 'hasMore' => $posts->count() > $limit];
+    }
+
+    /**
+     * How many items arrived at or after $since that the viewer did not write themselves, up to $cap.
+     * Read through the same rules as the feed, so blocked or hidden people never count.
+     */
+    public function countNewSince(Profile $viewer, CarbonInterface $since, string $show = 'all', int $cap = 20): int
+    {
+        $posts = $show === 'groups' ? 0 : $this->postQuery($viewer, since: $since)
+            ->where('author_profile_id', '!=', $viewer->getKey())
+            ->limit($cap)->pluck('id')->count();
+        $discussions = $show === 'people' ? 0 : $this->discussionQuery($viewer, since: $since)
+            ->where('profile_id', '!=', $viewer->getKey())
+            ->limit($cap)->pluck('id')->count();
+
+        return min($cap, $posts + $discussions);
     }
 
     public function post(Profile $viewer, string $postId): ?PostView
@@ -117,13 +139,29 @@ final readonly class MixedTimeline
         })->values();
     }
 
-    /** @return Collection<int, DiscussionView> */
-    private function discussionViews(Profile $viewer, int $limit): Collection
+    /** @return Builder<Publication> */
+    private function postQuery(Profile $viewer, ?CarbonInterface $before = null, ?CarbonInterface $since = null): Builder
+    {
+        return $this->posts->home($viewer)
+            ->when($before, fn (Builder $query) => $query->where($query->qualifyColumn('published_at'), '<', $before))
+            ->when($since, fn (Builder $query) => $query->where($query->qualifyColumn('published_at'), '>=', $since));
+    }
+
+    /** @return Builder<GroupDiscussion> */
+    private function discussionQuery(Profile $viewer, ?CarbonInterface $before = null, ?CarbonInterface $since = null): Builder
     {
         $joined = StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id');
         $groups = StarterGroupAccess::groups()->whereIn('id', $joined)->select('id');
 
-        $discussions = StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
+        return StarterGroupAccess::visibleAuthors(GroupDiscussion::query()->whereIn('community_id', $groups), $viewer)
+            ->when($before, fn (Builder $query) => $query->where($query->qualifyColumn('created_at'), '<', $before))
+            ->when($since, fn (Builder $query) => $query->where($query->qualifyColumn('created_at'), '>=', $since));
+    }
+
+    /** @return Collection<int, DiscussionView> */
+    private function discussionViews(Profile $viewer, int $limit, ?CarbonInterface $before = null): Collection
+    {
+        $discussions = $this->discussionQuery($viewer, before: $before)
             ->with(['community', 'profile.user'])->withCount('replies')
             ->latest('created_at')->latest('id')->limit($limit)->get();
         $viewable = $this->viewable($viewer, $discussions->pluck('profile_id'));
