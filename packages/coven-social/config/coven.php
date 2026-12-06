@@ -8,6 +8,11 @@ return [
     'brand' => [
         'name' => env('COVEN_BRAND_NAME', 'BU Social'),
         'tagline' => env('COVEN_BRAND_TAGLINE', 'A quieter place to talk, listen and lift each other up.'),
+
+        // Public paths. The mark is the lighthouse alone, sized for 32px; the logo adds the wordmark.
+        'mark' => env('COVEN_BRAND_MARK', 'images/brand/bu-social-mark.png'),
+        'touch_icon' => env('COVEN_BRAND_TOUCH_ICON', 'images/brand/apple-touch-icon.png'),
+        'logo' => env('COVEN_BRAND_LOGO', 'images/brand/bu-social-logo.png'),
     ],
 
     'feed' => [

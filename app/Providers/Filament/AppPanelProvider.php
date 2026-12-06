@@ -32,7 +32,7 @@ class AppPanelProvider extends PanelProvider
             ->id('app')
             ->path('app')
             ->brandName(fn (): string => (string) config('coven.brand.name'))
-            ->favicon(asset('images/coven-mark.svg'))
+            ->favicon(asset((string) config('coven.brand.mark')))
             ->brandLogo(fn () => view('filament.app.partials.brand'))
             ->topbar(false)
             ->navigation(false)

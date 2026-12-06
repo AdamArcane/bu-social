@@ -9,6 +9,12 @@ it('renders the branded landing at /', function () {
         ->assertSee('The Front Porch');
 });
 
+it('shows the BU Social lighthouse as the mark and favicon', function () {
+    $this->get('/')
+        ->assertSee('images/brand/bu-social-mark.png', false)
+        ->assertSee('rel="apple-touch-icon"', false);
+});
+
 it('links the landing CTAs to the real auth routes', function () {
     $this->get('/')
         ->assertSee(route('register'), false)

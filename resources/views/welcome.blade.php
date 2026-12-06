@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="You don’t have to fit in to belong. Find groups, have real conversations, and get to know people at your own pace.">
     <title>{{ config('coven.brand.name') }}</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset(config('coven.brand.mark')) }}">
+    <link rel="apple-touch-icon" href="{{ asset(config('coven.brand.touch_icon')) }}">
     @fonts
     <link rel="stylesheet" href="{{ asset('css/coven-foundation.css') }}?v={{ filemtime(public_path('css/coven-foundation.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/coven-public.css') }}?v={{ filemtime(public_path('css/coven-public.css')) }}">
