@@ -11,11 +11,6 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
 
-function covenMember(string $name = 'Robin Ash'): User
-{
-    return User::factory()->create(['name' => $name, 'onboarding_completed_at' => now()]);
-}
-
 function covenProfile(User $user): Profile
 {
     test()->actingAs($user);

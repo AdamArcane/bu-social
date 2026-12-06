@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Events\Dispatcher;
-use InvalidArgumentException;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\BlockProfile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
