@@ -15,7 +15,7 @@ it('opens the home feed for members who finished onboarding', function () {
     $this->get($url)->assertRedirect(route('login'));
 
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
-    $this->get(route('dashboard'))->assertRedirect($url);
+    $this->get(route('dashboard'))->assertRedirect(route('coven.home'));
     $this->get($url)
         ->assertOk()
         ->assertSee('Latest from your groups')

@@ -54,8 +54,12 @@ it('keeps guests out of the home feed', function () {
     $this->get(route('coven.home'))->assertRedirect();
 });
 
-it('keeps the community home as the landing page after login', function () {
-    $this->actingAs(covenMember())->get('/dashboard')->assertRedirect(route('filament.app.pages.home-feed'));
+it('sends an onboarded member from the dashboard to the Coven home', function () {
+    $this->actingAs(covenMember())->get('/dashboard')->assertRedirect(route('coven.home'));
+});
+
+it('keeps the app panel home reachable', function () {
+    $this->actingAs(covenMember())->get(route('filament.app.pages.home-feed'))->assertOk();
 });
 
 it('links the shell to the community pages that already exist', function () {
