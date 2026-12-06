@@ -1,23 +1,26 @@
+@import url('https://fonts.bunny.net/css?family=fraunces:400,500,600|instrument-sans:400,500,600&display=swap');
+
 /* Shared by the public site, authentication and the member panel. */
 :root {
-    --coven-canvas: light-dark(#f7f5f3, #19151f);
-    --coven-paper: light-dark(#fffdfb, #241e2c);
-    --coven-ink: light-dark(#291f32, #f5edf8);
-    --coven-muted: light-dark(#665d6d, #bfb3c9);
-    --coven-border: light-dark(#e6dfe8, #41364d);
-    --coven-link: light-dark(#623883, #e0c1fc);
-    --coven-selection: light-dark(#eee6f6, #382949);
-    --coven-action: light-dark(#573474, #dfc1fa);
-    --coven-action-hover: light-dark(#43255d, #ebd6ff);
-    --coven-on-action: light-dark(#fff, #281a36);
-    --coven-focus: light-dark(#8350ab, #d3a6fa);
-    --coven-danger: light-dark(#a62e3e, #ffacb7);
-    --coven-success: light-dark(#216344, #a8d9ba);
-    --coven-sans: Inter, "Segoe UI", system-ui, sans-serif;
-    --coven-display: Georgia, "Times New Roman", serif;
+    /* Island palette, shared with the Coven shell (packages/coven-social/resources/css/coven.css). */
+    --coven-canvas: light-dark(#f1eee6, #162427);
+    --coven-paper: light-dark(#fbfaf6, #1e2f33);
+    --coven-ink: light-dark(#263b40, #eef0ea);
+    --coven-muted: light-dark(#56686b, #a9b6b4);
+    --coven-border: light-dark(#ddd5c4, #34474b);
+    --coven-link: light-dark(#4a6d6a, #9cc0bb);
+    --coven-selection: light-dark(#dfe7e4, #2b4044);
+    --coven-action: light-dark(#263b40, #dfe7e4);
+    --coven-action-hover: light-dark(#1d2f33, #f1eee6);
+    --coven-on-action: light-dark(#f1eee6, #162427);
+    --coven-focus: light-dark(#648b88, #9cc0bb);
+    --coven-danger: light-dark(#94573a, #f0b79a);
+    --coven-success: light-dark(#4a6d6a, #a8d0c8);
+    --coven-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --coven-display: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
     --coven-radius: 1rem;
     --coven-radius-control: .65rem;
-    --coven-shadow: 0 2px 4px light-dark(#2c183b08, #100b1644), 0 14px 34px -24px light-dark(#39204a38, #100b1666);
+    --coven-shadow: 0 2px 4px light-dark(#263b4008, #0a121444), 0 14px 34px -24px light-dark(#263b4033, #0a121466);
 }
 
 .dark { color-scheme: dark; }
@@ -28,20 +31,15 @@
     gap: .625rem;
     color: var(--coven-ink);
     white-space: nowrap;
-    font: 700 1.0625rem/1.1 var(--coven-sans);
-    letter-spacing: -.035em;
+    font: 500 1.3rem/1 var(--coven-display);
+    letter-spacing: -.01em;
     text-decoration: none;
 }
 
 .coven-brand-mark {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    aspect-ratio: 1;
-    border-radius: .7rem;
-    background: #39254e;
-    color: #f5d2ad;
-    font: 1.45rem/1 var(--coven-display);
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
 }
 
 .coven-public :focus-visible,

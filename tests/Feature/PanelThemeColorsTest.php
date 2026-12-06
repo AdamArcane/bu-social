@@ -34,10 +34,12 @@ it('admin panel primary color follows the default site theme', function () {
     expect($colors['primary'])->toBe(Color::Amber);
 });
 
-it('app panel primary color follows the dark site theme', function () {
+it('app panel keeps the Island palette whatever the site theme', function () {
     setSiteTheme('dark');
 
     $colors = (new AppPanelProvider(app()))->panel(Panel::make())->getColors();
 
-    expect($colors['primary'])->toBe(Color::Indigo);
+    // Member pages share the Coven shell's palette; only /admin follows the site theme.
+    expect($colors['primary'])->toBe(Color::hex('#4a6d6a'))
+        ->and($colors['gray'])->toBe(Color::Stone);
 });

@@ -59,7 +59,7 @@
 .coven-auth [x-cloak] { display: none !important; }
 .cs-auth { display: grid; min-height: 100svh; }
 .cs-auth-content { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(1rem, 4vw, 3rem); }
-.cs-art { display: none; overflow: hidden; background: #352642; }
+.cs-art { display: none; overflow: hidden; background: #263b40; }
 .cs-art img { position: absolute; inset: 0; }
 
 .cs-logo { margin-block-end: 1.5rem; }

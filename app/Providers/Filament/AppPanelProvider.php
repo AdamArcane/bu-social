@@ -4,7 +4,6 @@ namespace App\Providers\Filament;
 
 use App\Filament\ModulePlugins;
 use App\Support\PanelNavigation;
-use App\Support\ThemeColors;
 use Coven\Social\Http\Middleware\RedirectOldFeed;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -12,6 +11,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
@@ -32,13 +32,14 @@ class AppPanelProvider extends PanelProvider
             ->id('app')
             ->path('app')
             ->brandName('Coven Social')
-            ->favicon(asset('images/coven-icon.png'))
+            ->favicon(asset('images/coven-mark.svg'))
             ->brandLogo(fn () => view('filament.app.partials.brand'))
             ->topbar(false)
             ->navigation(false)
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.app.partials.styles'))
             ->renderHook(PanelsRenderHook::CONTENT_BEFORE, fn () => view('filament.app.partials.community-header'))
-            ->colors(app(ThemeColors::class)->forSite())
+            // Member pages share the Island palette with the Coven shell; /admin keeps the site theme.
+            ->colors(['primary' => Color::hex('#4a6d6a'), 'gray' => Color::Stone])
             ->navigationGroups([
                 'Discover',
                 'Communicate',
