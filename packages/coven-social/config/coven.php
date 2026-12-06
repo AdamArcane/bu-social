@@ -21,4 +21,33 @@ return [
     'compose' => [
         'max_length' => 5000,
     ],
+
+    /*
+     * Live updates: the notification badge, an open conversation and the feed's "new posts" pill
+     * stay current while a member has the app open. Polling is the baseline and always works; when
+     * a websocket server is configured, content-free nudges make the same checks happen at once.
+     */
+    'live' => [
+        // The whole feature. Off means pages only change when they are loaded.
+        'enabled' => (bool) env('COVEN_LIVE_UPDATES', true),
+
+        // Seconds between checks while the tab is visible. "connected" is the slower safety net
+        // used while the websocket is up, in case a nudge was missed.
+        'poll' => [
+            'notifications' => 60,
+            'conversation' => 20,
+            'feed' => 90,
+            'connected' => 300,
+        ],
+
+        // The path the browser opens the websocket on, on the page's own host and port. The web
+        // server proxies it to Reverb, so no extra port is exposed (see .ddev/nginx/coven-live.conf).
+        'socket_path' => env('COVEN_LIVE_SOCKET_PATH', '/coven-live'),
+
+        // How long sending a nudge may wait on the websocket server before giving up, in seconds.
+        'timeout' => 2,
+
+        // The feed pill stops counting here and reads "20+ new posts".
+        'feed_cap' => 20,
+    ],
 ];

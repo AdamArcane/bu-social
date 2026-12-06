@@ -1,5 +1,6 @@
 <?php
 
+use Coven\Social\Http\Controllers\LiveController;
 use Coven\Social\Http\Middleware\EnsureOnboarded;
 use Coven\Social\Livewire\Discussion;
 use Coven\Social\Livewire\Group;
@@ -20,4 +21,13 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/groups/{group}/{discussion}', Discussion::class)
             ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('coven.groups.discussion');
         Route::livewire('/@{handle}', MemberProfile::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('coven.profile');
+    });
+
+// Live updates. Outside EnsureOnboarded: a background check must never answer with a redirect.
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session')])
+    ->prefix('live')->name('coven.live.')
+    ->group(function (): void {
+        Route::get('/counts', [LiveController::class, 'counts'])->name('counts');
+        Route::post('/preference', [LiveController::class, 'preference'])->middleware('throttle:20,1')->name('preference');
+        Route::post('/auth', [LiveController::class, 'auth'])->middleware('throttle:60,1')->name('auth');
     });

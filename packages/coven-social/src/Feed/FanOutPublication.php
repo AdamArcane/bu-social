@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Feed;
 
+use Coven\Social\Live\Nudger;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Feed\Events\FeedEntryAdded;
 use Liberu\SocialNetwork\Feed\Models\FeedEntry;
@@ -33,6 +34,10 @@ final class FanOutPublication
 
         if ($publication->audience !== 'private') {
             FanOutToFollowers::dispatch((string) $publication->getKey(), $authorProfileId);
+
+            if (Nudger::websocketConfigured()) {
+                $this->nudger->send($this->recipients->of($authorProfileId)->pluck('profile_id'), Nudger::FEED);
+            }
         }
     }
 }
