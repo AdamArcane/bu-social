@@ -115,11 +115,11 @@
         @else
             <ul class="mt-3 space-y-1">
                 @foreach ($joinedGroups as $joined)
-                    @php($style = \bu\Social\Support\GroupStyle::for($joined->slug))
+                    @php($style = \bu\Social\Support\GroupStyle::for($joined->slug, $joined->icon_path))
                     <li>
                         <a href="{{ route('bu.groups.show', ['group' => $joined->slug]) }}" wire:navigate
                            class="-mx-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
-                            <span class="inline-flex size-7 items-center justify-center rounded-full {{ $style['tint'] }}"><x-bu::icon :name="$style['icon']" class="size-3.5" /></span>
+                            <x-bu::group-tile :style="$style" glyph="size-3.5" class="size-7 rounded-full" />
                             <span class="truncate">{{ $joined->name }}</span>
                         </a>
                     </li>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace bu\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
-use Carbon\CarbonImmutable;
 use bu\Social\Encouragement\CheckIns;
 use bu\Social\Encouragement\Feeling;
 use bu\Social\Feed\MixedTimeline;
@@ -13,6 +12,7 @@ use bu\Social\Feed\PostInteractions;
 use bu\Social\Live\ClientConfig;
 use bu\Social\Livewire\Concerns\SendsWarmThoughts;
 use bu\Social\Onboarding\FirstWeek;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
@@ -129,7 +129,7 @@ final class Home extends Component
             'pollSeconds' => ClientConfig::pollSeconds('feed'),
             'joinedGroups' => StarterGroupAccess::groups()
                 ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
-                ->orderBy('name')->get(['id', 'slug', 'name']),
+                ->orderBy('name')->get(['id', 'slug', 'name', 'icon_path']),
         ])->layout('bu::layouts.app', ['title' => __('Home')]);
     }
 

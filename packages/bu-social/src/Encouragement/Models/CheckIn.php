@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace bu\Social\Encouragement\Models;
 
-use Carbon\CarbonInterface;
 use bu\Social\Encouragement\Feeling;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**

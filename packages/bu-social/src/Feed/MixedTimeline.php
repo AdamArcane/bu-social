@@ -6,12 +6,12 @@ namespace bu\Social\Feed;
 
 use App\Models\GroupDiscussion;
 use App\Support\StarterGroupAccess;
-use Carbon\CarbonInterface;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Encouragement\WarmThoughts;
 use bu\Social\Privacy\Directory;
 use bu\Social\Safety\Mutes;
 use bu\Social\Support\Avatar;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -202,6 +202,7 @@ final readonly class MixedTimeline
             replyCount: (int) $item->replies_count,
             createdAt: $item->created_at,
             wish: $wishes[(string) $item->getKey()] ?? null,
+            groupIcon: $item->community->getAttribute('icon_path'),
         ));
     }
 

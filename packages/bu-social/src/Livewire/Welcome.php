@@ -245,7 +245,7 @@ final class Welcome extends Component
                 'description' => $group->description,
                 'joined' => $statuses->get($group->getKey()) === 'active',
                 'pending' => $statuses->get($group->getKey()) === 'pending',
-                'style' => GroupStyle::for($group->slug),
+                'style' => GroupStyle::for($group->slug, $group->getAttribute('icon_path')),
                 'invited' => $arrival?->community_id !== null && (string) $arrival->community_id === (string) $group->getKey(),
             ])->sortByDesc('invited')->values();
         }

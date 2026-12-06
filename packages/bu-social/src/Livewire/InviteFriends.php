@@ -50,7 +50,7 @@ final class InviteFriends extends Component
         $groups = $invites->groupsFor($viewer)->map(fn (Community $group): array => [
             'slug' => (string) $group->getAttribute('slug'),
             'name' => (string) $group->getAttribute('name'),
-            'style' => GroupStyle::for((string) $group->getAttribute('slug')),
+            'style' => GroupStyle::for((string) $group->getAttribute('slug'), $group->getAttribute('icon_path')),
             'url' => $invites->url($invites->link($viewer, $group)),
             'text' => __(':name invited you to join them in :group on :place.', ['name' => $name, 'group' => $group->getAttribute('name'), 'place' => $place]),
         ])->values();

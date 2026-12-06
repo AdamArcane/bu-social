@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace bu\Social\Livewire;
 
-use Carbon\CarbonInterface;
 use bu\Social\Encouragement\GentleNotifications;
 use bu\Social\Encouragement\People;
 use bu\Social\Privacy\Blocks;
 use bu\Social\Safety\Mutes;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;

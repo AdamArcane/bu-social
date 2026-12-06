@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace bu\Social\Filament\Groups;
 
 use bu\Social\Safety\Moderators;
+use bu\Social\Support\GroupIcon;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -71,6 +74,15 @@ class GroupResource extends Resource
                 Textarea::make('welcome')->label(__('Welcome thread prompt'))->rows(2)->maxLength(300)
                     ->helperText(__('The question pinned at the top of the group. Leave empty to use the default, if there is one.')),
             ]),
+            Section::make(__('Icon'))->schema([
+                FileUpload::make('icon_path')->label(__('Group icon'))
+                    ->disk(GroupIcon::DISK)->directory(GroupIcon::DIRECTORY)->visibility('public')
+                    ->image()->acceptedFileTypes(GroupIcon::TYPES)->maxSize(GroupIcon::MAX_KILOBYTES)
+                    ->imageEditor()->imageEditorAspectRatios(['1:1'])
+                    ->imageCropAspectRatio('1:1')->imageResizeMode('cover')
+                    ->imageResizeTargetWidth('256')->imageResizeTargetHeight('256')
+                    ->helperText(__('Optional. A square picture, PNG, JPG, WebP or GIF, up to 1 MB. It is cropped to a square and shown on the group card and page. Leave empty to use the standard icon.')),
+            ]),
             Section::make(__('Who can join'))->schema([
                 Radio::make('visibility')->label(__('Visibility'))->required()->default('public')
                     ->options(['public' => __('Public: anyone signed in can join straight away'), 'private' => __('Private: people request to join and a moderator approves')])
@@ -83,6 +95,7 @@ class GroupResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('icon_path')->label('')->disk(GroupIcon::DISK)->square()->imageSize(40),
                 TextColumn::make('name')->label(__('Name'))->searchable()->sortable()->description(fn (Community $record): ?string => $record->description),
                 TextColumn::make('visibility')->label(__('Visibility'))->badge()
                     ->formatStateUsing(fn (string $state): string => $state === 'public' ? __('Public') : __('Private'))

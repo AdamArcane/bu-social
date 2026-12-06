@@ -33,7 +33,7 @@ final class Groups extends Component
             'description' => $group->description,
             'private' => $group->visibility !== 'public',
             'status' => $statuses->get($group->getKey()),
-            'style' => GroupStyle::for($group->slug),
+            'style' => GroupStyle::for($group->slug, $group->getAttribute('icon_path')),
         ]);
 
         return view('bu::livewire.groups', [

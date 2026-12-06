@@ -14,9 +14,14 @@ use bu\Social\Invites\Invites;
 use bu\Social\Livewire\Discussion;
 use bu\Social\Livewire\Group;
 use bu\Social\Livewire\Groups;
+use bu\Social\Livewire\Home;
 use bu\Social\Safety\Reports;
+use bu\Social\Support\GroupIcon;
+use bu\Social\Support\GroupStyle;
 use Database\Seeders\StarterGroupsSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Liberu\Foundation\Organizations\Models\Team;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -261,5 +266,94 @@ describe('admin screens', function () {
         $declined = gaJoin($this->group, gaUser('Req Four'), status: 'pending');
         $page->callTableAction('decline', $declined);
         expect(Membership::query()->whereKey($declined->id)->exists())->toBeFalse();
+    });
+});
+
+describe('group icons', function () {
+    beforeEach(function () {
+        Storage::fake('public');
+    });
+
+    it('shows the uploaded icon on the card, the page and the home sidebar, and the glyph when there is none', function () {
+        $this->actingAs($this->member);
+        Livewire::test(Groups::class)->assertDontSeeHtml('group-icons/');
+
+        $this->group->forceFill(['icon_path' => 'group-icons/quiet.png'])->save();
+
+        Livewire::test(Groups::class)->assertSeeHtml('/storage/group-icons/quiet.png');
+        Livewire::test(Group::class, ['group' => 'quiet-room'])->assertSeeHtml('/storage/group-icons/quiet.png');
+        GroupDiscussion::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => gaProfile($this->member)->getKey(), 'title' => 'Hello room', 'body' => 'x']);
+        Livewire::test(Home::class)->assertSeeHtml('/storage/group-icons/quiet.png')->assertSee('Hello room');
+    });
+
+    it('shows the icon on the invite page', function () {
+        $this->group->forceFill(['icon_path' => 'group-icons/quiet.png'])->save();
+        $invite = app(Invites::class)->link(gaProfile($this->member), $this->group);
+
+        $this->get(route('bu.invite.show', ['code' => $invite->code]))->assertOk()->assertSee('/storage/group-icons/quiet.png', false);
+    });
+
+    it('turns a stored path into a root-relative url and ignores empty ones', function () {
+        expect(GroupIcon::url('group-icons/a.png'))->toBe('/storage/group-icons/a.png')
+            ->and(GroupIcon::url(null))->toBeNull()
+            ->and(GroupIcon::url(''))->toBeNull()
+            ->and(GroupStyle::for('quiet-room', 'group-icons/a.png')['image'])->toBe('/storage/group-icons/a.png')
+            ->and(GroupStyle::for('quiet-room')['image'])->toBeNull();
+
+        Storage::disk('public')->put('group-icons/a.png', 'x');
+        GroupIcon::forget(null);
+        GroupIcon::forget('group-icons/a.png');
+        Storage::disk('public')->assertMissing('group-icons/a.png');
+    });
+
+    describe('in the admin form', function () {
+        beforeEach(function () {
+            $this->actingAs($this->admin);
+            Filament::setCurrentPanel(Filament::getPanel('admin'));
+            Filament::setTenant(Team::factory()->create(['user_id' => $this->admin->id]));
+        });
+
+        it('saves an icon on create, swaps it on edit, and cleans up the old file', function () {
+            Livewire::test(CreateGroup::class)
+                ->fillForm(['name' => 'Icon Room', 'visibility' => 'public', 'icon_path' => UploadedFile::fake()->image('one.png', 300, 300)])
+                ->call('create')->assertHasNoFormErrors();
+            $group = Community::query()->where('slug', 'icon-room')->firstOrFail();
+            $first = $group->icon_path;
+            expect($first)->toStartWith('group-icons/');
+            Storage::disk('public')->assertExists($first);
+
+            // Like the browser's single-file uploader, drop the current file before adding its replacement.
+            Livewire::test(EditGroup::class, ['record' => $group->id])
+                ->fillForm(['icon_path' => null])
+                ->fillForm(['icon_path' => [UploadedFile::fake()->image('two.png', 300, 300)]])
+                ->call('save')->assertHasNoFormErrors();
+            $second = $group->fresh()->icon_path;
+            expect($second)->not->toBe($first);
+            Storage::disk('public')->assertMissing($first);
+            Storage::disk('public')->assertExists($second);
+
+            Livewire::test(EditGroup::class, ['record' => $group->id])->fillForm(['name' => 'Icon Room Renamed'])->call('save');
+            expect($group->fresh()->icon_path)->toBe($second);
+            Storage::disk('public')->assertExists($second);
+
+            Livewire::test(EditGroup::class, ['record' => $group->id])->fillForm(['icon_path' => null])->call('save')->assertHasNoFormErrors();
+            expect($group->fresh()->icon_path)->toBeNull();
+            Storage::disk('public')->assertMissing($second);
+        });
+
+        it('lets a group be created without an icon', function () {
+            Livewire::test(CreateGroup::class)->fillForm(['name' => 'Plain Room', 'visibility' => 'public'])->call('create')->assertHasNoFormErrors();
+            expect(Community::query()->where('slug', 'plain-room')->value('icon_path'))->toBeNull();
+        });
+
+        it('rejects files that are not small images', function () {
+            Livewire::test(CreateGroup::class)
+                ->fillForm(['name' => 'Bad Icon', 'visibility' => 'public', 'icon_path' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])
+                ->call('create')->assertHasFormErrors(['icon_path']);
+            Livewire::test(CreateGroup::class)
+                ->fillForm(['name' => 'Big Icon', 'visibility' => 'public', 'icon_path' => UploadedFile::fake()->image('big.png', 300, 300)->size(GroupIcon::MAX_KILOBYTES + 500)])
+                ->call('create')->assertHasFormErrors(['icon_path']);
+            expect(Community::query()->whereIn('slug', ['bad-icon', 'big-icon'])->exists())->toBeFalse();
+        });
     });
 });

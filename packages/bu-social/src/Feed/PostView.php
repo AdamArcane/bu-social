@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace bu\Social\Feed;
 
-use Carbon\CarbonInterface;
 use bu\Social\Encouragement\ReplyWish;
+use Carbon\CarbonInterface;
 
 /**
  * Everything a post card renders, resolved up front so the view runs no queries.

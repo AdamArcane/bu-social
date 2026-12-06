@@ -6,12 +6,13 @@ namespace bu\Social\Support;
 
 /**
  * How a group looks: an icon and a soft tint from the palette, so each group is
- * recognisable at a glance without photos.
+ * recognisable at a glance. A group with an uploaded icon shows that image instead
+ * of the glyph and keeps the tint for its page band.
  */
 final class GroupStyle
 {
-    /** @return array{icon: string, tone: string, tint: string, band: string} */
-    public static function for(string $slug): array
+    /** @return array{icon: string, tone: string, tint: string, band: string, image: ?string} */
+    public static function for(string $slug, mixed $iconPath = null): array
     {
         $style = match ($slug) {
             'the-front-porch' => ['home', 'calm'],
@@ -30,6 +31,7 @@ final class GroupStyle
         return [
             'icon' => $icon,
             'tone' => $tone,
+            'image' => GroupIcon::url($iconPath),
             'tint' => match ($tone) {
                 'calm' => 'bg-calm-soft text-calm-text',
                 'warm' => 'bg-warm-soft text-warm-text',
