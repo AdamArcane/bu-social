@@ -202,6 +202,7 @@ final readonly class MixedTimeline
             replyCount: (int) $item->replies_count,
             createdAt: $item->created_at,
             wish: $wishes[(string) $item->getKey()] ?? null,
+            groupIcon: $item->community->getAttribute('icon_path'),
         ));
     }
 

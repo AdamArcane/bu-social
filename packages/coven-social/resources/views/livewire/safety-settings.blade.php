@@ -49,9 +49,7 @@
                 <ul class="mt-3 divide-y divide-line/70 overflow-hidden rounded-card border border-line bg-surface">
                     @foreach ($mutedGroups as $group)
                         <li wire:key="group-{{ $group['id'] }}" class="flex items-center gap-3.5 px-4 py-3 sm:px-5">
-                            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl {{ $group['style']['tint'] }}">
-                                <x-coven::icon :name="$group['style']['icon']" class="size-5" />
-                            </span>
+                            <x-coven::group-tile :style="$group['style']" class="size-10 rounded-2xl" />
                             <p class="min-w-0 flex-1 truncate text-[0.95rem] font-medium text-ink">{{ $group['name'] }}</p>
                             <button type="button" wire:click="unmute('group', '{{ $group['id'] }}')" wire:loading.attr="disabled" class="cs-btn cs-btn--ghost shrink-0">{{ __('Unmute') }}</button>
                         </li>

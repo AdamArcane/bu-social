@@ -24,9 +24,7 @@
                             <li wire:key="group-{{ $card['slug'] }}"
                                 class="animate-settle group relative flex flex-col rounded-card border border-line/80 bg-surface p-4 transition-[box-shadow,border-color] duration-300 hover:border-line-strong hover:shadow-soft sm:p-5">
                                 <div class="flex items-start gap-3.5">
-                                    <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl {{ $card['style']['tint'] }}">
-                                        <x-coven::icon :name="$card['style']['icon']" class="size-5" />
-                                    </span>
+                                    <x-coven::group-tile :style="$card['style']" class="size-11 rounded-2xl" />
                                     <div class="min-w-0">
                                         <h3 class="font-display text-lg leading-snug font-medium text-ink">
                                             <a href="{{ route('coven.groups.show', ['group' => $card['slug']]) }}" wire:navigate

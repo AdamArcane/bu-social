@@ -64,7 +64,7 @@ final class SafetySettings extends Component
             'mutedGroups' => $mutedGroups->map(fn (Community $group): array => [
                 'id' => (string) $group->getKey(),
                 'name' => $group->name,
-                'style' => GroupStyle::for($group->slug),
+                'style' => GroupStyle::for($group->slug, $group->getAttribute('icon_path')),
             ]),
         ])->layout('coven::layouts.app', ['title' => __('Muted and blocked')]);
     }

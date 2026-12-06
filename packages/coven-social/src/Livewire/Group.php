@@ -152,7 +152,7 @@ final class Group extends Component
 
         return view('coven::livewire.group', [
             'model' => $group,
-            'style' => GroupStyle::for($group->slug),
+            'style' => GroupStyle::for($group->slug, $group->getAttribute('icon_path')),
             'isMember' => $isMember,
             'isPending' => $membership?->status === 'pending',
             'viewerMuted' => $isMember && $membership->getAttribute('muted_at') !== null,

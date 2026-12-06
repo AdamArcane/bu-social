@@ -1,7 +1,7 @@
 @props(['item'])
 @php
     /** @var \Coven\Social\Feed\DiscussionView $item */
-    $style = \Coven\Social\Support\GroupStyle::for($item->groupSlug);
+    $style = \Coven\Social\Support\GroupStyle::for($item->groupSlug, $item->groupIcon);
     $url = route('coven.groups.discussion', ['group' => $item->groupSlug, 'discussion' => $item->id]);
 @endphp
 <article {{ $attributes->class('group/card animate-settle relative rounded-card border border-line/80 bg-surface-sunken/40 px-4 py-4 transition duration-300 hover:border-line-strong/70 hover:bg-surface hover:shadow-soft sm:px-5') }}
@@ -9,8 +9,12 @@
     <div class="flex items-center justify-between gap-3">
         <a href="{{ route('coven.groups.show', ['group' => $item->groupSlug]) }}" wire:navigate
            class="relative z-10 inline-flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-xs font-medium ring-1 ring-line/70 transition-colors hover:ring-line-strong {{ $style['tint'] }}">
-            <span class="inline-flex size-5 items-center justify-center rounded-full bg-surface/70">
-                <x-coven::icon :name="$style['icon']" class="size-3" />
+            <span class="inline-flex size-5 items-center justify-center overflow-hidden rounded-full bg-surface/70">
+                @if ($style['image'])
+                    <img src="{{ $style['image'] }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                @else
+                    <x-coven::icon :name="$style['icon']" class="size-3" />
+                @endif
             </span>
             <span class="truncate">{{ $item->groupName }}</span>
         </a>

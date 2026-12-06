@@ -153,6 +153,7 @@
 .cs-invite-group { display: flex; align-items: flex-start; gap: .85rem; margin: 0 0 1.25rem; padding: .95rem 1.05rem; border: 1px solid var(--coven-border); border-radius: .75rem; }
 .cs-invite-group > span:last-child { display: grid; gap: .15rem; min-width: 0; }
 .cs-invite-group-icon { display: inline-flex; flex: none; width: 2.6rem; height: 2.6rem; align-items: center; justify-content: center; border-radius: .8rem; background: color-mix(in srgb, var(--bu-gold) 22%, var(--coven-paper)); color: var(--coven-ink); }
+.cs-invite-group-icon img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .cs-invite-group-icon svg { width: 1.25rem; height: 1.25rem; }
 .cs-invite-group--calm .cs-invite-group-icon { background: color-mix(in srgb, var(--bu-pink) 14%, var(--coven-paper)); color: var(--coven-link); }
 .cs-invite-group--deep .cs-invite-group-icon { background: var(--bu-plum); color: var(--bu-cream); }

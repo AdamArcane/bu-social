@@ -188,9 +188,7 @@
                                     'border-line/80 bg-surface hover:border-line-strong hover:shadow-soft' => ! $group['joined'],
                                 ])>
                             <span class="flex items-start gap-3.5">
-                                <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl {{ $group['style']['tint'] }}">
-                                    <x-coven::icon :name="$group['style']['icon']" class="size-5" />
-                                </span>
+                                <x-coven::group-tile :style="$group['style']" class="size-11 rounded-2xl" />
                                 <span class="min-w-0 flex-1">
                                     @if ($group['invited'])
                                         <span class="mb-1 inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[0.68rem] font-medium tracking-wide text-calm-text uppercase ring-1 ring-calm/30">
