@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class() extends Migration
@@ -14,9 +15,9 @@ return new class() extends Migration
         // the original overlong unique index name.
         if (Schema::hasTable('social_profiles')) {
             if (! Schema::hasTable('social_profile_blocks')
-                || \Illuminate\Support\Facades\DB::table('social_profiles')->exists()
-                || \Illuminate\Support\Facades\DB::table('social_profile_blocks')->exists()) {
-                throw new \RuntimeException('Existing social profile data requires manual migration review.');
+                || DB::table('social_profiles')->exists()
+                || DB::table('social_profile_blocks')->exists()) {
+                throw new RuntimeException('Existing social profile data requires manual migration review.');
             }
 
             Schema::table('social_profile_blocks', function (Blueprint $table): void {

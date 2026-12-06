@@ -7,7 +7,6 @@ namespace Liberu\SocialNetwork\Publishing\Filament\Pages;
 use Filament\Pages\Page;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
-use Livewire\Attributes\On;
 
 final class Publications extends Page
 {
@@ -16,12 +15,6 @@ final class Publications extends Page
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Social Network';
-
-    #[On('publication-saved')]
-    public function refreshPublications(): void
-    {
-        // Re-render the list after a post or draft is created.
-    }
 
     public function publications(GetProfile $get): mixed
     {
