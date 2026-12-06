@@ -6,9 +6,10 @@ use Coven\Social\Donations\DonationSettings;
 use Coven\Social\Filament\ManageDonations;
 use Coven\Social\Support\Navigation;
 use Filament\Facades\Filament;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 
-function helpItems(): Illuminate\Support\Collection
+function helpItems(): Collection
 {
     return collect(collect(Navigation::directory())->firstWhere('label', 'Help')['items'] ?? []);
 }
