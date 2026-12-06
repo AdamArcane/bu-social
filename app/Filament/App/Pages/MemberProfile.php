@@ -40,6 +40,10 @@ final class MemberProfile extends Page
         abort_unless(Str::isUuid($profileId), 404);
 
         $this->profileId = $profileId;
+
+        // Profiles now live in the Coven shell at /@handle; old links keep working.
+        [, $profile] = $this->profiles();
+        $this->redirectRoute('coven.profile', ['handle' => $profile->handle]);
     }
 
     public function follow(CreateRelationship $create): void

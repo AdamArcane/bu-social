@@ -23,7 +23,7 @@ it('finds members by partial display name or handle and links to their profiles'
     createSearchProfile('Cedar Star', 'silverxfern');
 
     $url = route('coven.people');
-    $profileUrl = route('filament.app.pages.member-profile', ['profileId' => $member->getKey()]);
+    $profileUrl = route('coven.profile', ['handle' => $member->handle]);
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
     $this->get($url)->assertOk()->assertDontSee('Rowan Moon');

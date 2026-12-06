@@ -7,7 +7,6 @@ namespace Coven\Social\Livewire;
 use App\Support\MemberDirectory;
 use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -62,9 +61,7 @@ final class People extends Component
             'handle' => $profile->handle,
             'bio' => $bio !== '' ? Str::limit($bio, 140) : null,
             'avatar' => Avatar::url($profile, $user),
-            'url' => Route::has('filament.app.pages.member-profile')
-                ? route('filament.app.pages.member-profile', ['profileId' => $profile->getKey()])
-                : null,
+            'url' => route('coven.profile', ['handle' => $profile->handle]),
             'isSelf' => $profile->is($viewer),
         ];
     }

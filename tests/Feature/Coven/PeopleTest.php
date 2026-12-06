@@ -39,7 +39,7 @@ it('finds people by name or handle and links to their profile', function () {
         ->assertSee('Rowan Moon')
         ->assertSee('@silver_fern')
         ->assertSee('Gardener, slow walker, tea enthusiast.')
-        ->assertSee(route('filament.app.pages.member-profile', ['profileId' => $rowan->getKey()]), false)
+        ->assertSee(route('coven.profile', ['handle' => $rowan->handle]), false)
         ->assertDontSee('Cedar Star')
         ->assertDontSee($rowan->user->email)
         ->set('query', '@SILVER_')

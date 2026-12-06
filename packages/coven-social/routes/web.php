@@ -2,6 +2,7 @@
 
 use Coven\Social\Http\Middleware\EnsureOnboarded;
 use Coven\Social\Livewire\Home;
+use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\People;
 use Illuminate\Support\Facades\Route;
 
@@ -9,4 +10,5 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
     ->group(function (): void {
         Route::livewire('/home', Home::class)->name('coven.home');
         Route::livewire('/people', People::class)->name('coven.people');
+        Route::livewire('/@{handle}', MemberProfile::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('coven.profile');
     });
