@@ -10,11 +10,11 @@ Route::get('/', function () {
         return redirect()->route('dashboard');
     }
 
-    return view('coven::pages.landing');
+    return view('bu::pages.landing');
 });
 
 // Authenticated home — super admins land in the "admin" panel, members who have not
-// finished onboarding go to the welcome flow, and everyone else lands on Coven's social home.
+// finished onboarding go to the welcome flow, and everyone else lands on bu's social home.
 Route::get('/dashboard', function () {
     $user = auth()->user();
 
@@ -26,8 +26,8 @@ Route::get('/dashboard', function () {
     }
 
     if ($user instanceof User && $user->onboarding_completed_at === null) {
-        return redirect()->route(Route::has('coven.welcome') ? 'coven.welcome' : 'filament.app.pages.setup-account');
+        return redirect()->route(Route::has('bu.welcome') ? 'bu.welcome' : 'filament.app.pages.setup-account');
     }
 
-    return redirect()->route('coven.home');
+    return redirect()->route('bu.home');
 })->middleware(['auth:sanctum', config('jetstream.auth_session')])->name('dashboard');

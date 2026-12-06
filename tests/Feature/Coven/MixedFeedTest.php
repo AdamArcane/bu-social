@@ -2,9 +2,9 @@
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Livewire\Post;
+use bu\Social\Livewire\Composer;
+use bu\Social\Livewire\Home;
+use bu\Social\Livewire\Post;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -84,12 +84,12 @@ it('interleaves followed posts and joined-group discussions, newest first', func
         ->set('show', 'nonsense')
         ->assertSet('show', 'all');
 
-    $this->get(route('coven.home', ['show' => 'groups']))->assertOk()->assertSee('A group question')
-        ->assertSee(route('coven.groups.show', ['group' => 'small-wins']), false);
+    $this->get(route('bu.home', ['show' => 'groups']))->assertOk()->assertSee('A group question')
+        ->assertSee(route('bu.groups.show', ['group' => 'small-wins']), false);
 });
 
 it('pages through the mixed feed without repeating items', function () {
-    config(['coven.feed.page_size' => 2]);
+    config(['bu.feed.page_size' => 2]);
     foreach (range(1, 3) as $i) {
         $this->travelTo(now()->subMinutes(10 - $i));
         mixedPost($this->authorUser, "Friend post {$i}");
@@ -122,7 +122,7 @@ it('shows like counts and lets members like from the feed', function () {
 
 it('opens a post with threaded comments, and old feed links land there', function () {
     $post = mixedPost($this->authorUser, 'Tell me about your week', 'friends');
-    $url = route('coven.post', ['post' => $post->getKey()]);
+    $url = route('bu.post', ['post' => $post->getKey()]);
 
     $page = Livewire::actingAs($this->viewerUser)->test(Post::class, ['post' => $post->getKey()])
         ->set('reply', '   ')->call('postReply')->assertHasErrors('reply')
@@ -139,10 +139,10 @@ it('opens a post with threaded comments, and old feed links land there', functio
 
     $this->get($url)->assertOk()->assertSee('Tell me about your week');
     $this->get(route('filament.app.pages.entries', ['post' => $post->getKey()]))->assertRedirect($url);
-    $this->get(route('filament.app.pages.entries'))->assertRedirect(route('coven.home'));
+    $this->get(route('filament.app.pages.entries'))->assertRedirect(route('bu.home'));
 
     Livewire::actingAs($this->strangerUser)->test(Post::class, ['post' => $post->getKey()])->assertNotFound();
-    $this->get(route('coven.post', ['post' => '00000000-0000-0000-0000-000000000000']))->assertNotFound();
+    $this->get(route('bu.post', ['post' => '00000000-0000-0000-0000-000000000000']))->assertNotFound();
 });
 
 it('shares a photo with alt text from the composer', function () {
@@ -153,7 +153,7 @@ it('shares a photo with alt text from the composer', function () {
         ->set('audience', 'public')
         ->set('photo', $photo)->call('publish')->assertHasErrors('photoAlt')
         ->set('photoAlt', 'A mug of tea on a windowsill')->call('publish')->assertHasNoErrors()
-        ->assertSet('photo', null)->assertDispatched('coven-post-published');
+        ->assertSet('photo', null)->assertDispatched('bu-post-published');
 
     $post = Publication::query()->sole();
     expect($post->photo_alt)->toBe('A mug of tea on a windowsill');
@@ -168,5 +168,5 @@ it('sends the old Publications page to the home composer', function () {
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
 
     $this->get(route('filament.app.pages.publications'))
-        ->assertRedirect(route('coven.home', ['compose' => 1]));
+        ->assertRedirect(route('bu.home', ['compose' => 1]));
 });

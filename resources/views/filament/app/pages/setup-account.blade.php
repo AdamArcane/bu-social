@@ -1,19 +1,19 @@
 <x-filament-panels::page>
-    <div class="coven-member-page coven-member-page-narrow">
-        <div class="coven-card">
-            <h2 class="text-2xl font-semibold tracking-tight wrap-break-word">{{ __('Get ready to join :brand', ['brand' => config('coven.brand.name')]) }}</h2>
-            <p class="coven-muted mt-2 text-sm">Finish setting up your account, then choose a starter group and introduce yourself in its welcome thread.</p>
+    <div class="bu-member-page bu-member-page-narrow">
+        <div class="bu-card">
+            <h2 class="text-2xl font-semibold tracking-tight wrap-break-word">{{ __('Get ready to join :brand', ['brand' => config('bu.brand.name')]) }}</h2>
+            <p class="bu-muted mt-2 text-sm">Finish setting up your account, then choose a starter group and introduce yourself in its welcome thread.</p>
         </div>
 
         <form wire:submit="completeSetup" class="space-y-6">
             {{ $this->form }}
 
             @if ($providerStatus !== [])
-                <section class="coven-card" aria-labelledby="connections-heading">
+                <section class="bu-card" aria-labelledby="connections-heading">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h3 id="connections-heading" class="font-semibold">Connections checklist</h3>
-                            <p class="mt-1 text-sm coven-muted">Connect a provider for faster sign-in.</p>
+                            <p class="mt-1 text-sm bu-muted">Connect a provider for faster sign-in.</p>
                         </div>
                         <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium dark:bg-gray-800">{{ count(array_filter($providerStatus, fn (array $provider): bool => $provider['connected'])) }}/{{ count($providerStatus) }} connected</span>
                     </div>
@@ -36,29 +36,29 @@
                             @endif
                         @endforeach
                     </div>
-                    <p class="mt-4 text-xs coven-muted">
+                    <p class="mt-4 text-xs bu-muted">
                         You can connect providers later from Account &amp; Team.
                     </p>
                 </section>
             @endif
 
-            <section class="coven-card" aria-labelledby="api-heading">
+            <section class="bu-card" aria-labelledby="api-heading">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h3 id="api-heading" class="font-semibold">API access</h3>
-                        <p class="mt-1 text-sm coven-muted">Personal API tokens are optional. Create one only when you need to connect your own tools, and use the shortest practical lifetime.</p>
+                        <p class="mt-1 text-sm bu-muted">Personal API tokens are optional. Create one only when you need to connect your own tools, and use the shortest practical lifetime.</p>
                     </div>
                     <span class="rounded-full bg-success-50 px-2.5 py-1 text-xs font-medium text-success-700 dark:bg-success-950/30 dark:text-success-300">Available</span>
                 </div>
                 @if (Route::has('api-tokens.index'))
                     <a href="{{ route('api-tokens.index') }}" class="mt-3 inline-flex text-sm font-medium text-primary-600 hover:underline">Manage personal API tokens</a>
                 @else
-                    <p class="mt-3 text-xs coven-muted">No token management screen is enabled for this installation. API access remains available to configured integrations.</p>
+                    <p class="mt-3 text-xs bu-muted">No token management screen is enabled for this installation. API access remains available to configured integrations.</p>
                 @endif
             </section>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm coven-muted">Next, choose a starter group.</p>
+                <p class="text-sm bu-muted">Next, choose a starter group.</p>
                 <x-filament::button type="submit" icon="heroicon-o-check">Finish setup</x-filament::button>
             </div>
         </form>

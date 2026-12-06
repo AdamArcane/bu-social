@@ -1,4 +1,4 @@
-@php($brand = config('coven.brand.name', 'Coven Social'))
+@php($brand = config('bu.brand.name', 'bu Social'))
 <x-guest-layout :title="__('Create your account')">
     <x-authentication-card :heading="__('Come')" :accent="__('on in.')" :lede="__('Create your account. It takes about a minute.')">
         <x-slot name="logo">
@@ -7,11 +7,11 @@
 
         <x-validation-errors />
 
-        @if (class_exists(\Coven\Social\Invites\Invites::class) && ($heldInvite = app(\Coven\Social\Invites\Invites::class)->held(session()->driver())))
-            @php($inviterName = \Coven\Social\Encouragement\People::name($heldInvite->profile))
+        @if (class_exists(\bu\Social\Invites\Invites::class) && ($heldInvite = app(\bu\Social\Invites\Invites::class)->held(session()->driver())))
+            @php($inviterName = \bu\Social\Encouragement\People::name($heldInvite->profile))
             <p class="cs-invite-banner">
                 <span class="cs-invite-avatar">
-                    @if ($inviterAvatar = \Coven\Social\Support\Avatar::url($heldInvite->profile, $heldInvite->profile->user))
+                    @if ($inviterAvatar = \bu\Social\Support\Avatar::url($heldInvite->profile, $heldInvite->profile->user))
                         <img src="{{ $inviterAvatar }}" alt="" width="36" height="36" decoding="async">
                     @else
                         <span aria-hidden="true">{{ mb_strtoupper(mb_substr(ltrim($inviterName, '@'), 0, 1)) }}</span>

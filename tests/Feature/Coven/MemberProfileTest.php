@@ -1,6 +1,6 @@
 <?php
 
-use Coven\Social\Livewire\MemberProfile;
+use bu\Social\Livewire\MemberProfile;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
@@ -8,8 +8,8 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $profiles = app(ProfileRepository::class);
-    $this->viewer = $profiles->forUser(covenMember('Ash Reed')->getKey());
-    $this->member = $profiles->forUser(covenMember('Rowan Moon')->getKey());
+    $this->viewer = $profiles->forUser(buMember('Ash Reed')->getKey());
+    $this->member = $profiles->forUser(buMember('Rowan Moon')->getKey());
     $this->member->update(['handle' => 'rowan_moon', 'bio' => 'Gardener and slow walker.']);
 });
 
@@ -58,15 +58,15 @@ it('says when someone follows you back', function () {
 
 it('offers your own profile for editing instead of following', function () {
     $this->actingAs($this->member->user)
-        ->get(route('coven.profile', ['handle' => 'rowan_moon']))
+        ->get(route('bu.profile', ['handle' => 'rowan_moon']))
         ->assertOk()
         ->assertSee('Edit profile')
-        ->assertSee(route('coven.settings.profile'), false)
+        ->assertSee(route('bu.settings.profile'), false)
         ->assertDontSee('wire:click="follow"', false);
 });
 
 it('links People results to the new profile', function () {
     $this->actingAs($this->viewer->user)
-        ->get(route('coven.people', ['q' => 'rowan']))
-        ->assertSee(route('coven.profile', ['handle' => 'rowan_moon']), false);
+        ->get(route('bu.people', ['q' => 'rowan']))
+        ->assertSee(route('bu.profile', ['handle' => 'rowan_moon']), false);
 });

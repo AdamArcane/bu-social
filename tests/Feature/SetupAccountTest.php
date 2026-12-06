@@ -25,7 +25,7 @@ it('sends an unfinished account to the welcome flow from the dashboard', functio
 
     $this->actingAs($user)
         ->get(route('dashboard'))
-        ->assertRedirect(route('coven.welcome'));
+        ->assertRedirect(route('bu.welcome'));
 });
 
 it('saves profile and team details and completes onboarding', function () {
@@ -41,7 +41,7 @@ it('saves profile and team details and completes onboarding', function () {
             'timezone' => 'Europe/London',
         ])
         ->call('completeSetup')
-        ->assertRedirect(route('coven.groups'));
+        ->assertRedirect(route('bu.groups'));
 
     expect($user->fresh()->name)->toBe('Ada Lovelace')
         ->and($user->fresh()->timezone)->toBe('Europe/London')

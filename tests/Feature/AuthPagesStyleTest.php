@@ -38,7 +38,7 @@ it('starts the sign-in pages light, with a switch to dark', function () {
         ->assertSee('class="cs-theme"', false)
         ->assertSee('images/bu-lighthouse.webp', false)
         ->assertSee('cs-btn--primary', false)
-        ->assertSee(__('New to :brand?', ['brand' => config('coven.brand.name')]))
+        ->assertSee(__('New to :brand?', ['brand' => config('bu.brand.name')]))
         ->assertDontSee('text-gray-600', false);
 });
 
@@ -67,7 +67,7 @@ it('hides the social section when no provider is set up', function () {
 });
 
 it('offers a recovery code without needing script on the two-factor page', function () {
-    $this->withSession(['login.id' => covenMember()->getKey()])
+    $this->withSession(['login.id' => buMember()->getKey()])
         ->get('/two-factor-challenge')
         ->assertOk()
         ->assertSee('<details class="cs-disclosure"', false)
@@ -86,7 +86,7 @@ it('shows the tagline under the name on the sign-in pages', function (string $pa
 ]);
 
 it('leaves the tagline out of the sign-in pages when it is blank', function () {
-    config(['coven.brand.tagline' => '']);
+    config(['bu.brand.tagline' => '']);
 
     $this->get('/login')->assertOk()->assertDontSee('cs-tagline', false);
 });

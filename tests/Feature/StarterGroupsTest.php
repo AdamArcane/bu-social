@@ -4,9 +4,9 @@ use App\Filament\App\Pages\SetupAccount;
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
-use Coven\Social\Livewire\Discussion;
-use Coven\Social\Livewire\Group;
-use Coven\Social\Livewire\Groups;
+use bu\Social\Livewire\Discussion;
+use bu\Social\Livewire\Group;
+use bu\Social\Livewire\Groups;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
@@ -24,16 +24,16 @@ function onboardedMember(): User
 }
 
 it('takes a new member from registration through their first group reply', function () {
-    $url = route('coven.groups');
+    $url = route('bu.groups');
 
     $this->post(route('register'), [
         'name' => 'Rowan',
         'email' => 'rowan@example.com',
-        'password' => 'CovenSocial-Test-Password-59!',
-        'password_confirmation' => 'CovenSocial-Test-Password-59!',
+        'password' => 'buSocial-Test-Password-59!',
+        'password_confirmation' => 'buSocial-Test-Password-59!',
     ])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
 
-    $this->get(route('dashboard'))->assertRedirect(route('coven.welcome'));
+    $this->get(route('dashboard'))->assertRedirect(route('bu.welcome'));
 
     Livewire::test(SetupAccount::class)->call('completeSetup')->assertRedirect($url);
 
@@ -57,8 +57,8 @@ it('takes a new member from registration through their first group reply', funct
 });
 
 it('requires sign-in and keeps member replies out of nonmembers’ view', function () {
-    $this->get(route('coven.groups'))->assertRedirect(route('login'));
-    $this->get(route('coven.groups.show', ['group' => 'work-in-progress']))->assertRedirect(route('login'));
+    $this->get(route('bu.groups'))->assertRedirect(route('login'));
+    $this->get(route('bu.groups.show', ['group' => 'work-in-progress']))->assertRedirect(route('login'));
 
     StarterGroupReply::query()->create([
         'community_id' => $this->group->getKey(),
@@ -87,12 +87,12 @@ it('keeps private starter groups out of discovery and denies direct joins', func
         ->call('join', 'work-in-progress')
         ->assertNotFound();
 
-    $this->get(route('coven.groups.show', ['group' => 'work-in-progress']))->assertNotFound();
+    $this->get(route('bu.groups.show', ['group' => 'work-in-progress']))->assertNotFound();
 });
 
 it('seeds groups once and preserves an existing owner on repeat joins', function () {
     $this->seed(StarterGroupsSeeder::class);
-    $this->actingAs(User::query()->where('email', 'starter-groups@coven-social.invalid')->firstOrFail());
+    $this->actingAs(User::query()->where('email', 'starter-groups@bu-social.invalid')->firstOrFail());
 
     Livewire::test(Groups::class)->call('join', 'work-in-progress');
 
@@ -105,7 +105,7 @@ it('hides replies from blocked profiles', function () {
     $profile = app(ProfileRepository::class)->forUser($member->getKey());
 
     Livewire::test(Groups::class)->call('join', 'work-in-progress')
-        ->assertRedirect(route('coven.groups.show', ['group' => 'work-in-progress']));
+        ->assertRedirect(route('bu.groups.show', ['group' => 'work-in-progress']));
 
     $profile->blockedProfiles()->attach($this->group->owner_profile_id);
     StarterGroupReply::query()->create([
@@ -153,7 +153,7 @@ it('lists new discussions first and lets authors edit and delete their posts', f
 
     Livewire::test(Discussion::class, ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
         ->call('delete')
-        ->assertRedirect(route('coven.groups.show', ['group' => 'work-in-progress']));
+        ->assertRedirect(route('bu.groups.show', ['group' => 'work-in-progress']));
 
     expect(GroupDiscussion::query()->find($post->getKey()))->toBeNull()
         ->and(StarterGroupReply::query()->count())->toBe(0);
@@ -169,7 +169,7 @@ it('checks membership, group, and authorship for direct discussion access and ch
     $this->actingAs(onboardedMember());
     $parameters = ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()];
 
-    $this->get(route('coven.groups.discussion', $parameters))->assertNotFound();
+    $this->get(route('bu.groups.discussion', $parameters))->assertNotFound();
     Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->set('draftTitle', 'Outside post')
         ->set('draftBody', 'This should not be saved.')
@@ -178,8 +178,8 @@ it('checks membership, group, and authorship for direct discussion access and ch
 
     Livewire::test(Groups::class)->call('join', 'work-in-progress');
     Livewire::test(Groups::class)->call('join', 'small-wins');
-    $this->get(route('coven.groups.discussion', [...$parameters, 'group' => 'small-wins']))->assertNotFound();
-    $this->get(route('coven.groups.discussion', $parameters))->assertOk()->assertSee('Member discussion');
+    $this->get(route('bu.groups.discussion', [...$parameters, 'group' => 'small-wins']))->assertNotFound();
+    $this->get(route('bu.groups.discussion', $parameters))->assertOk()->assertSee('Member discussion');
 
     Livewire::test(Discussion::class, $parameters)
         ->assertDontSee('wire:click="edit"', false)
@@ -195,17 +195,17 @@ it('checks membership, group, and authorship for direct discussion access and ch
     Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->call('leave')
         ->assertSee('Join group');
-    $this->get(route('coven.groups.discussion', $parameters))->assertNotFound();
+    $this->get(route('bu.groups.discussion', $parameters))->assertNotFound();
 });
 
 it('sends old app group links to the new pages', function () {
     $this->actingAs(onboardedMember());
 
-    $this->get(route('filament.app.pages.starter-groups'))->assertRedirect(route('coven.groups'));
+    $this->get(route('filament.app.pages.starter-groups'))->assertRedirect(route('bu.groups'));
     $this->get(route('filament.app.pages.starter-groups', ['group' => 'small-wins']))
-        ->assertRedirect(route('coven.groups.show', ['group' => 'small-wins']));
+        ->assertRedirect(route('bu.groups.show', ['group' => 'small-wins']));
     $this->get(route('filament.app.pages.starter-groups', ['group' => 'small-wins', 'discussion' => '12']))
-        ->assertRedirect(route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => '12']));
+        ->assertRedirect(route('bu.groups.discussion', ['group' => 'small-wins', 'discussion' => '12']));
 });
 
 it('asks members to slow down after a burst of discussions or replies', function () {

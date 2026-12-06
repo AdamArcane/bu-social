@@ -1,4 +1,4 @@
-@php($brand = config('coven.brand.name', 'Coven Social'))
+@php($brand = config('bu.brand.name', 'bu Social'))
 <x-guest-layout :title="__('Log in')">
     <x-authentication-card :heading="__('Welcome')" :accent="__('back.')" :lede="__('Log in to pick up where you left off.')">
         <x-slot name="logo">

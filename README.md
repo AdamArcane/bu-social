@@ -31,21 +31,21 @@ Live notification counts, conversations, and new-post indicators use polling by 
 | Assets | Vite 8, npm |
 | Data | Laravel-supported SQL database; SQLite is the local default |
 
-- `packages/coven-social/` contains the BU Social member experience and product rules.
+- `packages/bu-social/` contains the BU Social member experience and product rules.
 - `modules/` contains the social and foundation domains and their API, Livewire, and Filament adapters.
 - `app/` and `routes/` compose the host application and its panels.
 - `themes/` contains the replaceable Liberu themes.
 - `public/images/brand/` contains the BU Social lighthouse assets.
 
-The `coven` namespace is an internal package name retained from the project's earlier working title. The public product is BU Social.
+The `bu` namespace is an internal package name retained from the project's earlier working title. The public product is BU Social.
 
 ## Local setup
 
 You need PHP 8.5 with the extensions required by Composer, Composer 2, Node.js and npm, and a supported SQL database. The example environment uses SQLite. Composer may need access to the package repositories declared in `composer.json`.
 
 ```bash
-git clone https://github.com/AdamArcane/coven-social.git
-cd coven-social
+git clone https://github.com/AdamArcane/bu-social.git
+cd bu-social
 
 composer install
 cp .env.example .env
@@ -70,7 +70,7 @@ Run `npm run dev` alongside the PHP server when working on frontend assets. If y
 
 ### Optional live updates
 
-Polling works without Reverb. To enable WebSockets, give `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` distinct values, run `php artisan reverb:start` under a managed process, and proxy `COVEN_LIVE_SOCKET_PATH` (default `/coven-live`) to that process. Set `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` to the public endpoint the server uses to publish nudges. Keep `BROADCAST_CONNECTION` as configured for the rest of the application; BU Social uses its own `coven` broadcasting connection. See the example proxy in [`.ddev/nginx/coven-live.conf`](.ddev/nginx/coven-live.conf).
+Polling works without Reverb. To enable WebSockets, give `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` distinct values, run `php artisan reverb:start` under a managed process, and proxy `BU_LIVE_SOCKET_PATH` (default `/bu-live`) to that process. Set `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` to the public endpoint the server uses to publish nudges. Keep `BROADCAST_CONNECTION` as configured for the rest of the application; BU Social uses its own `bu` broadcasting connection. See the example proxy in [`.ddev/nginx/bu-live.conf`](.ddev/nginx/bu-live.conf).
 
 ## Development
 
@@ -81,7 +81,7 @@ vendor/bin/pint --test
 npm run build
 ```
 
-For the underlying module system, see [module development](docs/MODULE_DEVELOPMENT.md) and the [foundation module matrix](docs/FOUNDATION_MODULE_MATRIX.md). The member-facing code and defaults are in [`packages/coven-social/`](packages/coven-social/). Changes to reusable Liberu modules should follow their module boundaries; BU Social-specific composition belongs in this repository.
+For the underlying module system, see [module development](docs/MODULE_DEVELOPMENT.md) and the [foundation module matrix](docs/FOUNDATION_MODULE_MATRIX.md). The member-facing code and defaults are in [`packages/bu-social/`](packages/bu-social/). Changes to reusable Liberu modules should follow their module boundaries; BU Social-specific composition belongs in this repository.
 
 ## Community and safety
 

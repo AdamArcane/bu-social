@@ -4,17 +4,17 @@ use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
 use App\Support\StarterGroupActions;
-use Coven\Social\Filament\Groups\GroupResource;
-use Coven\Social\Filament\Groups\Pages\CreateGroup;
-use Coven\Social\Filament\Groups\Pages\EditGroup;
-use Coven\Social\Filament\Groups\Pages\GroupMembers;
-use Coven\Social\Filament\Groups\Pages\ListGroups;
-use Coven\Social\Groups\GroupModeration;
-use Coven\Social\Invites\Invites;
-use Coven\Social\Livewire\Discussion;
-use Coven\Social\Livewire\Group;
-use Coven\Social\Livewire\Groups;
-use Coven\Social\Safety\Reports;
+use bu\Social\Filament\Groups\GroupResource;
+use bu\Social\Filament\Groups\Pages\CreateGroup;
+use bu\Social\Filament\Groups\Pages\EditGroup;
+use bu\Social\Filament\Groups\Pages\GroupMembers;
+use bu\Social\Filament\Groups\Pages\ListGroups;
+use bu\Social\Groups\GroupModeration;
+use bu\Social\Invites\Invites;
+use bu\Social\Livewire\Discussion;
+use bu\Social\Livewire\Group;
+use bu\Social\Livewire\Groups;
+use bu\Social\Safety\Reports;
 use Database\Seeders\StarterGroupsSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Support\Str;
@@ -210,7 +210,7 @@ it('keeps archived groups out of the app and out of invite links', function () {
 
     expect(app(Invites::class)->find($invite->code))->toBeNull();
     Livewire::test(Groups::class)->assertDontSee('Quiet Room');
-    $this->get(route('coven.groups.show', ['group' => 'quiet-room']))->assertNotFound();
+    $this->get(route('bu.groups.show', ['group' => 'quiet-room']))->assertNotFound();
 });
 
 describe('admin screens', function () {

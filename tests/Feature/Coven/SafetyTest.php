@@ -3,18 +3,18 @@
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Livewire\ReportsQueue;
-use Coven\Social\Livewire\SafetySettings;
-use Coven\Social\Livewire\SafetySheet;
-use Coven\Social\Privacy\Friendships;
-use Coven\Social\Safety\Mute;
-use Coven\Social\Safety\Mutes;
-use Coven\Social\Safety\Report;
-use Coven\Social\Safety\ReportAction;
-use Coven\Social\Safety\Reports;
-use Coven\Social\Safety\UrgentReportNotification;
+use bu\Social\Livewire\Composer;
+use bu\Social\Livewire\Home;
+use bu\Social\Livewire\ReportsQueue;
+use bu\Social\Livewire\SafetySettings;
+use bu\Social\Livewire\SafetySheet;
+use bu\Social\Privacy\Friendships;
+use bu\Social\Safety\Mute;
+use bu\Social\Safety\Mutes;
+use bu\Social\Safety\Report;
+use bu\Social\Safety\ReportAction;
+use bu\Social\Safety\Reports;
+use bu\Social\Safety\UrgentReportNotification;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
@@ -95,7 +95,7 @@ function safetySheet(Profile $viewer)
 beforeEach(function () {
     $this->seed(StarterGroupsSeeder::class);
     $this->group = Community::query()->where('slug', 'small-wins')->firstOrFail();
-    config(['app.admin_emails' => ['keeper@example.test'], 'coven.safety.urgent_recipients' => []]);
+    config(['app.admin_emails' => ['keeper@example.test'], 'bu.safety.urgent_recipients' => []]);
 
     $this->keeper = safetyMember('Keeper', 'keeper', 'keeper@example.test');
     $this->ash = safetyMember('Ash Reed', 'ash');
@@ -110,7 +110,7 @@ it('reports a post privately and absorbs a second report', function () {
     $post = safetyPost($this->rowan, 'Something unkind');
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan', name: 'Rowan Moon')
+        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan', name: 'Rowan Moon')
         ->assertSet('open', true)
         ->assertSee('What’s wrong with this post?')
         ->assertSee('Rowan Moon will not be told who sent it')
@@ -129,7 +129,7 @@ it('reports a post privately and absorbs a second report', function () {
         ->and($report->snapshot)->toMatchArray(['author' => 'rowan', 'body' => 'Something unkind']);
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
+        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
         ->set('reason', 'spam')
         ->call('submitReport')
         ->assertSet('view', 'already');
@@ -141,7 +141,7 @@ it('asks for a few words when the reason is something else', function () {
     $post = safetyPost($this->rowan, 'Hmm');
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
+        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
         ->set('reason', 'other')
         ->call('submitReport')
         ->assertHasErrors(['details' => 'required_if'])
@@ -157,7 +157,7 @@ it('marks a worried report urgent and emails the people who moderate', function 
     $post = safetyPost($this->rowan, 'I do not think I can keep going');
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
+        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
         ->set('reason', 'worried')
         ->assertSee('not an emergency service')
         ->call('submitReport')
@@ -170,13 +170,13 @@ it('marks a worried report urgent and emails the people who moderate', function 
 
         return $notifiable->routes['mail'] === ['keeper@example.test']
             && str_contains($mail->subject, 'worried')
-            && str_contains((string) $mail->actionUrl, route('coven.safety.reports'));
+            && str_contains((string) $mail->actionUrl, route('bu.safety.reports'));
     });
 });
 
 it('sends urgent reports to the configured safety inbox instead', function () {
     Notification::fake();
-    config(['coven.safety.urgent_recipients' => ['care@example.test']]);
+    config(['bu.safety.urgent_recipients' => ['care@example.test']]);
     $post = safetyPost($this->rowan, 'Rough night');
 
     $this->actingAs($this->ash->user);
@@ -234,16 +234,16 @@ it('reports group discussions and replies only inside groups you belong to', fun
 
 it('reports a profile from the profile page menu', function () {
     $this->actingAs($this->ash->user)
-        ->get(route('coven.profile', ['handle' => 'rowan']))
+        ->get(route('bu.profile', ['handle' => 'rowan']))
         ->assertOk()
         ->assertSee('Report Rowan Moon')
         ->assertSee('Mute Rowan Moon')
         ->assertSee('Block Rowan Moon');
 
-    $this->get(route('coven.profile', ['handle' => 'ash']))->assertOk()->assertDontSee('Report Ash Reed');
+    $this->get(route('bu.profile', ['handle' => 'ash']))->assertOk()->assertDontSee('Report Ash Reed');
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'profile', id: $this->rowan->getKey(), handle: 'rowan', name: 'Rowan Moon')
+        ->dispatch('bu-safety', action: 'report', type: 'profile', id: $this->rowan->getKey(), handle: 'rowan', name: 'Rowan Moon')
         ->assertSee('Report Rowan Moon')
         ->set('reason', 'spam')
         ->call('submitReport')
@@ -256,7 +256,7 @@ it('offers the menu on other people’s posts but not your own', function () {
     safetyPost($this->rowan, 'From Rowan');
     safetyPost($this->ash, 'From Ash');
 
-    $html = $this->actingAs($this->ash->user)->get(route('coven.home'))->assertOk()->getContent();
+    $html = $this->actingAs($this->ash->user)->get(route('bu.home'))->assertOk()->getContent();
 
     expect(substr_count($html, 'Report this post'))->toBe(1)
         ->and($html)->toContain('Mute Rowan Moon');
@@ -269,10 +269,10 @@ it('mutes someone out of the home feed with an undo', function () {
     Livewire::actingAs($this->ash->user)->test(Home::class)->assertSee('A post from Rowan')->assertSee('Rowan asks the group');
 
     $sheet = safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'mute', type: 'post', id: 'x', handle: 'rowan', name: 'Rowan Moon')
+        ->dispatch('bu-safety', action: 'mute', type: 'post', id: 'x', handle: 'rowan', name: 'Rowan Moon')
         ->assertSet('open', false)
         ->assertSee('Muted Rowan Moon')
-        ->assertDispatched('coven-safety-changed');
+        ->assertDispatched('bu-safety-changed');
 
     Livewire::actingAs($this->ash->user)->test(Home::class)->assertDontSee('A post from Rowan')->assertDontSee('Rowan asks the group');
 
@@ -285,25 +285,25 @@ it('mutes a group’s talk without leaving it, and unmutes it', function () {
     safetyDiscussion($this->group, $this->rowan, 'Group chatter');
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'mute-group', type: 'group', id: (string) $this->group->getKey(), name: 'Small Wins')
+        ->dispatch('bu-safety', action: 'mute-group', type: 'group', id: (string) $this->group->getKey(), name: 'Small Wins')
         ->assertSee('Small Wins is muted');
 
     Livewire::actingAs($this->ash->user)->test(Home::class)->assertDontSee('Group chatter');
-    $this->get(route('coven.groups.show', ['group' => 'small-wins']))->assertOk()->assertSee('Muted in your feed')->assertSee('Show in my feed');
+    $this->get(route('bu.groups.show', ['group' => 'small-wins']))->assertOk()->assertSee('Muted in your feed')->assertSee('Show in my feed');
     expect(Membership::query()->where('profile_id', $this->ash->getKey())->where('status', 'active')->exists())->toBeTrue();
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'unmute-group', type: 'group', id: (string) $this->group->getKey(), name: 'Small Wins')
+        ->dispatch('bu-safety', action: 'unmute-group', type: 'group', id: (string) $this->group->getKey(), name: 'Small Wins')
         ->assertSee('Small Wins is back in your feed');
 
     Livewire::actingAs($this->ash->user)->test(Home::class)->assertSee('Group chatter');
 });
 
 it('refuses to act on yourself, unknown people and unknown actions', function () {
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'mute', handle: 'ash'), 404);
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'block', handle: 'nobody'), 404);
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'explode', handle: 'rowan'), 404);
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'mute-group', id: '999999'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'mute', handle: 'ash'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'block', handle: 'nobody'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'explode', handle: 'rowan'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'mute-group', id: '999999'), 404);
 
     expect(Mute::query()->count())->toBe(0)->and(Block::query()->count())->toBe(0);
 });
@@ -313,25 +313,25 @@ it('blocks after confirming, ending follows both ways', function () {
     app(CreateRelationship::class)->follow($this->rowan, $this->ash);
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'block', type: 'profile', id: $this->rowan->getKey(), handle: 'rowan', name: 'Rowan Moon')
+        ->dispatch('bu-safety', action: 'block', type: 'profile', id: $this->rowan->getKey(), handle: 'rowan', name: 'Rowan Moon')
         ->assertSet('view', 'block')
         ->assertSee('Block Rowan Moon?')
         ->assertSee('whatever privacy level either of you uses')
         ->call('confirmBlock')
         ->assertSet('view', 'blocked')
-        ->assertDispatched('coven-safety-changed');
+        ->assertDispatched('bu-safety-changed');
 
     expect(Block::query()->where('source_profile_id', $this->ash->getKey())->where('target_profile_id', $this->rowan->getKey())->exists())->toBeTrue()
         ->and(Relationship::query()->count())->toBe(0);
 
-    $this->actingAs($this->ash->user)->get(route('coven.profile', ['handle' => 'rowan']))->assertNotFound();
+    $this->actingAs($this->ash->user)->get(route('bu.profile', ['handle' => 'rowan']))->assertNotFound();
 });
 
 it('offers mute and block after a report', function () {
     $post = safetyPost($this->rowan, 'Mean');
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan', name: 'Rowan Moon')
+        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan', name: 'Rowan Moon')
         ->set('reason', 'unkind')
         ->call('submitReport')
         ->assertSee('You can also step back from Rowan Moon')
@@ -342,7 +342,7 @@ it('offers mute and block after a report', function () {
         ->assertSet('toast', null);
 
     safetySheet($this->ash)
-        ->dispatch('coven-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
+        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
         ->set('reason', 'unkind')
         ->call('submitReport')
         ->call('blockAfterReport')
@@ -360,7 +360,7 @@ it('lists muted and blocked people and groups, each with an undo', function () {
     $mutes->muteGroup($this->ash, (string) $this->group->getKey());
     Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->ash->getKey(), 'target_profile_id' => $wren->getKey()]);
 
-    $this->actingAs($this->ash->user)->get(route('coven.safety.settings'))
+    $this->actingAs($this->ash->user)->get(route('bu.safety.settings'))
         ->assertOk()
         ->assertSee('Muted and blocked')
         ->assertSeeInOrder(['Muted people', 'Rowan Moon', 'Blocked people', 'Wren Hale', 'Muted groups', 'Small Wins']);
@@ -385,8 +385,8 @@ it('does not let you lift a block someone else made', function () {
 });
 
 it('keeps the reports queue to moderators', function () {
-    $this->actingAs($this->ash->user)->get(route('coven.safety.reports'))->assertForbidden();
-    $this->actingAs($this->keeper->user)->get(route('coven.safety.reports'))->assertOk()->assertSee('All quiet');
+    $this->actingAs($this->ash->user)->get(route('bu.safety.reports'))->assertForbidden();
+    $this->actingAs($this->keeper->user)->get(route('bu.safety.reports'))->assertOk()->assertSee('All quiet');
 });
 
 it('links moderators to the queue with a waiting count, and everyone to muted and blocked', function () {
@@ -394,14 +394,14 @@ it('links moderators to the queue with a waiting count, and everyone to muted an
     $this->actingAs($this->ash->user);
     app(Reports::class)->report($this->ash, 'post', $post->id, 'spam');
 
-    $this->actingAs($this->keeper->user)->get(route('coven.home'))->assertOk()
-        ->assertSee(route('coven.safety.reports'), false)
+    $this->actingAs($this->keeper->user)->get(route('bu.home'))->assertOk()
+        ->assertSee(route('bu.safety.reports'), false)
         ->assertSeeText('1 open report')
-        ->assertSee(route('coven.safety.settings'), false);
+        ->assertSee(route('bu.safety.settings'), false);
 
-    $this->actingAs($this->ash->user)->get(route('coven.home'))->assertOk()
-        ->assertDontSee(route('coven.safety.reports'), false)
-        ->assertSee(route('coven.safety.settings'), false);
+    $this->actingAs($this->ash->user)->get(route('bu.home'))->assertOk()
+        ->assertDontSee(route('bu.safety.reports'), false)
+        ->assertSee(route('bu.safety.settings'), false);
 });
 
 it('lists urgent reports first, then oldest first', function () {
@@ -459,8 +459,8 @@ it('removes a reported post, discussion and reply', function () {
     $replyReport = $reports->report($this->ash, 'reply', (string) $reply->getKey(), 'hate');
 
     Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)
-        ->assertSee(route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => $discussion->getKey()]), false)
-        ->assertSee(route('coven.groups.show', ['group' => 'small-wins']), false)
+        ->assertSee(route('bu.groups.discussion', ['group' => 'small-wins', 'discussion' => $discussion->getKey()]), false)
+        ->assertSee(route('bu.groups.show', ['group' => 'small-wins']), false)
         ->call('decide', $postReport->id, 'remove')
         ->call('decide', $discussionReport->id, 'remove')
         ->call('decide', $replyReport->id, 'remove')
@@ -485,7 +485,7 @@ it('cannot remove a profile, only suspend its owner', function () {
     expect($report->fresh()->state)->toBe('open');
 
     Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)
-        ->assertSee(route('coven.profile', ['handle' => 'rowan']), false)
+        ->assertSee(route('bu.profile', ['handle' => 'rowan']), false)
         ->call('decide', $report->id, 'suspend');
 
     expect($this->rowan->fresh()->lifecycle_state)->toBe('suspended')
@@ -496,7 +496,7 @@ it('signs a suspended member out and tells them why', function () {
     DB::table('social_profiles')->where('id', $this->rowan->getKey())->update(['lifecycle_state' => 'suspended']);
 
     $this->actingAs($this->rowan->user)
-        ->get(route('coven.home'))
+        ->get(route('bu.home'))
         ->assertRedirect(route('login'))
         ->assertSessionHas('status', fn (string $status) => str_contains($status, 'paused'));
 

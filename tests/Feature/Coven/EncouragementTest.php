@@ -2,32 +2,32 @@
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
-use Coven\Social\Encouragement\CheckIns;
-use Coven\Social\Encouragement\Feeling;
-use Coven\Social\Encouragement\GentleNotifications;
-use Coven\Social\Encouragement\Models\CheckIn;
-use Coven\Social\Encouragement\Models\KindWord;
-use Coven\Social\Encouragement\Models\Reflection;
-use Coven\Social\Encouragement\Models\ReplyWishTag;
-use Coven\Social\Encouragement\Models\WarmThought;
-use Coven\Social\Encouragement\ReplyWish;
-use Coven\Social\Encouragement\ReplyWishes;
-use Coven\Social\Livewire\CheckInCard;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Discussion;
-use Coven\Social\Livewire\Group;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Livewire\Journal;
-use Coven\Social\Livewire\KindWords;
-use Coven\Social\Livewire\MemberProfile;
-use Coven\Social\Livewire\Notifications;
-use Coven\Social\Livewire\Post;
-use Coven\Social\Livewire\ReflectionCard;
-use Coven\Social\Privacy\Circle;
-use Coven\Social\Privacy\Friendships;
-use Coven\Social\Privacy\Level;
-use Coven\Social\Safety\Mutes;
-use Coven\Social\Support\Navigation;
+use bu\Social\Encouragement\CheckIns;
+use bu\Social\Encouragement\Feeling;
+use bu\Social\Encouragement\GentleNotifications;
+use bu\Social\Encouragement\Models\CheckIn;
+use bu\Social\Encouragement\Models\KindWord;
+use bu\Social\Encouragement\Models\Reflection;
+use bu\Social\Encouragement\Models\ReplyWishTag;
+use bu\Social\Encouragement\Models\WarmThought;
+use bu\Social\Encouragement\ReplyWish;
+use bu\Social\Encouragement\ReplyWishes;
+use bu\Social\Livewire\CheckInCard;
+use bu\Social\Livewire\Composer;
+use bu\Social\Livewire\Discussion;
+use bu\Social\Livewire\Group;
+use bu\Social\Livewire\Home;
+use bu\Social\Livewire\Journal;
+use bu\Social\Livewire\KindWords;
+use bu\Social\Livewire\MemberProfile;
+use bu\Social\Livewire\Notifications;
+use bu\Social\Livewire\Post;
+use bu\Social\Livewire\ReflectionCard;
+use bu\Social\Privacy\Circle;
+use bu\Social\Privacy\Friendships;
+use bu\Social\Privacy\Level;
+use bu\Social\Safety\Mutes;
+use bu\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
@@ -42,7 +42,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /** @return array{User, Profile} */
 function encouragementMember(string $name): array
 {
-    $user = covenMember($name);
+    $user = buMember($name);
 
     test()->actingAs($user);
 
@@ -232,7 +232,7 @@ describe('kind words', function () {
         app(Mutes::class)->muteProfile($this->writer, $this->friend);
 
         Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])
-            ->set('kindWord', 'You did well.')->call('sendKindWord')->assertHasNoErrors()->assertDispatched('coven-kind-word-sent');
+            ->set('kindWord', 'You did well.')->call('sendKindWord')->assertHasNoErrors()->assertDispatched('bu-kind-word-sent');
 
         expect(KindWord::query()->count())->toBe(1)
             ->and(SocialNotification::query()->where('profile_id', $this->writer->getKey())->count())->toBe(0);
@@ -245,7 +245,7 @@ describe('kind words', function () {
     it('are kept for the recipient alone, and can be let go', function () {
         Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])
             ->set('kindWord', 'Thank you for checking in on me last week.')
-            ->call('sendKindWord')->assertHasNoErrors()->assertDispatched('coven-kind-word-sent');
+            ->call('sendKindWord')->assertHasNoErrors()->assertDispatched('bu-kind-word-sent');
 
         $note = KindWord::query()->firstOrFail();
         expect($note->recipient_profile_id)->toBe($this->writer->getKey());
@@ -275,7 +275,7 @@ describe('kind words', function () {
     });
 
     it('are limited each day and refused across a block', function () {
-        config(['coven.encouragement.kind_words_per_day' => 1]);
+        config(['bu.encouragement.kind_words_per_day' => 1]);
         $test = Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle]);
         $test->set('kindWord', 'One')->call('sendKindWord')->assertHasNoErrors();
         $test->set('kindWord', 'Two')->call('sendKindWord')->assertHasErrors('kindWord');
@@ -300,7 +300,7 @@ describe('check-ins', function () {
         expect(CheckIn::query()->count())->toBe(1)
             ->and(CheckIn::query()->first()->feeling->value)->toBe('steady');
 
-        $this->actingAs($this->friendUser)->get(route('coven.reflections'))->assertOk()->assertDontSee('Slept badly');
+        $this->actingAs($this->friendUser)->get(route('bu.reflections'))->assertOk()->assertDontSee('Slept badly');
     });
 
     it('can be skipped for the day or turned off', function () {
@@ -322,7 +322,7 @@ describe('check-ins', function () {
         Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
             ->call('change')->call('choose', 'heavy')->set('note', 'private detail')->call('save')
             ->assertSee('Ask for company')
-            ->call('askForCompany')->assertDispatched('coven-post-published')->call('askForCompany');
+            ->call('askForCompany')->assertDispatched('bu-post-published')->call('askForCompany');
 
         $posts = Publication::query()->where('author_profile_id', $this->writer->getKey())->get();
         expect($posts)->toHaveCount(1)
@@ -353,7 +353,7 @@ describe('check-ins', function () {
         // A Circle needs no follow, and the post still reaches that person's Home.
         Livewire::actingAs($closeUser)->test(Home::class)->assertSee('I could use some company today.');
         Livewire::actingAs($this->friendUser)->test(Home::class)->assertDontSee('I could use some company today.');
-        $this->actingAs($strangerUser)->get(route('coven.post', ['post' => $post->getKey()]))->assertNotFound();
+        $this->actingAs($strangerUser)->get(route('bu.post', ['post' => $post->getKey()]))->assertNotFound();
     });
 
     it('can ask everyone, and says plainly how wide that is', function () {
@@ -370,7 +370,7 @@ describe('check-ins', function () {
         $post = Publication::query()->where('author_profile_id', $this->writer->getKey())->sole();
         expect($post->audience)->toBe('public');
 
-        $this->actingAs($strangerUser)->get(route('coven.post', ['post' => $post->getKey()]))->assertOk()->assertSee('I could use some company today.');
+        $this->actingAs($strangerUser)->get(route('bu.post', ['post' => $post->getKey()]))->assertOk()->assertSee('I could use some company today.');
         Livewire::actingAs($strangerUser)->test(Home::class)->assertDontSee('I could use some company today.');
         Livewire::actingAs($this->friendUser)->test(Home::class)->assertSee('I could use some company today.');
     });
@@ -429,10 +429,10 @@ describe('the shell', function () {
         $this->actingAs($this->writerUser);
 
         $group = collect(Navigation::directory())->firstWhere('label', 'Just for you');
-        expect(array_column($group['items'], 'url'))->toBe([route('coven.invite'), route('coven.kind-words'), route('coven.reflections')]);
+        expect(array_column($group['items'], 'url'))->toBe([route('bu.invite'), route('bu.kind-words'), route('bu.reflections')]);
 
-        $this->get(route('filament.app.pages.notifications'))->assertRedirect(route('coven.notifications'));
-        foreach (['coven.notifications', 'coven.kind-words', 'coven.reflections'] as $route) {
+        $this->get(route('filament.app.pages.notifications'))->assertRedirect(route('bu.notifications'));
+        foreach (['bu.notifications', 'bu.kind-words', 'bu.reflections'] as $route) {
             $this->get(route($route))->assertOk();
         }
     });
@@ -443,6 +443,6 @@ describe('the shell', function () {
         Livewire::actingAs($this->friendUser)->test(Post::class, ['post' => $post->getKey()])->set('reply', 'Me!')->call('postReply');
 
         Livewire::actingAs($this->writerUser)->test(Notifications::class)
-            ->assertSee('New comment on your post')->assertSee(route('coven.post', ['post' => $post->getKey()]), false);
+            ->assertSee('New comment on your post')->assertSee(route('bu.post', ['post' => $post->getKey()]), false);
     });
 });

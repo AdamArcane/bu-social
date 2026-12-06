@@ -26,15 +26,15 @@ it('links the landing CTAs to the real auth routes', function () {
 it('no longer ships the stock Laravel welcome scaffold or the retired island page', function () {
     $this->get('/')
         ->assertDontSee("Let's get started", false)
-        ->assertDontSee('coven-island-scene', false)
-        ->assertDontSee('coven-public.css', false);
+        ->assertDontSee('bu-island-scene', false)
+        ->assertDontSee('bu-public.css', false);
 });
 
 it('renders in the app design system, light by default with the shared theme switch', function () {
     $this->get('/')
         ->assertSee('<meta name="color-scheme" content="light dark">', false)
         ->assertSee("localStorage.getItem('filament:theme:mode') || 'light'", false)
-        ->assertSee('window.covenSetTheme(', false)
+        ->assertSee('window.buSetTheme(', false)
         ->assertSee('Switch between light and dark')
         ->assertSee('Skip to content');
 });
@@ -64,7 +64,7 @@ it('gives search and link previews the tagline, description and share card', fun
 });
 
 it('reads the tagline from config, so a new one is an environment change', function () {
-    config(['coven.brand.tagline' => 'Come as you are.', 'coven.brand.share_image' => null]);
+    config(['bu.brand.tagline' => 'Come as you are.', 'bu.brand.share_image' => null]);
 
     $this->get('/')
         ->assertSee('<title>BU Social · Come as you are.</title>', false)
@@ -74,7 +74,7 @@ it('reads the tagline from config, so a new one is an environment change', funct
 });
 
 it('drops the tagline cleanly when it is blank', function () {
-    config(['coven.brand.tagline' => '']);
+    config(['bu.brand.tagline' => '']);
 
     $this->get('/')
         ->assertSee('<title>BU Social</title>', false)
@@ -88,7 +88,7 @@ it('explains the name and links the parent site, both from config', function () 
         ->assertSee('href="https://beautifullyuncensored.com"', false)
         ->assertSeeText('Beautifully Uncensored');
 
-    config(['coven.brand.meaning' => '', 'coven.brand.parent.url' => '']);
+    config(['bu.brand.meaning' => '', 'bu.brand.parent.url' => '']);
 
     $this->get('/')
         ->assertSeeText('What BU Social is')
@@ -96,24 +96,24 @@ it('explains the name and links the parent site, both from config', function () 
 });
 
 it('escapes the configured name story before giving it the accent', function () {
-    config(['coven.brand.meaning' => '<b>Be</b> *you*']);
+    config(['bu.brand.meaning' => '<b>Be</b> *you*']);
 
     $this->get('/')
         ->assertSee('&lt;b&gt;Be&lt;/b&gt; <em class="font-normal text-calm-text">you</em>', false);
 });
 
 it('links guidelines and support, and the donation page only when donations are set up', function () {
-    config(['coven.donations.url' => 'https://donate.stripe.com/test_once']);
+    config(['bu.donations.url' => 'https://donate.stripe.com/test_once']);
 
     $this->get('/')
-        ->assertSee(route('coven.guidelines'), false)
-        ->assertSee(route('coven.support'), false)
-        ->assertSee(route('coven.support-us'), false)
+        ->assertSee(route('bu.guidelines'), false)
+        ->assertSee(route('bu.support'), false)
+        ->assertSee(route('bu.support-us'), false)
         ->assertSeeText('It runs on small gifts from members');
 
-    config(['coven.donations.url' => null]);
+    config(['bu.donations.url' => null]);
 
     $this->get('/')
-        ->assertDontSee(route('coven.support-us'), false)
+        ->assertDontSee(route('bu.support-us'), false)
         ->assertDontSeeText('small gifts');
 });

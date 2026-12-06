@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "01e48d505b1e8f37e344a0e80d05b435",
+    "content-hash": "f24ba2ce2d7068047fba69ea9daa00af",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -508,6 +508,35 @@
                 }
             ],
             "time": "2026-09-12T10:28:18+00:00"
+        },
+        {
+            "name": "bu/social",
+            "version": "0.1.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/bu-social",
+                "reference": "d9e182b4063e51b3db4848cb9c8fda41fbe6ecb3"
+            },
+            "require": {
+                "illuminate/support": "^13.0",
+                "liberusoftware/module-social-network-feed": "^0.1",
+                "liberusoftware/module-social-network-profiles": "^0.1",
+                "liberusoftware/module-social-network-publishing": "^0.1",
+                "liberusoftware/module-social-network-social-graph": "^0.1",
+                "livewire/livewire": "^4.0",
+                "php": "^8.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "bu\\Social\\": "src/"
+                }
+            },
+            "description": "bu's own social front end, composed over the Liberu social-network modules without modifying them.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "bursteri/socialstream",
@@ -1182,35 +1211,6 @@
                 }
             ],
             "time": "2026-10-29T09:13:34+00:00"
-        },
-        {
-            "name": "coven/social",
-            "version": "0.1.0",
-            "dist": {
-                "type": "path",
-                "url": "packages/coven-social",
-                "reference": "e7adb64129c15dbe4102e8db8f16a405407c581a"
-            },
-            "require": {
-                "illuminate/support": "^13.0",
-                "liberusoftware/module-social-network-feed": "^0.1",
-                "liberusoftware/module-social-network-profiles": "^0.1",
-                "liberusoftware/module-social-network-publishing": "^0.1",
-                "liberusoftware/module-social-network-social-graph": "^0.1",
-                "livewire/livewire": "^4.0",
-                "php": "^8.5"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Coven\\Social\\": "src/"
-                }
-            },
-            "description": "Coven's own social front end, composed over the Liberu social-network modules without modifying them.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
         },
         {
             "name": "cweagans/composer-configurable-plugin",

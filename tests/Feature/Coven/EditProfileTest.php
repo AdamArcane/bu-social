@@ -1,24 +1,24 @@
 <?php
 
-use Coven\Social\Livewire\EditProfile;
+use bu\Social\Livewire\EditProfile;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Livewire\Livewire;
 
 beforeEach(function () {
-    $this->user = covenMember('Amber Lee');
+    $this->user = buMember('Amber Lee');
     $this->profile = app(ProfileRepository::class)->forUser($this->user->getKey());
     $this->profile->update(['handle' => 'amber_lee', 'bio' => 'Real stories.']);
     $this->actingAs($this->user);
 });
 
 it('opens Edit profile inside the shell with the member details filled in', function () {
-    $this->get(route('coven.settings.profile'))
+    $this->get(route('bu.settings.profile'))
         ->assertOk()
         ->assertSee('Edit profile')
         ->assertSee('Who can see your profile')
-        ->assertSee(route('coven.privacy'), false)
+        ->assertSee(route('bu.privacy'), false)
         ->assertSee(route('profile.show'), false);
 
     Livewire::test(EditProfile::class)
@@ -77,7 +77,7 @@ it('undoes a chosen photo before saving', function () {
 });
 
 it('explains a handle that is taken, malformed or empty', function () {
-    $other = app(ProfileRepository::class)->forUser(covenMember('Rowan Moon')->getKey());
+    $other = app(ProfileRepository::class)->forUser(buMember('Rowan Moon')->getKey());
     $other->update(['handle' => 'rowan_moon']);
 
     Livewire::test(EditProfile::class)
@@ -98,19 +98,19 @@ it('checks a photo as soon as it is chosen', function () {
 });
 
 it('sends the old /app Edit profile page and the account menu to the shell page', function () {
-    $this->get(route('filament.app.pages.edit-profile'))->assertRedirect(route('coven.settings.profile'));
+    $this->get(route('filament.app.pages.edit-profile'))->assertRedirect(route('bu.settings.profile'));
 
-    $this->get(route('coven.home'))->assertSee(route('coven.settings.profile'), false);
+    $this->get(route('bu.home'))->assertSee(route('bu.settings.profile'), false);
 });
 
 it('keeps guests out', function () {
     auth()->logout();
 
-    $this->get(route('coven.settings.profile'))->assertRedirect(route('login'));
+    $this->get(route('bu.settings.profile'))->assertRedirect(route('login'));
 });
 
 it('offers the appearance switch, starting light', function () {
-    $this->get(route('coven.settings.profile'))
+    $this->get(route('bu.settings.profile'))
         ->assertSee('role="radiogroup"', false)
         ->assertSee("localStorage.getItem('filament:theme:mode') || 'light'", false);
 });

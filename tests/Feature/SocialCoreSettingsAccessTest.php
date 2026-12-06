@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use Coven\Social\Support\Navigation;
+use bu\Social\Support\Navigation;
 use Liberu\Foundation\RolesPermissions\Models\Role;
 
 /** A member whose current team is their personal team, as after signing up. */

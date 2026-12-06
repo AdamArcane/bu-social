@@ -1,1 +1,1 @@
-<x-coven-brand />
+<x-bu-brand />

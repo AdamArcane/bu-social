@@ -1,18 +1,18 @@
 <?php
 
 use App\Models\User;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Livewire\MemberProfile;
-use Coven\Social\Livewire\People;
-use Coven\Social\Livewire\Post;
-use Coven\Social\Livewire\Privacy;
-use Coven\Social\Privacy\Circle;
-use Coven\Social\Privacy\Closeness;
-use Coven\Social\Privacy\Friendships;
-use Coven\Social\Privacy\Level;
-use Coven\Social\Privacy\PrivacyRefused;
-use Coven\Social\Privacy\PrivacySettings;
+use bu\Social\Livewire\Composer;
+use bu\Social\Livewire\Home;
+use bu\Social\Livewire\MemberProfile;
+use bu\Social\Livewire\People;
+use bu\Social\Livewire\Post;
+use bu\Social\Livewire\Privacy;
+use bu\Social\Privacy\Circle;
+use bu\Social\Privacy\Closeness;
+use bu\Social\Privacy\Friendships;
+use bu\Social\Privacy\Level;
+use bu\Social\Privacy\PrivacyRefused;
+use bu\Social\Privacy\PrivacySettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
@@ -26,7 +26,7 @@ use Livewire\Livewire;
 /** @return array{0: User, 1: Profile} */
 function privacyMember(string $name, ?string $handle = null): array
 {
-    $user = covenMember($name);
+    $user = buMember($name);
     $profile = app(ProfileRepository::class)->forUser($user->getKey());
     $profile->update(['handle' => $handle ?? Str::slug($name, '_')]);
 
@@ -77,7 +77,7 @@ beforeEach(function () {
     // Owner and Fern are friends, and Fern and Moss are friends. Cedar is in Owner's Circle only.
     privacyFriends($this->owner, $this->friend);
     privacyFriends($this->fof, $this->friend);
-    DB::table('coven_circle_members')->insert(['owner_profile_id' => $this->owner->getKey(), 'member_profile_id' => $this->circleMember->getKey(), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('BU_circle_members')->insert(['owner_profile_id' => $this->owner->getKey(), 'member_profile_id' => $this->circleMember->getKey(), 'created_at' => now(), 'updated_at' => now()]);
 
     foreach ([$this->circleMember, $this->friend, $this->fof, $this->stranger] as $viewer) {
         privacyFollow($viewer, $this->owner);
@@ -134,9 +134,9 @@ it('lets a friend of a friend open and answer a post from someone they do not fo
 
     expect(Engagement::query()->where('target_id', $post->getKey())->count())->toBe(2);
 
-    $this->actingAs($this->strangerUser)->get(route('coven.post', ['post' => $post->getKey()]))->assertNotFound();
+    $this->actingAs($this->strangerUser)->get(route('bu.post', ['post' => $post->getKey()]))->assertNotFound();
     $open = privacyPost($this->ownerUser, 'Open to all', Level::Everyone);
-    $this->actingAs($this->strangerUser)->get(route('coven.post', ['post' => $open->getKey()]))->assertOk();
+    $this->actingAs($this->strangerUser)->get(route('bu.post', ['post' => $open->getKey()]))->assertOk();
 });
 
 it('reads posts the feed module still writes as followers as Friends', function () {
@@ -275,7 +275,7 @@ it('accepts and declines from the profile page too', function () {
 });
 
 it('keeps the Circle private, small, and out of reach of blocks', function () {
-    config(['coven.privacy.circle_limit' => 2]);
+    config(['bu.privacy.circle_limit' => 2]);
     [, $extra] = privacyMember('Ash Extra');
     $circle = app(Circle::class);
 
@@ -334,7 +334,7 @@ it('moves the old values to the nearest level that is no wider', function () {
     $this->friend->update(['visibility' => 'followers']);
     $this->stranger->update(['visibility' => 'private']);
 
-    $migration = require base_path('packages/coven-social/database/migrations/2026_12_06_200100_move_to_coven_privacy_levels.php');
+    $migration = require base_path('packages/bu-social/database/migrations/2026_12_06_200100_move_to_BU_privacy_levels.php');
     $migration->up();
 
     expect($post->refresh()->audience)->toBe('friends')

@@ -1,5 +1,5 @@
-{{-- The Island mark and wordmark, the same as the Coven shell's. --}}
-<span {{ $attributes->class('coven-brand') }}>
-    <x-coven::mark class="coven-brand-mark" />
-    <span>{{ config('coven.brand.name') }}</span>
+{{-- The Island mark and wordmark, the same as the bu shell's. --}}
+<span {{ $attributes->class('bu-brand') }}>
+    <x-bu::mark class="bu-brand-mark" />
+    <span>{{ config('bu.brand.name') }}</span>
 </span>

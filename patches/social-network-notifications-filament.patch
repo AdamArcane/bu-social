@@ -5,13 +5,13 @@ index f1baac50b1a772bd1980bea7f26d70477b76b860..7679d0e9681a5cca3065c7262e43bfba
 @@ -1 +1,30 @@
 -<x-filament-panels::page><div class="space-y-2">@foreach($this->notifications() as $notification)<div>{{ $notification->kind }} — {{ $notification->state }}</div>@endforeach</div></x-filament-panels::page>
 +<x-filament-panels::page>
-+    <div class="coven-member-page coven-member-page-narrow mx-auto w-full max-w-3xl">
++    <div class="bu-member-page bu-member-page-narrow mx-auto w-full max-w-3xl">
 +        <x-filament::section>
 +            <ul aria-label="{{ __('Notifications') }}">
 +                @forelse ($notifications as $notification)
-+                    <li class="coven-inbox-row flex items-start gap-3 py-3" wire:key="notification-{{ $notification->getKey() }}">
-+                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-bell" class="h-5 w-5" aria-hidden="true" /></span>
-+                        <div class="coven-inbox-copy min-w-0">
++                    <li class="bu-inbox-row flex items-start gap-3 py-3" wire:key="notification-{{ $notification->getKey() }}">
++                        <span class="bu-icon-tile"><x-filament::icon icon="heroicon-o-bell" class="h-5 w-5" aria-hidden="true" /></span>
++                        <div class="bu-inbox-copy min-w-0">
 +                            @if (Route::has('filament.app.pages.entries') && in_array($notification->kind, ['post_comment', 'comment_reply'], true) && isset($notification->payload['publication_id']))
 +                                <x-filament::link tag="button" wire:click="openPost('{{ $notification->getKey() }}')">
 +                                    {{ $notification->kind === 'post_comment' ? __('New comment on your post') : __('New reply to your comment') }}
@@ -19,15 +19,15 @@ index f1baac50b1a772bd1980bea7f26d70477b76b860..7679d0e9681a5cca3065c7262e43bfba
 +                            @else
 +                                <p class="wrap-break-word font-semibold">{{ Str::headline($notification->kind) }}</p>
 +                            @endif
-+                            <time class="coven-muted text-sm" datetime="{{ $notification->created_at->toAtomString() }}">{{ $notification->created_at->diffForHumans() }}</time>
++                            <time class="bu-muted text-sm" datetime="{{ $notification->created_at->toAtomString() }}">{{ $notification->created_at->diffForHumans() }}</time>
 +                        </div>
-+                        <span class="coven-pill text-sm">{{ Str::headline($notification->state) }}</span>
++                        <span class="bu-pill text-sm">{{ Str::headline($notification->state) }}</span>
 +                    </li>
 +                @empty
-+                    <li class="coven-empty flex flex-col items-center gap-2 py-5 text-center">
-+                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-bell" class="h-5 w-5" aria-hidden="true" /></span>
-+                        <h2 class="coven-empty-title font-semibold">{{ __('No notifications yet') }}</h2>
-+                        <p class="coven-muted text-sm">{{ __('New activity will appear here.') }}</p>
++                    <li class="bu-empty flex flex-col items-center gap-2 py-5 text-center">
++                        <span class="bu-icon-tile"><x-filament::icon icon="heroicon-o-bell" class="h-5 w-5" aria-hidden="true" /></span>
++                        <h2 class="bu-empty-title font-semibold">{{ __('No notifications yet') }}</h2>
++                        <p class="bu-muted text-sm">{{ __('New activity will appear here.') }}</p>
 +                    </li>
 +                @endforelse
 +            </ul>

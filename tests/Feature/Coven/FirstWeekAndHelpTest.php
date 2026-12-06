@@ -4,9 +4,9 @@ use App\Models\StarterGroupReply;
 use App\Models\User;
 use App\Support\StarterGroupAccess;
 use App\Support\StarterGroupActions;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Onboarding\MemberOnboarding;
-use Coven\Social\Support\Navigation;
+use bu\Social\Livewire\Home;
+use bu\Social\Onboarding\MemberOnboarding;
+use bu\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -14,36 +14,36 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
 
 it('shows the guidelines and support pages to anyone, signed in or not', function () {
-    $this->get(route('coven.guidelines'))
+    $this->get(route('bu.guidelines'))
         ->assertOk()
         ->assertSee('Community guidelines')
-        ->assertSee(config('coven.brand.name'))
-        ->assertSee(route('coven.support'), false)
+        ->assertSee(config('bu.brand.name'))
+        ->assertSee(route('bu.support'), false)
         ->assertSee(route('login'), false);
 
-    $this->get(route('coven.support'))
+    $this->get(route('bu.support'))
         ->assertOk()
         ->assertSee('You do not have to go through this alone')
         ->assertSee('tel:988', false)
         ->assertSee('https://findahelpline.com/', false)
         ->assertSee('not monitored around the clock');
 
-    $this->actingAs(covenMember())
-        ->get(route('coven.support'))
+    $this->actingAs(buMember())
+        ->get(route('bu.support'))
         ->assertOk()
-        ->assertSee(route('coven.home'), false)
+        ->assertSee(route('bu.home'), false)
         ->assertDontSee(route('login'), false);
 });
 
 it('reads support resources from config, so they can be localised', function () {
-    config(['coven.support.resources' => [[
+    config(['bu.support.resources' => [[
         'name' => 'Samaritans',
         'region' => 'United Kingdom',
         'detail' => 'Call 116 123, any time.',
         'actions' => [['label' => 'Call 116 123', 'href' => 'tel:116123', 'icon' => 'phone']],
-    ]], 'coven.support.emergency' => null]);
+    ]], 'bu.support.emergency' => null]);
 
-    $this->get(route('coven.support'))
+    $this->get(route('bu.support'))
         ->assertOk()
         ->assertSee('Samaritans')
         ->assertSee('tel:116123', false)
@@ -52,17 +52,17 @@ it('reads support resources from config, so they can be localised', function () 
 });
 
 it('lists muted and blocked, the guidelines, support and the donation page under Help in More', function () {
-    $this->actingAs(covenMember());
+    $this->actingAs(buMember());
 
     $help = collect(Navigation::directory())->firstWhere('label', 'Help');
 
     expect($help)->not->toBeNull()
-        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('coven.safety.settings'), route('coven.guidelines'), route('coven.support'), route('coven.support-us')]);
+        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('bu.safety.settings'), route('bu.guidelines'), route('bu.support'), route('bu.support-us')]);
 });
 
 it('walks a new member through their first week, then gets out of the way', function () {
     $this->seed(StarterGroupsSeeder::class);
-    $user = covenMember();
+    $user = buMember();
     $this->actingAs($user);
     $profile = app(GetProfile::class)->forUser($user->id);
 
@@ -70,8 +70,8 @@ it('walks a new member through their first week, then gets out of the way', func
         ->assertSee('Settling in')
         ->assertSee('0 of 3 done')
         ->assertSee('Say hello in The Front Porch')
-        ->assertSee(route('coven.groups.show', ['group' => 'the-front-porch']), false)
-        ->assertSee(route('coven.support'), false);
+        ->assertSee(route('bu.groups.show', ['group' => 'the-front-porch']), false)
+        ->assertSee(route('bu.support'), false);
 
     $profile->update(['bio' => 'Here for the quiet.']);
     app(StarterGroupActions::class)->join($profile, 'the-front-porch');
@@ -95,7 +95,7 @@ it('walks a new member through their first week, then gets out of the way', func
 });
 
 it('can be dismissed, and is not shown to members past their first fortnight', function () {
-    $user = covenMember();
+    $user = buMember();
     $this->actingAs($user);
 
     Livewire::test(Home::class)

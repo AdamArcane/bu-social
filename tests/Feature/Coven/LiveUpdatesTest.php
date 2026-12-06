@@ -2,13 +2,13 @@
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
-use Coven\Social\Live\Nudge;
-use Coven\Social\Live\Nudger;
-use Coven\Social\Live\Preferences;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Conversation;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Messaging\Messenger;
+use bu\Social\Live\Nudge;
+use bu\Social\Live\Nudger;
+use bu\Social\Live\Preferences;
+use bu\Social\Livewire\Composer;
+use bu\Social\Livewire\Conversation;
+use bu\Social\Livewire\Home;
+use bu\Social\Messaging\Messenger;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +25,7 @@ use Livewire\Livewire;
 
 function liveMember(string $name): array
 {
-    $user = covenMember($name);
+    $user = buMember($name);
     test()->actingAs($user);
 
     return [$user, app(GetProfile::class)->forUser($user->getKey())];
@@ -45,7 +45,7 @@ function livePost(User $author, string $body, string $audience = 'public'): void
 function liveSocket(): void
 {
     config([
-        'broadcasting.connections.coven' => [
+        'broadcasting.connections.bu' => [
             'driver' => 'reverb',
             'key' => 'test-key',
             'secret' => 'test-secret',
@@ -75,14 +75,14 @@ describe('the endpoints', function () {
     it('keeps guests out', function () {
         auth()->logout();
 
-        $this->getJson(route('coven.live.counts'))->assertUnauthorized();
-        $this->postJson(route('coven.live.preference'), ['enabled' => false])->assertUnauthorized();
+        $this->getJson(route('bu.live.counts'))->assertUnauthorized();
+        $this->postJson(route('bu.live.preference'), ['enabled' => false])->assertUnauthorized();
     });
 
     it('returns the badge counts without caching', function () {
         app(CreateNotification::class)->handle((string) $this->reader->getKey(), 'engagement.like');
 
-        $this->actingAs($this->readerUser)->getJson(route('coven.live.counts'))
+        $this->actingAs($this->readerUser)->getJson(route('bu.live.counts'))
             ->assertOk()->assertExactJson(['notifications' => 1, 'messages' => 0])
             ->assertHeader('Cache-Control', 'no-store, private');
     });
@@ -91,51 +91,51 @@ describe('the endpoints', function () {
         $preferences = app(Preferences::class);
         expect($preferences->liveUpdates((string) $this->reader->getKey()))->toBeTrue();
 
-        $this->actingAs($this->readerUser)->postJson(route('coven.live.preference'), ['enabled' => false])
+        $this->actingAs($this->readerUser)->postJson(route('bu.live.preference'), ['enabled' => false])
             ->assertOk()->assertExactJson(['enabled' => false]);
-        $this->postJson(route('coven.live.preference'), ['enabled' => 'sometimes'])->assertUnprocessable();
+        $this->postJson(route('bu.live.preference'), ['enabled' => 'sometimes'])->assertUnprocessable();
 
         expect($preferences->liveUpdates((string) $this->reader->getKey()))->toBeFalse()
             ->and($preferences->liveUpdates((string) $this->friend->getKey()))->toBeTrue();
 
-        $this->postJson(route('coven.live.preference'), ['enabled' => true])->assertOk();
+        $this->postJson(route('bu.live.preference'), ['enabled' => true])->assertOk();
         expect($preferences->liveUpdates((string) $this->reader->getKey()))->toBeTrue();
     });
 
     it('signs a subscription to your own channel and nobody else\'s', function () {
         $this->actingAs($this->readerUser)
-            ->postJson(route('coven.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'private-coven.live.'.$this->reader->getKey()])
+            ->postJson(route('bu.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'private-bu.live.'.$this->reader->getKey()])
             ->assertNotFound();
 
         liveSocket();
 
-        $this->postJson(route('coven.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'private-coven.live.'.$this->reader->getKey()])
+        $this->postJson(route('bu.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'private-bu.live.'.$this->reader->getKey()])
             ->assertOk()->assertJsonStructure(['auth']);
-        $this->postJson(route('coven.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'private-coven.live.'.$this->friend->getKey()])
+        $this->postJson(route('bu.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'private-bu.live.'.$this->friend->getKey()])
             ->assertForbidden();
-        $this->postJson(route('coven.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'presence-social-conversations.'.Str::uuid()])
+        $this->postJson(route('bu.live.auth'), ['socket_id' => '1234.5678', 'channel_name' => 'presence-social-conversations.'.Str::uuid()])
             ->assertForbidden();
     });
 });
 
 describe('the page', function () {
     it('tells the browser how to stay current, with polling only when no websocket is set up', function () {
-        $config = fn () => json_decode(html_entity_decode(str($this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()->getContent())
-            ->match('/<meta name="coven-live" content="([^"]+)"/')->toString()), true);
+        $config = fn () => json_decode(html_entity_decode(str($this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()->getContent())
+            ->match('/<meta name="bu-live" content="([^"]+)"/')->toString()), true);
 
         expect($config())->toMatchArray([
             'enabled' => true,
-            'countsUrl' => route('coven.live.counts'),
-            'preferenceUrl' => route('coven.live.preference'),
+            'countsUrl' => route('bu.live.counts'),
+            'preferenceUrl' => route('bu.live.preference'),
             'socket' => null,
         ])->and($config()['poll'])->toMatchArray(['notifications' => 60, 'feed' => 90]);
 
         liveSocket();
         expect($config()['socket'])->toBe([
             'key' => 'test-key',
-            'channel' => 'coven.live.'.$this->reader->getKey(),
-            'authUrl' => route('coven.live.auth'),
-            'path' => '/coven-live',
+            'channel' => 'bu.live.'.$this->reader->getKey(),
+            'authUrl' => route('bu.live.auth'),
+            'path' => '/bu-live',
         ]);
 
         app(Preferences::class)->setLiveUpdates((string) $this->reader->getKey(), false);
@@ -143,29 +143,29 @@ describe('the page', function () {
     });
 
     it('leaves live updates out entirely when the site turns them off', function () {
-        config(['coven.live.enabled' => false]);
+        config(['bu.live.enabled' => false]);
 
-        $this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()
-            ->assertDontSee('name="coven-live"', false);
+        $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
+            ->assertDontSee('name="bu-live"', false);
 
-        $this->get(route('coven.settings.profile'))->assertOk()
-            ->assertDontSee('covenLiveSwitch', false);
+        $this->get(route('bu.settings.profile'))->assertOk()
+            ->assertDontSee('buLiveSwitch', false);
     });
 
     it('renders the badge from the server, ready for the script to update', function () {
         app(CreateNotification::class)->handle((string) $this->reader->getKey(), 'engagement.like');
 
-        $this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()
+        $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
             ->assertSee('Notifications, 1 new')
-            ->assertSee('$store.covenCounts?.[', false);
+            ->assertSee('$store.buCounts?.[', false);
     });
 
     it('keeps the live updates switch on Edit profile, out of the account menu', function () {
-        $this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()
-            ->assertDontSee('covenLiveSwitch', false);
+        $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
+            ->assertDontSee('buLiveSwitch', false);
 
-        $this->get(route('coven.settings.profile'))->assertOk()
-            ->assertSee('covenLiveSwitch', false)
+        $this->get(route('bu.settings.profile'))->assertOk()
+            ->assertSee('buLiveSwitch', false)
             ->assertSee('Live updates');
     });
 });
@@ -191,8 +191,8 @@ describe('nudges', function () {
         expect(nudgedProfiles(Nudger::FEED))->toBe([(string) $this->reader->getKey()]);
         Event::assertDispatched(Nudge::class, fn (Nudge $nudge) => $nudge->broadcastWith() === ['type' => 'feed']
             && $nudge->broadcastAs() === 'nudge'
-            && $nudge->broadcastConnections() === ['coven']
-            && $nudge->broadcastOn()[0]->name === 'private-coven.live.'.$this->reader->getKey());
+            && $nudge->broadcastConnections() === ['bu']
+            && $nudge->broadcastOn()[0]->name === 'private-bu.live.'.$this->reader->getKey());
 
         Event::fake([Nudge::class]);
         livePost($this->friendUser, 'Just for me', 'private');
@@ -250,7 +250,7 @@ describe('nudges', function () {
 
     it('never lets an unreachable websocket server stop someone posting', function () {
         liveSocket();
-        config(['broadcasting.connections.coven.options.port' => 1]);
+        config(['broadcasting.connections.bu.options.port' => 1]);
         Log::spy();
 
         livePost($this->friendUser, 'Still posted');
@@ -268,7 +268,7 @@ describe('the feed pill', function () {
 
         $home = Livewire::actingAs($this->readerUser)->test(Home::class)
             ->assertSee('Earlier today')->assertSet('newCount', 0)
-            ->assertSee("covenLive(['feed'], 90, 'checkForNew')", false);
+            ->assertSee("buLive(['feed'], 90, 'checkForNew')", false);
 
         $this->travel(5)->seconds();
         livePost($this->friendUser, 'Something just happened');
@@ -278,7 +278,7 @@ describe('the feed pill', function () {
         // Any other update leaves the reader's place alone.
         $home->call('loadMore')->assertDontSee('Something just happened')
             ->call('checkForNew')->assertSet('newCount', 2)->assertSee('2 new posts')
-            ->call('showNew')->assertSet('newCount', 0)->assertDispatched('coven-feed-top')
+            ->call('showNew')->assertSet('newCount', 0)->assertDispatched('bu-feed-top')
             ->assertSeeInOrder(['And one more thing', 'Something just happened', 'Earlier today'])
             ->assertDontSee('2 new posts');
     });
@@ -307,7 +307,7 @@ describe('the feed pill', function () {
     });
 
     it('stops counting at the cap', function () {
-        config(['coven.live.feed_cap' => 3]);
+        config(['bu.live.feed_cap' => 3]);
         $home = Livewire::actingAs($this->readerUser)->test(Home::class);
         $this->travel(5)->seconds();
 
@@ -324,7 +324,7 @@ describe('the feed pill', function () {
 
         livePost($this->readerUser, 'Shared just now');
 
-        $home->dispatch('coven-post-published')->assertSee('Shared just now')->assertSet('newCount', 0);
+        $home->dispatch('bu-post-published')->assertSee('Shared just now')->assertSet('newCount', 0);
     });
 });
 
@@ -349,19 +349,19 @@ describe('conversations', function () {
         $this->actingAs($this->readerUser);
 
         $conversation = Livewire::test(Conversation::class, ['conversation' => (string) $message->conversation_id])
-            ->assertSee("covenLive(['conversation'], 20, 'poll'", false)
-            ->call('poll')->assertNotDispatched('coven-conversation-new');
+            ->assertSee("buLive(['conversation'], 20, 'poll'", false)
+            ->call('poll')->assertNotDispatched('bu-conversation-new');
 
         $this->travel(1)->seconds();
         $this->actingAs($this->friendUser);
         app(Messenger::class)->send($this->friend, (string) $message->conversation_id, 'Are you around later?');
         $this->actingAs($this->readerUser);
 
-        $conversation->call('poll')->assertDispatched('coven-conversation-new')->assertSee('Are you around later?');
+        $conversation->call('poll')->assertDispatched('bu-conversation-new')->assertSee('Are you around later?');
 
         $this->travel(1)->seconds();
-        $conversation->set('body', 'Yes, after dinner')->call('send')->assertDispatched('coven-message-sent')
-            ->call('poll')->assertNotDispatched('coven-conversation-new');
+        $conversation->set('body', 'Yes, after dinner')->call('send')->assertDispatched('bu-message-sent')
+            ->call('poll')->assertNotDispatched('bu-conversation-new');
     });
 
     it('counts unread messages for the badge', function () {
@@ -369,7 +369,7 @@ describe('conversations', function () {
         Relationship::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->reader->getKey(), 'target_profile_id' => $this->friend->getKey(), 'relationship_type' => 'friend', 'status' => 'accepted']);
         app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
 
-        $this->actingAs($this->readerUser)->getJson(route('coven.live.counts'))
+        $this->actingAs($this->readerUser)->getJson(route('bu.live.counts'))
             ->assertOk()->assertJson(['messages' => 1]);
     });
 });

@@ -1,6 +1,6 @@
 <?php
 
-use Coven\Social\Donations\DonationSettings;
+use bu\Social\Donations\DonationSettings;
 use Liberu\Foundation\Settings\Settings\SiteSettings;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelSettings\SettingsCasts\DataCast;
@@ -32,7 +32,7 @@ return [
      */
     'migrations_paths' => [
         base_path('modules/settings/database/settings'),
-        base_path('packages/coven-social/database/settings'),
+        base_path('packages/bu-social/database/settings'),
     ],
 
     /*

@@ -14,10 +14,10 @@ pest()->extend(TestCase::class)->in('Unit');
 pest()->extend(TestCase::class)->in('Architecture');
 
 /**
- * An onboarded member, ready for the Coven shell. Shared by several test files, so it lives here
+ * An onboarded member, ready for the bu shell. Shared by several test files, so it lives here
  * where every parallel worker loads it.
  */
-function covenMember(string $name = 'Robin Ash'): User
+function buMember(string $name = 'Robin Ash'): User
 {
     return User::factory()->create(['name' => $name, 'onboarding_completed_at' => now()]);
 }

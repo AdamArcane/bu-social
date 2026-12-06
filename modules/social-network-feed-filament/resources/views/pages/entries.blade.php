@@ -1,12 +1,12 @@
 <x-filament-panels::page>
-    <div class="coven-feed coven-feed-narrow coven-following mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div class="bu-feed bu-feed-narrow bu-following mx-auto flex w-full max-w-2xl flex-col gap-4">
         @if ($selectedPost)
             <x-filament::link :href="route('filament.app.pages.entries')" icon="heroicon-o-arrow-left">{{ __('Back to Following') }}</x-filament::link>
         @endif
 
         @if ($canPublish)
             <x-filament::section>
-                <form wire:submit="publish" class="coven-feed-composer flex flex-col gap-3">
+                <form wire:submit="publish" class="bu-feed-composer flex flex-col gap-3">
                     <label for="feed-post-body" class="text-base font-semibold">{{ __('Write a post') }}</label>
                     <x-filament::input.wrapper :valid="! $errors->has('body')">
                         <textarea
@@ -38,7 +38,7 @@
                         @enderror
                     @endif
                     <footer class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="coven-composer-audience inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                        <span class="bu-composer-audience inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                             <x-filament::icon icon="heroicon-o-user-group" class="h-4 w-4" aria-hidden="true" />
                             {{ __('Followers') }}
                         </span>
@@ -48,12 +48,12 @@
             </x-filament::section>
         @endif
 
-        <section class="coven-following-stream" aria-label="{{ __('Following posts') }}">
+        <section class="bu-following-stream" aria-label="{{ __('Following posts') }}">
             @forelse (($selectedPost ? [$selectedPost] : $posts) as $post)
-                <article class="coven-feed-post" wire:key="feed-post-{{ $post->getKey() }}">
-                    <header class="coven-post-header flex items-center gap-3">
-                        <span class="coven-avatar flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 font-semibold text-primary-700 dark:bg-primary-950 dark:text-primary-300" aria-hidden="true">{{ Str::upper(Str::substr($post->author->handle, 0, 1)) }}</span>
-                        <div class="coven-post-author grid">
+                <article class="bu-feed-post" wire:key="feed-post-{{ $post->getKey() }}">
+                    <header class="bu-post-header flex items-center gap-3">
+                        <span class="bu-avatar flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 font-semibold text-primary-700 dark:bg-primary-950 dark:text-primary-300" aria-hidden="true">{{ Str::upper(Str::substr($post->author->handle, 0, 1)) }}</span>
+                        <div class="bu-post-author grid">
                             @if (Route::has('filament.app.pages.member-profile'))
                                 <x-filament::link :href="route('filament.app.pages.member-profile', ['profileId' => $post->author->getKey()])">{{ '@' . $post->author->handle }}</x-filament::link>
                             @else
@@ -65,12 +65,12 @@
                         </div>
                     </header>
                     @if (filled($post->body))
-                        <p class="coven-post-body mt-3 whitespace-pre-wrap wrap-break-word">{{ $post->body }}</p>
+                        <p class="bu-post-body mt-3 whitespace-pre-wrap wrap-break-word">{{ $post->body }}</p>
                     @endif
                     @if ($post->photo_path)
                         <img src="{{ route('filament.app.following.photo', ['postId' => $post->getKey()]) }}"
                             alt="{{ $post->photo_alt }}" loading="lazy" decoding="async"
-                            class="coven-post-photo" />
+                            class="bu-post-photo" />
                     @endif
                     @if ($canInteract)
                         @php($liked = isset($likedPosts[$post->getKey()]))
@@ -91,10 +91,10 @@
                 </article>
             @empty
                 <x-filament::section>
-                    <div class="coven-empty flex flex-col items-center gap-2 py-5 text-center">
-                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-rectangle-stack" class="h-5 w-5" aria-hidden="true" /></span>
-                        <h2 class="coven-empty-title font-semibold">{{ __('No posts yet') }}</h2>
-                        <p class="coven-muted text-sm text-gray-500 dark:text-gray-400">{{ __('Posts from you and the people you follow will appear here.') }}</p>
+                    <div class="bu-empty flex flex-col items-center gap-2 py-5 text-center">
+                        <span class="bu-icon-tile"><x-filament::icon icon="heroicon-o-rectangle-stack" class="h-5 w-5" aria-hidden="true" /></span>
+                        <h2 class="bu-empty-title font-semibold">{{ __('No posts yet') }}</h2>
+                        <p class="bu-muted text-sm text-gray-500 dark:text-gray-400">{{ __('Posts from you and the people you follow will appear here.') }}</p>
                         @if (Route::has('filament.app.pages.member-search'))
                             <x-filament::button :href="route('filament.app.pages.member-search')" tag="a" color="gray">{{ __('Find people') }}</x-filament::button>
                         @endif

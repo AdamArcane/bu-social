@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use Coven\Social\Livewire\People;
+use bu\Social\Livewire\People;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -21,17 +21,17 @@ it('finds members by partial display name or handle and links to their profiles'
     $member = createSearchProfile('Rowan Moon', 'silver_fern');
     createSearchProfile('Cedar Star', 'silverxfern');
 
-    $url = route('coven.people');
-    $profileUrl = route('coven.profile', ['handle' => $member->handle]);
+    $url = route('bu.people');
+    $profileUrl = route('bu.profile', ['handle' => $member->handle]);
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
     $this->get($url)->assertOk()->assertDontSee('Rowan Moon');
 
-    $this->get(route('coven.people', ['q' => 'wAN mo']))
+    $this->get(route('bu.people', ['q' => 'wAN mo']))
         ->assertOk()->assertSee('Rowan Moon')->assertSee($profileUrl, false)->assertDontSee($member->user->email);
-    $this->get(route('coven.people', ['q' => '@SILVER_']))
+    $this->get(route('bu.people', ['q' => '@SILVER_']))
         ->assertOk()->assertSee('Rowan Moon')->assertDontSee('Cedar Star');
-    $this->get(route('coven.people', ['q' => '%']))
+    $this->get(route('bu.people', ['q' => '%']))
         ->assertOk()->assertSee('No one by that name yet');
 });
 
@@ -49,7 +49,7 @@ it('finds people whatever their profile level, but not blocked or suspended ones
         'target_profile_id' => $viewer->getKey(),
     ]);
 
-    $url = route('coven.people', ['q' => 'Rowan']);
+    $url = route('bu.people', ['q' => 'Rowan']);
     $this->actingAs($viewer->user)->get($url)->assertOk()
         ->assertSee('Rowan Friends')->assertSee('Rowan Private')
         ->assertDontSee('Rowan Blocked')->assertDontSee('Rowan Suspended');
@@ -69,6 +69,6 @@ it('starts a new search from the first batch of results', function () {
 it('sends the old app search to People, keeping the query', function () {
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
 
-    $this->get(route('filament.app.pages.member-search'))->assertRedirect(route('coven.people'));
-    $this->get(route('filament.app.pages.member-search', ['q' => ' Rowan ']))->assertRedirect(route('coven.people', ['q' => 'Rowan']));
+    $this->get(route('filament.app.pages.member-search'))->assertRedirect(route('bu.people'));
+    $this->get(route('filament.app.pages.member-search', ['q' => ' Rowan ']))->assertRedirect(route('bu.people', ['q' => 'Rowan']));
 });

@@ -3,7 +3,7 @@
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
-use Coven\Social\Livewire\MemberProfile;
+use bu\Social\Livewire\MemberProfile;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->viewer = $profiles->forUser(User::factory()->create(['onboarding_completed_at' => now()])->getKey());
     $this->author = $profiles->forUser(User::factory()->create(['name' => 'Rowan Moon', 'onboarding_completed_at' => now()])->getKey());
     $this->author->update(['bio' => 'I study tarot and write about the seasons.']);
-    $this->url = route('coven.profile', ['handle' => $this->author->handle]);
+    $this->url = route('bu.profile', ['handle' => $this->author->handle]);
     $this->oldUrl = route('filament.app.pages.member-profile', ['profileId' => $this->author->getKey()]);
 });
 
@@ -46,9 +46,9 @@ it('links authors from the feed, discussion list, and replies to their member pr
 
     $this->get($this->url)->assertRedirect(route('login'));
     $this->actingAs($this->viewer->user);
-    $feed = route('coven.home');
-    $groupUrl = route('coven.groups.show', ['group' => $group->slug]);
-    $threadUrl = route('coven.groups.discussion', ['group' => $group->slug, 'discussion' => $post->getKey()]);
+    $feed = route('bu.home');
+    $groupUrl = route('bu.groups.show', ['group' => $group->slug]);
+    $threadUrl = route('bu.groups.discussion', ['group' => $group->slug, 'discussion' => $post->getKey()]);
     $this->get($feed)->assertOk()->assertSee($this->url);
     $this->get($groupUrl)->assertOk()->assertSee($this->url);
     $thread = $this->get($threadUrl)->assertOk()->assertSee('A follow-up.');
@@ -89,7 +89,7 @@ it('shows a friends-only bio once a friend request is accepted, and honors block
 it('lets members view their private profile and update the bio with their existing handle', function () {
     $this->actingAs($this->author->user);
     $this->author->update(['visibility' => 'circle']);
-    $this->get($this->url)->assertOk()->assertSee(route('coven.settings.profile'));
+    $this->get($this->url)->assertOk()->assertSee(route('bu.settings.profile'));
 
     Livewire::test(EditProfile::class)->set('data.bio', 'A new introduction.')->call('save')->assertHasNoErrors();
     $this->get($this->url)->assertSee('A new introduction.');
@@ -97,14 +97,14 @@ it('lets members view their private profile and update the bio with their existi
 
 it('follows and unfollows a member from their profile', function () {
     $this->actingAs($this->viewer->user);
-    $feedUrl = route('coven.home');
+    $feedUrl = route('bu.home');
 
     $this->actingAs($this->author->user);
     Livewire::test(Entries::class)
         ->set('body', 'A post for my followers')
         ->call('publish')->assertHasNoErrors();
 
-    // The module's composer shares with "followers", which Coven reads as Friends. This test is
+    // The module's composer shares with "followers", which bu reads as Friends. This test is
     // about following, so the post is opened up to everyone.
     Publication::query()->where('body', 'A post for my followers')->update(['audience' => 'public']);
 

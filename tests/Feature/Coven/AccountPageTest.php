@@ -2,7 +2,7 @@
 
 use App\Models\User;
 
-it('shows the account and security page inside the Coven shell', function () {
+it('shows the account and security page inside the bu shell', function () {
     $this->get(route('profile.show'))->assertRedirect(route('login'));
 
     $member = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
@@ -13,9 +13,9 @@ it('shows the account and security page inside the Coven shell', function () {
         ->assertSee('Account &amp; security', false)
         ->assertSee('Update Password')
         ->assertSee('Browser Sessions')
-        ->assertSee(route('coven.home'));
+        ->assertSee(route('bu.home'));
 
-    $this->get(route('coven.home'))->assertSee('href="'.route('profile.show').'"', false);
+    $this->get(route('bu.home'))->assertSee('href="'.route('profile.show').'"', false);
 });
 
 it('renders the team and API token pages for a member', function () {

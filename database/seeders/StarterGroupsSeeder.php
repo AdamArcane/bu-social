@@ -17,8 +17,8 @@ final class StarterGroupsSeeder extends Seeder
     {
         DB::transaction(function () use ($profiles): void {
             $owner = User::query()->firstOrCreate(
-                ['email' => 'starter-groups@coven-social.invalid'],
-                fn (): array => ['name' => (string) config('coven.brand.name'), 'password' => Hash::make(Str::random(64))],
+                ['email' => 'starter-groups@bu-social.invalid'],
+                fn (): array => ['name' => (string) config('bu.brand.name'), 'password' => Hash::make(Str::random(64))],
             );
 
             $profile = $profiles->forUser($owner->getKey());

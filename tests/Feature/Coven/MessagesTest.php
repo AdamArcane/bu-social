@@ -1,17 +1,17 @@
 <?php
 
-use Coven\Social\Livewire\Conversation;
-use Coven\Social\Livewire\Messages;
-use Coven\Social\Livewire\MessageSettings;
-use Coven\Social\Livewire\NewMessage;
-use Coven\Social\Messaging\Closeness;
-use Coven\Social\Messaging\ConversationRepair;
-use Coven\Social\Messaging\Inbox;
-use Coven\Social\Messaging\MessagePreferences;
-use Coven\Social\Messaging\MessagingRefused;
-use Coven\Social\Messaging\Messenger;
-use Coven\Social\Messaging\Presenter;
-use Coven\Social\Safety\Report;
+use bu\Social\Livewire\Conversation;
+use bu\Social\Livewire\Messages;
+use bu\Social\Livewire\MessageSettings;
+use bu\Social\Livewire\NewMessage;
+use bu\Social\Messaging\Closeness;
+use bu\Social\Messaging\ConversationRepair;
+use bu\Social\Messaging\Inbox;
+use bu\Social\Messaging\MessagePreferences;
+use bu\Social\Messaging\MessagingRefused;
+use bu\Social\Messaging\Messenger;
+use bu\Social\Messaging\Presenter;
+use bu\Social\Safety\Report;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +29,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function messagingMember(string $name, string $handle): Profile
 {
-    $profile = app(ProfileRepository::class)->forUser(covenMember($name)->getKey());
+    $profile = app(ProfileRepository::class)->forUser(buMember($name)->getKey());
     $profile->update(['handle' => $handle]);
 
     return $profile->fresh(['user']);
@@ -59,7 +59,7 @@ function messagingFriends(Profile $a, Profile $b): void
 
 function messagingCircle(Profile $owner, Profile $member): void
 {
-    DB::table('coven_circle_members')->insert([
+    DB::table('BU_circle_members')->insert([
         'owner_profile_id' => $owner->getKey(), 'member_profile_id' => $member->getKey(),
         'created_at' => now(), 'updated_at' => now(),
     ]);
@@ -212,7 +212,7 @@ it('only lets accepted conversation participants start a repair', function () {
     $this->actingAs($this->ash->user);
     expect(fn () => app(ConversationRepair::class)->start($this->ash, $conversation))
         ->toThrow(HttpException::class);
-    expect(DB::table('coven_conversation_repairs')->count())->toBe(0);
+    expect(DB::table('BU_conversation_repairs')->count())->toBe(0);
 });
 
 it('accepts a request when you reply', function () {
@@ -234,7 +234,7 @@ it('removes a request without telling the sender', function () {
     $this->actingAs($this->rowan->user);
     Livewire::test(Conversation::class, ['conversation' => $conversation])
         ->call('ignore')
-        ->assertRedirect(route('coven.messages', ['box' => 'requests']));
+        ->assertRedirect(route('bu.messages', ['box' => 'requests']));
 
     expect(app(Inbox::class)->for($this->rowan))->toBeEmpty()
         ->and(app(Inbox::class)->for($this->ash))->toHaveCount(1);
@@ -245,7 +245,7 @@ it('removes a request without telling the sender', function () {
 it('starts a first message from a profile and reuses the conversation after', function () {
     $this->actingAs($this->ash->user)
         ->get('/@rowan')
-        ->assertSee(route('coven.messages.new.to', ['handle' => 'rowan']));
+        ->assertSee(route('bu.messages.new.to', ['handle' => 'rowan']));
 
     $this->get('/messages/new/rowan')->assertOk()->assertSee('Say hello to Rowan');
 
@@ -257,7 +257,7 @@ it('starts a first message from a profile and reuses the conversation after', fu
     $conversation = Message::query()->sole()->conversation_id;
 
     Livewire::test(Conversation::class, ['handle' => 'rowan'])
-        ->assertRedirect(route('coven.messages.show', ['conversation' => $conversation]));
+        ->assertRedirect(route('bu.messages.show', ['conversation' => $conversation]));
 
     app(Messenger::class)->startWith($this->ash, $this->rowan, 'Second message');
 
@@ -268,7 +268,7 @@ it('starts a first message from a profile and reuses the conversation after', fu
 it('does not offer a message button on your own profile', function () {
     $this->actingAs($this->ash->user)
         ->get('/@ash')
-        ->assertDontSee(route('coven.messages.new.to', ['handle' => 'ash']));
+        ->assertDontSee(route('bu.messages.new.to', ['handle' => 'ash']));
 });
 
 it('shows the conversation with its messages and marks it read', function () {
@@ -345,7 +345,7 @@ it('lets you block from a conversation', function () {
     $this->actingAs($this->rowan->user);
     Livewire::test(Conversation::class, ['conversation' => $conversation])
         ->call('block')
-        ->assertRedirect(route('coven.messages'));
+        ->assertRedirect(route('bu.messages'));
 
     expect(Block::query()->where('source_profile_id', $this->rowan->getKey())->exists())->toBeTrue();
 });
@@ -409,7 +409,7 @@ it('reports a message to the moderators once', function () {
 });
 
 it('paces message requests to people outside your circle', function () {
-    config(['coven.messages.requests_per_day' => 1]);
+    config(['bu.messages.requests_per_day' => 1]);
 
     messagingSend($this->ash, $this->rowan, 'Hello Rowan');
 
@@ -418,7 +418,7 @@ it('paces message requests to people outside your circle', function () {
 });
 
 it('paces fast sending with a gentle message', function () {
-    config(['coven.messages.per_minute' => 1]);
+    config(['bu.messages.per_minute' => 1]);
     messagingFollow($this->rowan, $this->ash);
     $conversation = messagingSend($this->ash, $this->rowan, 'One')->conversation_id;
 
@@ -430,7 +430,7 @@ it('paces fast sending with a gentle message', function () {
 });
 
 it('refuses empty and overlong messages', function () {
-    config(['coven.messages.max_length' => 10]);
+    config(['bu.messages.max_length' => 10]);
     $this->actingAs($this->ash->user);
 
     Livewire::test(Conversation::class, ['handle' => 'rowan'])
@@ -455,7 +455,7 @@ it('suggests your circle when starting a new message and searches everyone else'
         ->assertDontSee('Wren Hale')
         ->set('query', 'wren')
         ->assertSee('Wren Hale')
-        ->assertSee(route('coven.messages.new.to', ['handle' => 'wren']));
+        ->assertSee(route('bu.messages.new.to', ['handle' => 'wren']));
 });
 
 it('puts the unread count on the Messages icon', function () {
@@ -464,14 +464,14 @@ it('puts the unread count on the Messages icon', function () {
 
     $this->actingAs($this->rowan->user)
         ->get('/home')
-        ->assertSee(route('coven.messages'))
+        ->assertSee(route('bu.messages'))
         ->assertSee('Messages, 1 new');
 });
 
 it('sends the old conversations page to messages', function () {
     $this->actingAs($this->ash->user)
         ->get('/app/conversations')
-        ->assertRedirect(route('coven.messages'));
+        ->assertRedirect(route('bu.messages'));
 });
 
 it('shows times the way people say them', function () {
@@ -526,7 +526,7 @@ it('lets members turn off first messages from a level, everywhere', function () 
     $this->actingAs($this->ash->user)
         ->get('/@rowan')
         ->assertOk()
-        ->assertDontSee(route('coven.messages.new.to', ['handle' => 'rowan']));
+        ->assertDontSee(route('bu.messages.new.to', ['handle' => 'rowan']));
     $this->get('/messages/new/rowan')->assertNotFound();
 
     Livewire::test(NewMessage::class)->set('query', 'rowan')->assertDontSee('Rowan Moon');

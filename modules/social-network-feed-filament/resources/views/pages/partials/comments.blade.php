@@ -43,7 +43,7 @@
                 @endif
             </li>
         @empty
-            <li class="coven-muted">{{ __('No comments yet.') }}</li>
+            <li class="bu-muted">{{ __('No comments yet.') }}</li>
         @endforelse
     </ul>
 

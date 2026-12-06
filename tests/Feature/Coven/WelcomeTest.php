@@ -3,8 +3,8 @@
 use App\Models\User;
 use App\Support\StarterGroupAccess;
 use App\Support\StarterGroupActions;
-use Coven\Social\Livewire\Welcome;
-use Coven\Social\Onboarding\MemberOnboarding;
+use bu\Social\Livewire\Welcome;
+use bu\Social\Onboarding\MemberOnboarding;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -56,19 +56,19 @@ function welcomeJoin(Profile $profile, string $slug): void
 it('sends a newcomer from the shell and the dashboard to the welcome flow', function () {
     welcomeNewcomer();
 
-    $this->get(route('coven.home'))->assertRedirect(route('coven.welcome'));
-    $this->get(route('dashboard'))->assertRedirect(route('coven.welcome'));
-    $this->get(route('coven.welcome'))->assertOk()->assertSee('We are glad you found your way here.');
+    $this->get(route('bu.home'))->assertRedirect(route('bu.welcome'));
+    $this->get(route('dashboard'))->assertRedirect(route('bu.welcome'));
+    $this->get(route('bu.welcome'))->assertOk()->assertSee('We are glad you found your way here.');
 });
 
 it('asks guests to sign in before the welcome flow', function () {
-    $this->get(route('coven.welcome'))->assertRedirect(route('login'));
+    $this->get(route('bu.welcome'))->assertRedirect(route('login'));
 });
 
 it('sends members who already finished it home', function () {
-    $this->actingAs(covenMember());
+    $this->actingAs(buMember());
 
-    Livewire::test(Welcome::class)->assertRedirect(route('coven.home'));
+    Livewire::test(Welcome::class)->assertRedirect(route('bu.home'));
 });
 
 it('saves name, handle, bio and photo on the first step', function () {
@@ -121,8 +121,8 @@ it('needs agreement to the current guidelines before moving on', function () {
 
     Livewire::test(Welcome::class)
         ->assertSet('step', 2)
-        ->assertSee(route('coven.guidelines'), false)
-        ->assertSee(route('coven.support'), false)
+        ->assertSee(route('bu.guidelines'), false)
+        ->assertSee(route('bu.support'), false)
         ->call('acceptGuidelines')
         ->assertHasErrors(['agreed' => 'accepted'])
         ->assertSet('step', 2)
@@ -133,10 +133,10 @@ it('needs agreement to the current guidelines before moving on', function () {
 
     $state = MemberOnboarding::query()->where('user_id', $user->id)->sole();
 
-    expect($state->guidelines_version)->toBe(config('coven.guidelines.version'))
+    expect($state->guidelines_version)->toBe(config('bu.guidelines.version'))
         ->and($state->hasAcceptedCurrentGuidelines())->toBeTrue();
 
-    config(['coven.guidelines.version' => '2027-01-01']);
+    config(['bu.guidelines.version' => '2027-01-01']);
     expect($state->fresh()->hasAcceptedCurrentGuidelines())->toBeFalse();
 });
 
@@ -248,7 +248,7 @@ it('finishes on Home, keeping the browser timezone only when none is set', funct
     Livewire::test(Welcome::class)
         ->set('timezone', 'Not/AZone')
         ->call('finish')
-        ->assertRedirect(route('coven.home'));
+        ->assertRedirect(route('bu.home'));
 
     expect($user->fresh()->onboarding_completed_at)->not->toBeNull()
         ->and($user->fresh()->timezone)->toBeNull();
@@ -266,7 +266,7 @@ it('finishes on Home, keeping the browser timezone only when none is set', funct
     Livewire::test(Welcome::class)->set('timezone', 'America/Chicago')->call('finish');
     expect($set->fresh()->timezone)->toBe('Europe/London');
 
-    $this->get(route('coven.home'))->assertOk();
+    $this->get(route('bu.home'))->assertOk();
 });
 
 it('asks the page to return to the top whenever the step changes', function () {

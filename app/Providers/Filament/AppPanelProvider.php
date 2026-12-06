@@ -4,7 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\ModulePlugins;
 use App\Support\PanelNavigation;
-use Coven\Social\Http\Middleware\RedirectOldFeed;
+use bu\Social\Http\Middleware\RedirectOldFeed;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -33,14 +33,14 @@ class AppPanelProvider extends PanelProvider
             ->id('app')
             ->defaultThemeMode(ThemeMode::Light)
             ->path('app')
-            ->brandName(fn (): string => (string) config('coven.brand.name'))
-            ->favicon(asset((string) config('coven.brand.mark')))
+            ->brandName(fn (): string => (string) config('bu.brand.name'))
+            ->favicon(asset((string) config('bu.brand.mark')))
             ->brandLogo(fn () => view('filament.app.partials.brand'))
             ->topbar(false)
             ->navigation(false)
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.app.partials.styles'))
             ->renderHook(PanelsRenderHook::CONTENT_BEFORE, fn () => view('filament.app.partials.community-header'))
-            // Member pages share the Island palette with the Coven shell; /admin keeps the site theme.
+            // Member pages share the Island palette with the bu shell; /admin keeps the site theme.
             ->colors(['primary' => Color::hex('#4a6d6a'), 'gray' => Color::Stone])
             ->navigationGroups([
                 'Discover',
@@ -75,7 +75,7 @@ class AppPanelProvider extends PanelProvider
             ->plugins(app(ModulePlugins::class)->forPanel('app'))
             ->authMiddleware([
                 Authenticate::class,
-                // The member feed moved to the Coven shell; old feed links follow it there.
+                // The member feed moved to the bu shell; old feed links follow it there.
                 RedirectOldFeed::class,
             ]);
     }

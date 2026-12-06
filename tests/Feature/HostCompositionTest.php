@@ -50,11 +50,11 @@ it('renders the inbox and alerts for signed-in members', function () {
         $this->get(route($route))->assertRedirect(route('login'));
     }
 
-    // Messages moved into the Coven shell; the old page forwards there.
+    // Messages moved into the bu shell; the old page forwards there.
     $this->actingAs(User::factory()->create())
         ->get(route('filament.app.pages.conversations'))
-        ->assertRedirect(route('coven.messages'));
+        ->assertRedirect(route('bu.messages'));
 
     $this->get(route('filament.app.pages.notifications'))
-        ->assertRedirect(route('coven.notifications'));
+        ->assertRedirect(route('bu.notifications'));
 });

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 
 /**
- * Profiles live in the Coven shell at /@handle. This page only keeps old /app/members/{id}
+ * Profiles live in the bu shell at /@handle. This page only keeps old /app/members/{id}
  * links working: it checks the viewer may see the profile, then redirects.
  */
 final class MemberProfile extends Page
@@ -33,6 +33,6 @@ final class MemberProfile extends Page
         $viewer = app(GetProfile::class)->forUser(auth()->id());
         $profile = MemberProfileAccess::visibleProfiles($viewer)->findOrFail($profileId);
 
-        $this->redirectRoute('coven.profile', ['handle' => $profile->getAttribute('handle')]);
+        $this->redirectRoute('bu.profile', ['handle' => $profile->getAttribute('handle')]);
     }
 }

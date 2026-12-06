@@ -1,20 +1,20 @@
 @auth
-    <header class="coven-community-header">
-        <div class="coven-community-bar">
-            <a class="coven-community-brand" href="{{ route('coven.home') }}" aria-label="{{ __(':brand home', ['brand' => config('coven.brand.name')]) }}">
-                <x-coven-brand />
+    <header class="bu-community-header">
+        <div class="bu-community-bar">
+            <a class="bu-community-brand" href="{{ route('bu.home') }}" aria-label="{{ __(':brand home', ['brand' => config('bu.brand.name')]) }}">
+                <x-bu-brand />
             </a>
 
             @include('filament.app.partials.community-navigation')
 
-            <div class="coven-community-actions">
+            <div class="bu-community-actions">
                 @include('filament.app.partials.topbar-actions')
 
-                <details class="coven-directory" x-data x-on:keydown.escape="$el.open = false; $refs.trigger.focus()" x-on:click.outside="$el.open = false">
+                <details class="bu-directory" x-data x-on:keydown.escape="$el.open = false; $refs.trigger.focus()" x-on:click.outside="$el.open = false">
                     <summary x-ref="trigger" aria-label="More destinations" title="More destinations">
                         <x-filament::icon icon="heroicon-o-squares-2x2" aria-hidden="true" />
                     </summary>
-                    <nav aria-label="More destinations" class="coven-directory-menu">
+                    <nav aria-label="More destinations" class="bu-directory-menu">
                         @foreach (filament()->getNavigation() as $group)
                             @if (filled($group->getLabel()))
                                 <p>{{ $group->getLabel() }}</p>
@@ -43,11 +43,11 @@
                     </nav>
                 </details>
 
-                <details class="coven-directory coven-account" x-data x-on:keydown.escape="$el.open = false; $refs.trigger.focus()" x-on:click.outside="$el.open = false">
+                <details class="bu-directory bu-account" x-data x-on:keydown.escape="$el.open = false; $refs.trigger.focus()" x-on:click.outside="$el.open = false">
                     <summary x-ref="trigger" aria-label="Account menu" title="Account menu">
                         <img src="{{ filament()->getUserAvatarUrl(auth()->user()) }}" alt="" width="36" height="36">
                     </summary>
-                    <div class="coven-directory-menu">
+                    <div class="bu-directory-menu">
                         <p>{{ auth()->user()->name }}</p>
                         @if (Route::has('profile.show'))
                             <a href="{{ route('profile.show') }}">Account settings</a>

@@ -1,10 +1,10 @@
 <?php
 
 use App\Models\User;
-use Coven\Social\Donations\Donations;
-use Coven\Social\Donations\DonationSettings;
-use Coven\Social\Filament\ManageDonations;
-use Coven\Social\Support\Navigation;
+use bu\Social\Donations\Donations;
+use bu\Social\Donations\DonationSettings;
+use bu\Social\Filament\ManageDonations;
+use bu\Social\Support\Navigation;
 use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
@@ -28,17 +28,17 @@ function storeDonationSettings(array $values): void
 
 beforeEach(function () {
     config([
-        'coven.donations.url' => 'https://donate.stripe.com/test_once',
-        'coven.donations.monthly_url' => 'https://buy.stripe.com/test_monthly',
-        'coven.donations.monthly_label' => 'Give $5 a month',
-        'coven.donations.monthly_cost' => null,
+        'bu.donations.url' => 'https://donate.stripe.com/test_once',
+        'bu.donations.monthly_url' => 'https://buy.stripe.com/test_monthly',
+        'bu.donations.monthly_label' => 'Give $5 a month',
+        'bu.donations.monthly_cost' => null,
     ]);
 });
 
 it('explains donations and opens the donation pages in a new tab', function () {
-    $html = $this->get(route('coven.support-us'))
+    $html = $this->get(route('bu.support-us'))
         ->assertOk()
-        ->assertSee('Keep '.config('coven.brand.name').' running')
+        ->assertSee('Keep '.config('bu.brand.name').' running')
         ->assertSee('Give once')
         ->assertSee('Give $5 a month')
         ->assertSee('secure Stripe page')
@@ -49,73 +49,73 @@ it('explains donations and opens the donation pages in a new tab', function () {
 
     expect($html)->toContain('href="https://donate.stripe.com/test_once" target="_blank" rel="noopener noreferrer"')
         ->and($html)->toContain('href="https://buy.stripe.com/test_monthly" target="_blank" rel="noopener noreferrer"')
-        ->and($html)->not->toContain('Running '.config('coven.brand.name').' costs');
+        ->and($html)->not->toContain('Running '.config('bu.brand.name').' costs');
 });
 
 it('shows a running cost and cost amounts only when they are set', function () {
     config([
-        'coven.donations.monthly_cost' => 'about $40 a month',
-        'coven.donations.costs' => [['label' => 'Hosting', 'amount' => '$24 a month'], ['label' => '  '], 'Email'],
+        'bu.donations.monthly_cost' => 'about $40 a month',
+        'bu.donations.costs' => [['label' => 'Hosting', 'amount' => '$24 a month'], ['label' => '  '], 'Email'],
     ]);
 
-    $this->get(route('coven.support-us'))
+    $this->get(route('bu.support-us'))
         ->assertOk()
-        ->assertSee('Running '.config('coven.brand.name').' costs about $40 a month.')
+        ->assertSee('Running '.config('bu.brand.name').' costs about $40 a month.')
         ->assertSee('$24 a month')
         ->assertSee('Email');
 
     expect(Donations::costs())->toBe([['label' => 'Hosting', 'amount' => '$24 a month'], ['label' => 'Email', 'amount' => null]]);
 
-    config(['coven.donations.costs' => []]);
+    config(['bu.donations.costs' => []]);
 
-    $this->get(route('coven.support-us'))->assertOk()->assertSee('Where it goes');
+    $this->get(route('bu.support-us'))->assertOk()->assertSee('Where it goes');
 
-    config(['coven.donations.monthly_cost' => null]);
+    config(['bu.donations.monthly_cost' => null]);
 
-    $this->get(route('coven.support-us'))->assertOk()->assertDontSee('Where it goes');
+    $this->get(route('bu.support-us'))->assertOk()->assertDontSee('Where it goes');
 });
 
 it('names the site a non-Stripe link opens', function () {
-    config(['coven.donations.url' => 'https://www.ko-fi.com/busocial', 'coven.donations.monthly_url' => null]);
+    config(['bu.donations.url' => 'https://www.ko-fi.com/busocial', 'bu.donations.monthly_url' => null]);
 
-    $this->get(route('coven.support-us'))
+    $this->get(route('bu.support-us'))
         ->assertOk()
         ->assertSee('Opens ko-fi.com in a new tab.')
         ->assertDontSee('Give $5 a month');
 });
 
 it('offers donating quietly in More and the footer for signed-in members', function () {
-    $this->actingAs(covenMember());
+    $this->actingAs(buMember());
 
     expect(helpItems()->last())->toMatchArray([
-        'label' => 'Support '.config('coven.brand.name'),
-        'url' => route('coven.support-us'),
+        'label' => 'Support '.config('bu.brand.name'),
+        'url' => route('bu.support-us'),
         'active' => false,
     ]);
 
-    $this->get(route('coven.home'))
+    $this->get(route('bu.home'))
         ->assertOk()
-        ->assertSee('href="'.route('coven.support-us').'"', false)
-        ->assertSee('Keep '.config('coven.brand.name').' running');
+        ->assertSee('href="'.route('bu.support-us').'"', false)
+        ->assertSee('Keep '.config('bu.brand.name').' running');
 });
 
 it('hides every mention of donating when no link is set', function () {
-    config(['coven.donations.url' => null]);
-    $this->actingAs(covenMember());
+    config(['bu.donations.url' => null]);
+    $this->actingAs(buMember());
 
     expect(Donations::enabled())->toBeFalse()
         ->and(Donations::monthlyUrl())->toBeNull()
-        ->and(helpItems()->pluck('url'))->not->toContain(route('coven.support-us'));
+        ->and(helpItems()->pluck('url'))->not->toContain(route('bu.support-us'));
 
-    $this->get(route('coven.home'))->assertOk()->assertDontSee(route('coven.support-us'), false);
-    $this->get(route('coven.support-us'))->assertNotFound();
+    $this->get(route('bu.home'))->assertOk()->assertDontSee(route('bu.support-us'), false);
+    $this->get(route('bu.support-us'))->assertNotFound();
 });
 
 it('never renders a link that is not a web address', function (?string $url) {
-    config(['coven.donations.url' => $url]);
+    config(['bu.donations.url' => $url]);
 
     expect(Donations::url())->toBeNull();
-    $this->get(route('coven.support-us'))->assertNotFound();
+    $this->get(route('bu.support-us'))->assertNotFound();
 })->with(['javascript:alert(1)', 'not a url', '   ', 'ftp://example.com/give', null]);
 
 it('lets an administrator setting win over the config', function () {

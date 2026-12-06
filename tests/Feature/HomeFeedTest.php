@@ -2,23 +2,23 @@
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
-use Coven\Social\Livewire\Group;
-use Coven\Social\Livewire\Groups;
-use Coven\Social\Livewire\Home;
+use bu\Social\Livewire\Group;
+use bu\Social\Livewire\Groups;
+use bu\Social\Livewire\Home;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Livewire\Livewire;
 
-it('sends members from the old app home to the Coven home', function () {
+it('sends members from the old app home to the bu home', function () {
     $old = route('filament.app.pages.home-feed');
     $this->get($old)->assertRedirect(route('login'));
 
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
-    $this->get(route('dashboard'))->assertRedirect(route('coven.home'));
-    $this->get($old)->assertRedirect(route('coven.home'));
-    $this->get(route('coven.home'))
+    $this->get(route('dashboard'))->assertRedirect(route('bu.home'));
+    $this->get($old)->assertRedirect(route('bu.home'));
+    $this->get(route('bu.home'))
         ->assertOk()
         ->assertSee('A quiet start')
         ->assertSee('Join a group and its discussions will show up in your feed.');
@@ -60,8 +60,8 @@ it('shows posts from active memberships in newest-first order and removes them a
         'status' => 'pending',
     ]);
 
-    $url = route('coven.home');
-    $discussionUrl = route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => $newest->getKey()]);
+    $url = route('bu.home');
+    $discussionUrl = route('bu.groups.discussion', ['group' => 'small-wins', 'discussion' => $newest->getKey()]);
     $this->get($url)->assertOk()
         ->assertSeeInOrder(['Finally took a walk', 'A short check-in'])
         ->assertSeeInOrder(['Your groups', $groups->get('small-wins')->name, $groups->get('work-in-progress')->name, 'Find a group'])
@@ -80,7 +80,7 @@ it('shows posts from active memberships in newest-first order and removes them a
 });
 
 it('pages older posts from the same group', function () {
-    config(['coven.feed.page_size' => 15]);
+    config(['bu.feed.page_size' => 15]);
     $this->seed(StarterGroupsSeeder::class);
     $this->actingAs(User::factory()->create());
     Livewire::test(Groups::class)->call('join', 'work-in-progress');

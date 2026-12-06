@@ -5,7 +5,7 @@ namespace App\Filament\App\Pages;
 use Filament\Pages\Page;
 use Livewire\Attributes\Url;
 
-/** People search lives in the Coven shell. This page only keeps old /app/member-search links working. */
+/** People search lives in the bu shell. This page only keeps old /app/member-search links working. */
 final class MemberSearch extends Page
 {
     protected static ?string $title = 'Find Members';
@@ -23,6 +23,6 @@ final class MemberSearch extends Page
     {
         $query = trim($this->query);
 
-        $this->redirectRoute('coven.people', $query === '' ? [] : ['q' => $query]);
+        $this->redirectRoute('bu.people', $query === '' ? [] : ['q' => $query]);
     }
 }

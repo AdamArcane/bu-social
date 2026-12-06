@@ -1,15 +1,15 @@
 <?php
 
-use Coven\Social\Encouragement\CheckIns;
-use Coven\Social\Encouragement\Feeling;
-use Coven\Social\Livewire\Composer;
-use Coven\Social\Livewire\Home;
-use Coven\Social\Support\Avatar;
+use bu\Social\Encouragement\CheckIns;
+use bu\Social\Encouragement\Feeling;
+use bu\Social\Livewire\Composer;
+use bu\Social\Livewire\Home;
+use bu\Social\Support\Avatar;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Livewire\Livewire;
 
 it('names support once on a heavy day: in the check-in, not again in Settling in', function () {
-    $user = covenMember();
+    $user = buMember();
     $this->actingAs($user);
     $profile = app(GetProfile::class)->forUser($user->id);
 
@@ -23,7 +23,7 @@ it('names support once on a heavy day: in the check-in, not again in Settling in
 });
 
 it('offers every level in the composer and says when a post is open to everyone', function () {
-    $this->actingAs(covenMember());
+    $this->actingAs(buMember());
 
     Livewire::test(Composer::class)
         ->assertSee(['Circle', 'Friends', 'Friends of friends', 'Everyone', 'Only me'])
@@ -31,9 +31,9 @@ it('offers every level in the composer and says when a post is open to everyone'
 });
 
 it('serves photos on this site as paths, so they load under any host name', function () {
-    config(['app.url' => 'https://coven-social.ddev.site', 'filesystems.disks.public.url' => 'https://coven-social.ddev.site/storage']);
+    config(['app.url' => 'https://bu-social.ddev.site', 'filesystems.disks.public.url' => 'https://bu-social.ddev.site/storage']);
     app('filesystem')->forgetDisk('public');
-    $user = covenMember();
+    $user = buMember();
     $this->actingAs($user);
     $profile = app(GetProfile::class)->forUser($user->id);
 
@@ -48,7 +48,7 @@ it('serves photos on this site as paths, so they load under any host name', func
     $profile->avatar_path = 'avatars/me.png';
     expect(Avatar::url($profile, $user))->toBe('https://media.example.com/avatars/me.png');
 
-    config(['filesystems.disks.public.url' => 'https://coven-social.ddev.site/storage']);
+    config(['filesystems.disks.public.url' => 'https://bu-social.ddev.site/storage']);
     app('filesystem')->forgetDisk('public');
     $profile->avatar_path = null;
     $user->forceFill(['profile_photo_path' => 'profile-photos/me.png']);

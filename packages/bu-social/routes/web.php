@@ -1,0 +1,79 @@
+<?php
+
+use bu\Social\Http\Controllers\InviteController;
+use bu\Social\Http\Controllers\LiveController;
+use bu\Social\Http\Controllers\SupportUsController;
+use bu\Social\Http\Middleware\EnsureNotSuspended;
+use bu\Social\Http\Middleware\EnsureOnboarded;
+use bu\Social\Livewire\Conversation;
+use bu\Social\Livewire\Discussion;
+use bu\Social\Livewire\EditProfile;
+use bu\Social\Livewire\Group;
+use bu\Social\Livewire\Groups;
+use bu\Social\Livewire\Home;
+use bu\Social\Livewire\InviteFriends;
+use bu\Social\Livewire\Journal;
+use bu\Social\Livewire\KindWords;
+use bu\Social\Livewire\MemberProfile;
+use bu\Social\Livewire\Messages;
+use bu\Social\Livewire\MessageSettings;
+use bu\Social\Livewire\NewMessage;
+use bu\Social\Livewire\Notifications;
+use bu\Social\Livewire\People;
+use bu\Social\Livewire\Post;
+use bu\Social\Livewire\Privacy;
+use bu\Social\Livewire\ReportsQueue;
+use bu\Social\Livewire\SafetySettings;
+use bu\Social\Livewire\Welcome;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureNotSuspended::class, EnsureOnboarded::class])
+    ->group(function (): void {
+        Route::livewire('/home', Home::class)->name('bu.home');
+        Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post');
+        Route::livewire('/people', People::class)->name('bu.people');
+        Route::livewire('/privacy', Privacy::class)->name('bu.privacy');
+        Route::livewire('/settings/profile', EditProfile::class)->name('bu.settings.profile');
+        Route::livewire('/groups', Groups::class)->name('bu.groups');
+        Route::livewire('/groups/{group}', Group::class)->where('group', '[a-z0-9-]+')->name('bu.groups.show');
+        Route::livewire('/groups/{group}/{discussion}', Discussion::class)
+            ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('bu.groups.discussion');
+        Route::livewire('/notifications', Notifications::class)->name('bu.notifications');
+        Route::livewire('/invite', InviteFriends::class)->name('bu.invite');
+        Route::livewire('/kind-words', KindWords::class)->name('bu.kind-words');
+        Route::livewire('/reflections', Journal::class)->name('bu.reflections');
+        Route::livewire('/messages', Messages::class)->name('bu.messages');
+        Route::livewire('/messages/settings', MessageSettings::class)->name('bu.messages.settings');
+        Route::livewire('/messages/new', NewMessage::class)->name('bu.messages.new');
+        Route::livewire('/messages/new/{handle}', Conversation::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('bu.messages.new.to');
+        Route::livewire('/messages/{conversation}', Conversation::class)->where('conversation', '[0-9a-fA-F-]{36}')->name('bu.messages.show');
+        Route::livewire('/settings/safety', SafetySettings::class)->name('bu.safety.settings');
+        Route::livewire('/safety/reports', ReportsQueue::class)->name('bu.safety.reports');
+        Route::livewire('/@{handle}', MemberProfile::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('bu.profile');
+    });
+
+// First arrival: outside EnsureOnboarded, since this is where that middleware sends people.
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureNotSuspended::class])
+    ->group(function (): void {
+        Route::livewire('/welcome', Welcome::class)->name('bu.welcome');
+    });
+
+// Public: readable before joining, and by anyone who needs help without signing in.
+Route::middleware('web')->group(function (): void {
+    Route::view('/guidelines', 'bu::pages.guidelines')->name('bu.guidelines');
+    Route::view('/support', 'bu::pages.support')->name('bu.support');
+    Route::get('/support-us', SupportUsController::class)->name('bu.support-us');
+
+    // An invite link. Throttled per visitor so codes cannot be guessed at speed.
+    Route::get('/i/{code}', [InviteController::class, 'show'])->where('code', '[A-Za-z0-9]{1,32}')
+        ->middleware('throttle:30,1')->name('bu.invite.show');
+});
+
+// Live updates. Outside EnsureOnboarded: a background check must never answer with a redirect.
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session')])
+    ->prefix('live')->name('bu.live.')
+    ->group(function (): void {
+        Route::get('/counts', [LiveController::class, 'counts'])->name('counts');
+        Route::post('/preference', [LiveController::class, 'preference'])->middleware('throttle:20,1')->name('preference');
+        Route::post('/auth', [LiveController::class, 'auth'])->middleware('throttle:60,1')->name('auth');
+    });

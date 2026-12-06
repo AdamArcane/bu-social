@@ -126,6 +126,6 @@ final class SetupAccount extends Page implements HasForms
         });
 
         Notification::make()->title('Account setup complete')->success()->send();
-        $this->redirect(route('coven.groups'));
+        $this->redirect(route('bu.groups'));
     }
 }

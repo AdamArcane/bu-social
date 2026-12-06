@@ -21,7 +21,7 @@ final class DemoCommunitySeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    public const string PREVIEW_EMAIL = 'demo@coven-social.invalid';
+    public const string PREVIEW_EMAIL = 'demo@bu-social.invalid';
 
     public function run(ProfileRepository $profiles): void
     {
@@ -39,7 +39,7 @@ final class DemoCommunitySeeder extends Seeder
             $createdPreview = false;
 
             foreach ($members as $handle => [$name, $bio]) {
-                $email = $handle === 'demo' ? self::PREVIEW_EMAIL : $handle.'@demo.coven-social.invalid';
+                $email = $handle === 'demo' ? self::PREVIEW_EMAIL : $handle.'@demo.bu-social.invalid';
                 $user = User::query()->firstOrCreate(['email' => $email], fn (): array => [
                     'name' => $name,
                     'password' => Hash::make($handle === 'demo' ? $previewPassword : Str::random(64)),

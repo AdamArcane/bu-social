@@ -1,0 +1,7 @@
+{
+    "intelephense.environment.phpVersion": "8.5",
+    "i18n-ally.localesPaths": [
+        "storage/app/screenshots/messages"
+    ],
+    "python.terminal.useEnvFile": true
+}

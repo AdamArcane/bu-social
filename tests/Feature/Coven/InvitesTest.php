@@ -3,18 +3,18 @@
 use App\Models\User;
 use App\Support\StarterGroupAccess;
 use App\Support\StarterGroupActions;
-use Coven\Social\Encouragement\GentleNotifications;
-use Coven\Social\Invites\Invite;
-use Coven\Social\Invites\InviteJoin;
-use Coven\Social\Invites\InviteRefused;
-use Coven\Social\Invites\Invites;
-use Coven\Social\Livewire\InviteFriends;
-use Coven\Social\Livewire\Notifications;
-use Coven\Social\Livewire\Welcome;
-use Coven\Social\Onboarding\MemberOnboarding;
-use Coven\Social\Privacy\Circle;
-use Coven\Social\Privacy\Friendships;
-use Coven\Social\Support\Navigation;
+use bu\Social\Encouragement\GentleNotifications;
+use bu\Social\Invites\Invite;
+use bu\Social\Invites\InviteJoin;
+use bu\Social\Invites\InviteRefused;
+use bu\Social\Invites\Invites;
+use bu\Social\Livewire\InviteFriends;
+use bu\Social\Livewire\Notifications;
+use bu\Social\Livewire\Welcome;
+use bu\Social\Onboarding\MemberOnboarding;
+use bu\Social\Privacy\Circle;
+use bu\Social\Privacy\Friendships;
+use bu\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -30,7 +30,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->seed(StarterGroupsSeeder::class);
 
-    $this->ana = app(ProfileRepository::class)->forUser(covenMember('Ana Reyes')->getKey());
+    $this->ana = app(ProfileRepository::class)->forUser(buMember('Ana Reyes')->getKey());
     $this->ana->update(['handle' => 'ana_reyes']);
     $this->ana = $this->ana->refresh()->load('user');
 });
@@ -74,16 +74,16 @@ it('gives each member one personal link, the same until they replace it', functi
 
     expect($invites->link($this->ana)->is($first))->toBeTrue()
         ->and($first->code)->toMatch('/^[a-z2-9]{10}$/')
-        ->and($invites->url($first))->toBe(route('coven.invite.show', ['code' => $first->code]));
+        ->and($invites->url($first))->toBe(route('bu.invite.show', ['code' => $first->code]));
 });
 
 it('shows the invite page with the link, a share button and the note a friend will see', function () {
     $this->actingAs($this->ana->user);
     $code = app(Invites::class)->link($this->ana)->code;
 
-    $this->get(route('coven.invite'))
+    $this->get(route('bu.invite'))
         ->assertOk()
-        ->assertSee(route('coven.invite.show', ['code' => $code]), false)
+        ->assertSee(route('bu.invite.show', ['code' => $code]), false)
         ->assertSee('Share your link')
         ->assertSee('Ana Reyes invited you to BU Social, a place to be you.')
         ->assertSee('Join a group and you can invite people straight into it.')
@@ -96,13 +96,13 @@ it('lists Invite friends in the More menu', function () {
 
     $urls = collect(Navigation::directory())->flatMap(fn (array $group) => array_column($group['items'], 'url'))->all();
 
-    expect($urls)->toContain(route('coven.invite'));
+    expect($urls)->toContain(route('bu.invite'));
 });
 
 it('welcomes a visitor with who invited them and remembers the link for signing up', function () {
     $invite = app(Invites::class)->link($this->ana);
 
-    $this->get(route('coven.invite.show', ['code' => $invite->code]))
+    $this->get(route('bu.invite.show', ['code' => $invite->code]))
         ->assertOk()
         ->assertSee('Ana Reyes invited you to BU Social, a place to be you.')
         ->assertSee('Create your account')
@@ -118,7 +118,7 @@ it('says kindly that a replaced or unknown link no longer works, and still offer
     app(Invites::class)->renew($this->ana);
 
     foreach ([$invite->code, 'nope', 'abcdefghjk'] as $code) {
-        $this->get(route('coven.invite.show', ['code' => $code]))
+        $this->get(route('bu.invite.show', ['code' => $code]))
             ->assertNotFound()
             ->assertSee('has been retired.')
             ->assertSee('Create your account')
@@ -130,7 +130,7 @@ it('retires the links of someone who has been suspended', function () {
     $invite = app(Invites::class)->link($this->ana);
     $this->ana->update(['lifecycle_state' => 'suspended']);
 
-    $this->get(route('coven.invite.show', ['code' => $invite->code]))->assertStatus(404);
+    $this->get(route('bu.invite.show', ['code' => $invite->code]))->assertStatus(404);
 });
 
 it('sends a member who is already signed in to the person or group instead', function () {
@@ -139,11 +139,11 @@ it('sends a member who is already signed in to the person or group instead', fun
     $personal = $invites->link($this->ana);
     $group = $invites->link($this->ana, inviteGroup());
 
-    $this->actingAs(covenMember('Bo Lind'));
+    $this->actingAs(buMember('Bo Lind'));
 
-    $this->get(route('coven.invite.show', ['code' => $personal->code]))->assertRedirect(route('coven.profile', ['handle' => 'ana_reyes']));
-    $this->get(route('coven.invite.show', ['code' => $group->code]))->assertRedirect(route('coven.groups.show', ['group' => 'small-wins']));
-    $this->get(route('coven.invite.show', ['code' => 'abcdefghjk']))->assertRedirect(route('coven.home'));
+    $this->get(route('bu.invite.show', ['code' => $personal->code]))->assertRedirect(route('bu.profile', ['handle' => 'ana_reyes']));
+    $this->get(route('bu.invite.show', ['code' => $group->code]))->assertRedirect(route('bu.groups.show', ['group' => 'small-wins']));
+    $this->get(route('bu.invite.show', ['code' => 'abcdefghjk']))->assertRedirect(route('bu.home'));
     expect(session()->has(Invites::SESSION))->toBeFalse();
 });
 
@@ -182,7 +182,7 @@ it('gathers a day of joins into one notification with names, not a count', funct
         ->assertSee('Wren Field and Kit Moss joined through your invite.')
         ->assertSee('Say hello whenever it feels right.');
 
-    $this->get(route('coven.invite'))->assertOk()->assertSee('Wren Field')->assertSee('Kit Moss');
+    $this->get(route('bu.invite'))->assertOk()->assertSee('Wren Field')->assertSee('Kit Moss');
 });
 
 it('claims nothing for an account that existed before the link was opened', function () {
@@ -234,8 +234,8 @@ it('shows the newcomer a refusal from the privacy rules rather than failing', fu
     inviteOnboarding()->update(['current_step' => 4]);
     $welcome = Livewire::test(Welcome::class);
 
-    config(['coven.privacy.circle_limit' => 1]);
-    app(Circle::class)->add(inviteProfileOf($wren), app(ProfileRepository::class)->forUser(covenMember('Kit Moss')->getKey()));
+    config(['bu.privacy.circle_limit' => 1]);
+    app(Circle::class)->add(inviteProfileOf($wren), app(ProfileRepository::class)->forUser(buMember('Kit Moss')->getKey()));
 
     $welcome->call('toggleInviterCircle')->assertHasErrors('inviter');
 
@@ -247,7 +247,7 @@ it('brings someone in through a group link straight into that group, and lands t
     inviteJoinGroup($this->ana);
     $invite = app(Invites::class)->link($this->ana, inviteGroup());
 
-    $this->get(route('coven.invite.show', ['code' => $invite->code]))
+    $this->get(route('bu.invite.show', ['code' => $invite->code]))
         ->assertOk()
         ->assertSee('Ana Reyes invited you to join them in Small Wins on BU Social, a place to be you.')
         ->assertSee('You’ll join this group');
@@ -260,7 +260,7 @@ it('brings someone in through a group link straight into that group, and lands t
     expect(Membership::query()->where('community_id', inviteGroup()->getKey())->where('profile_id', inviteProfileOf($wren)->getKey())->value('status'))->toBe('active')
         ->and($welcome->viewData('groups')->first()['slug'])->toBe('small-wins');
 
-    $welcome->call('finish')->assertRedirect(route('coven.groups.show', ['group' => 'small-wins']));
+    $welcome->call('finish')->assertRedirect(route('bu.groups.show', ['group' => 'small-wins']));
 });
 
 it('lets only active members invite to a group, and retires the link when they leave', function () {
@@ -285,14 +285,14 @@ it('lists a link for each of the member’s groups on the invite page', function
     $page = Livewire::test(InviteFriends::class)->assertSee('Small Wins')->assertSee('id="group-small-wins"', false);
     $code = Invite::query()->whereNotNull('community_id')->sole()->code;
 
-    $page->assertSee(route('coven.invite.show', ['code' => $code]), false);
-    $this->get(route('coven.groups.show', ['group' => 'small-wins']))->assertSee(route('coven.invite').'#group-small-wins', false);
+    $page->assertSee(route('bu.invite.show', ['code' => $code]), false);
+    $this->get(route('bu.groups.show', ['group' => 'small-wins']))->assertSee(route('bu.invite').'#group-small-wins', false);
 });
 
 it('replaces every link at once, and quietly limits how often', function () {
     inviteJoinGroup($this->ana);
     $this->actingAs($this->ana->user);
-    RateLimiter::clear('coven-invite-renew:'.$this->ana->getKey());
+    RateLimiter::clear('bu-invite-renew:'.$this->ana->getKey());
 
     $invites = app(Invites::class);
     $personal = $invites->link($this->ana);

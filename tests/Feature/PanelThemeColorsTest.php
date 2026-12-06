@@ -39,7 +39,7 @@ it('app panel keeps the Island palette whatever the site theme', function () {
 
     $colors = (new AppPanelProvider(app()))->panel(Panel::make())->getColors();
 
-    // Member pages share the Coven shell's palette; only /admin follows the site theme.
+    // Member pages share the bu shell's palette; only /admin follows the site theme.
     expect($colors['primary'])->toBe(Color::hex('#4a6d6a'))
         ->and($colors['gray'])->toBe(Color::Stone);
 });
