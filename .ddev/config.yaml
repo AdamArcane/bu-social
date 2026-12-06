@@ -11,7 +11,29 @@ database:
     version: "11.8"
 use_dns_when_possible: true
 composer_version: "2"
-web_environment: []
+# Live updates in local development. Real environment variables win over .env, so these work
+# without editing it. Local-only credentials: production sets its own REVERB_* values.
+# BROADCAST_CONNECTION=null keeps upstream modules' own broadcasts off; Coven uses its own connection.
+web_environment:
+    - BROADCAST_CONNECTION=null
+    - REVERB_APP_ID=coven-local
+    - REVERB_APP_KEY=coven-local-key
+    - REVERB_APP_SECRET=coven-local-secret
+    - REVERB_HOST=127.0.0.1
+    - REVERB_PORT=8080
+    - REVERB_SCHEME=http
+    - REVERB_SERVER_HOST=127.0.0.1
+    - REVERB_SERVER_PORT=8080
+# Started with `ddev start`. The browser reaches Reverb through nginx at /coven-live/ on the
+# page's own host and port (.ddev/nginx/coven-live.conf), so Tailscale Serve needs nothing extra.
+# queue:listen (not queue:work) reloads code for each job, so a pulled branch is picked up at once.
+web_extra_daemons:
+    - name: reverb
+      command: php artisan reverb:start --host=127.0.0.1 --port=8080
+      directory: /var/www/html
+    - name: queue
+      command: php artisan queue:listen --tries=3 --timeout=120
+      directory: /var/www/html
 nodejs_version: "24"
 corepack_enable: false
 
@@ -289,7 +311,29 @@ corepack_enable: false
 # hooks:
 #   post-start: []
 # or
-# web_environment: []
+# # Live updates in local development. Real environment variables win over .env, so these work
+# without editing it. Local-only credentials: production sets its own REVERB_* values.
+# BROADCAST_CONNECTION=null keeps upstream modules' own broadcasts off; Coven uses its own connection.
+web_environment:
+    - BROADCAST_CONNECTION=null
+    - REVERB_APP_ID=coven-local
+    - REVERB_APP_KEY=coven-local-key
+    - REVERB_APP_SECRET=coven-local-secret
+    - REVERB_HOST=127.0.0.1
+    - REVERB_PORT=8080
+    - REVERB_SCHEME=http
+    - REVERB_SERVER_HOST=127.0.0.1
+    - REVERB_SERVER_PORT=8080
+# Started with `ddev start`. The browser reaches Reverb through nginx at /coven-live/ on the
+# page's own host and port (.ddev/nginx/coven-live.conf), so Tailscale Serve needs nothing extra.
+# queue:listen (not queue:work) reloads code for each job, so a pulled branch is picked up at once.
+web_extra_daemons:
+    - name: reverb
+      command: php artisan reverb:start --host=127.0.0.1 --port=8080
+      directory: /var/www/html
+    - name: queue
+      command: php artisan queue:listen --tries=3 --timeout=120
+      directory: /var/www/html
 # or
 # additional_hostnames: []
 # can have their intended effect. 'override_config' affects only behavior of the
