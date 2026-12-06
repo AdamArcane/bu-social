@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * at /messages.
  *
  * Notifications moved into the shell at /notifications, where gestures read as sentences.
+ *
+ * Edit profile moved into the shell at /settings/profile.
  */
 final class RedirectOldFeed
 {
@@ -39,6 +41,10 @@ final class RedirectOldFeed
 
         if ($request->routeIs('filament.app.pages.notifications')) {
             return redirect()->route('coven.notifications');
+        }
+
+        if ($request->routeIs('filament.app.pages.edit-profile')) {
+            return redirect()->route('coven.settings.profile');
         }
 
         if (! $request->routeIs('filament.app.pages.entries')) {

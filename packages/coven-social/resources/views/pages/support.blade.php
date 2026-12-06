@@ -20,13 +20,13 @@
         </header>
 
         @if (is_array($emergency))
-            <section class="mt-8 flex flex-col gap-4 rounded-card bg-deep-sea p-5 text-on-ink shadow-lift sm:flex-row sm:items-center sm:p-6" aria-labelledby="support-emergency">
+            <section class="mt-8 flex flex-col gap-4 rounded-card bg-bu-plum p-5 text-on-ink shadow-lift sm:flex-row sm:items-center sm:p-6" aria-labelledby="support-emergency">
                 <div class="min-w-0 flex-1">
                     <h2 id="support-emergency" class="font-display text-xl font-medium">{{ __($emergency['label']) }}</h2>
                     <p class="mt-1 text-[0.95rem] leading-relaxed text-on-ink/80">{{ __($emergency['detail']) }}</p>
                 </div>
                 @if (! empty($emergency['phone']))
-                    <a href="tel:{{ $emergency['phone'] }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-shell px-5 py-2.5 text-sm font-semibold text-deep-sea transition-transform hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shell">
+                    <a href="tel:{{ $emergency['phone'] }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-bu-cream px-5 py-2.5 text-sm font-semibold text-bu-ink transition-transform hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bu-cream">
                         <x-coven::icon name="phone" class="size-4" /> {{ __('Call :number', ['number' => $emergency['phone']]) }}
                     </a>
                 @endif

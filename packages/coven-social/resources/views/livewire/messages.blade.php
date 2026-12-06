@@ -113,7 +113,7 @@
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Only the people in a conversation can read it.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('No read receipts and no typing dots. Reply when you are ready.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span><span>{{ __('You choose who can write to you, and how.') }} <a href="{{ route('coven.messages.settings') }}" wire:navigate class="text-calm-text underline decoration-calm/40 underline-offset-2 hover:decoration-calm">{{ __('Change who can message you') }}</a></span></li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span><span>{{ __('You choose who can write to you, and how.') }} <a href="{{ route('coven.messages.settings') }}" wire:navigate class="text-calm-text underline decoration-calm/40 underline-offset-2 hover:decoration-calm">{{ __('Change who can message you') }}</a></span></li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('If you block someone, neither of you can message the other.') }}</li>
         </ul>
     </section>

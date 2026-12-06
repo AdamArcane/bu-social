@@ -7,16 +7,14 @@ namespace Coven\Social\Livewire;
 use App\Support\StarterGroupActions;
 use Coven\Social\Onboarding\MemberOnboarding;
 use Coven\Social\Onboarding\PeopleSuggestions;
+use Coven\Social\Profile\ProfileDetails;
 use Coven\Social\Support\Avatar;
 use Coven\Social\Support\GroupStyle;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
-use Liberu\SocialNetwork\Profiles\Actions\UpdateProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Actions\RemoveFollow;
@@ -85,37 +83,16 @@ final class Welcome extends Component
         }
     }
 
-    public function saveHello(UpdateProfile $update): void
+    public function saveHello(ProfileDetails $details): void
     {
         $this->name = trim($this->name);
-        $this->handle = Str::lower(ltrim(trim($this->handle), '@'));
+        $this->handle = ProfileDetails::normalHandle($this->handle);
         $this->bio = trim($this->bio);
         $profile = $this->viewer();
 
-        $this->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'handle' => [
-                'required', 'regex:/^[a-z0-9_]{3,32}$/',
-                Rule::unique($profile->getTable(), 'handle')->ignore($profile->getKey()),
-            ],
-            'bio' => ['nullable', 'string', 'max:280'],
-            'photo' => ['nullable', 'image', 'max:4096', 'dimensions:min_width=64,min_height=64'],
-        ], [
-            'handle.regex' => __('Use 3 to 32 letters, numbers or underscores.'),
-            'handle.unique' => __('Someone already has that handle. Try another?'),
-            'photo.max' => __('That photo is a little large. Please choose one under 4 MB.'),
-        ]);
+        $this->validate($details->rules($profile), $details->messages());
 
-        DB::transaction(function () use ($profile, $update): void {
-            $attributes = ['handle' => $this->handle, 'bio' => $this->bio !== '' ? $this->bio : null];
-
-            if ($this->photo instanceof TemporaryUploadedFile) {
-                $attributes['avatar_path'] = $this->photo->store('avatars', 'public');
-            }
-
-            $update->handle($profile, $attributes);
-            auth()->user()->forceFill(['name' => $this->name])->save();
-        });
+        $details->save($profile, auth()->user(), $this->name, $this->handle, $this->bio, $this->photo instanceof TemporaryUploadedFile ? $this->photo : null);
 
         $this->photo = null;
         $this->advanceTo(2);

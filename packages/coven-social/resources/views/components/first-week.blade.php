@@ -5,7 +5,7 @@
 @endphp
 {{-- A gentle checklist for a member's first days. Dismissible; gone once everything is done. --}}
 <section {{ $attributes->class('animate-settle relative overflow-hidden rounded-card border border-line bg-surface shadow-soft') }} aria-labelledby="first-week-heading">
-    <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-calm via-sand to-warm" aria-hidden="true"></div>
+    <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-calm via-bu-gold to-warm" aria-hidden="true"></div>
     <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-1 sm:px-6">
         <div>
             <h2 id="first-week-heading" class="font-display text-lg font-medium text-ink">{{ __('Settling in') }}</h2>

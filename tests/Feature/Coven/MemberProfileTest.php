@@ -61,7 +61,7 @@ it('offers your own profile for editing instead of following', function () {
         ->get(route('coven.profile', ['handle' => 'rowan_moon']))
         ->assertOk()
         ->assertSee('Edit profile')
-        ->assertSee(route('filament.app.pages.edit-profile'), false)
+        ->assertSee(route('coven.settings.profile'), false)
         ->assertDontSee('wire:click="follow"', false);
 });
 

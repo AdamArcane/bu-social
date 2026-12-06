@@ -14,7 +14,7 @@
             x-bind:aria-expanded="open"
             aria-haspopup="menu"
             class="flex w-full items-center gap-3 rounded-full p-1.5 text-left transition-colors duration-200 hover:bg-surface-sunken/70 {{ $placement === 'up' ? 'pr-3' : '' }}">
-        <x-coven::avatar :name="$user->name" :url="$user->profile_photo_path ? $user->profile_photo_url : null" size="sm" />
+        <x-coven::avatar :name="$user->name" :url="Navigation::ownAvatarUrl()" size="sm" />
         @if ($placement === 'up')
             <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-ink">{{ $user->name }}</span>
@@ -76,6 +76,7 @@
                 </span>
             </button>
         @endif
+        <x-coven::theme-switch class="px-3 py-2" />
         @if ($adminUrl)
             <a href="{{ $adminUrl }}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
                 <x-coven::icon name="shield" class="size-4 text-ink-muted" /> {{ __('Administration') }}

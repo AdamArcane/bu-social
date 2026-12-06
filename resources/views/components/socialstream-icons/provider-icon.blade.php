@@ -1,4 +1,4 @@
-<div class="text-gray-900">
+<span class="cs-provider-icon" aria-hidden="true">
     @switch($provider)
         @case(\JoelButcher\Socialstream\Providers::bitbucket())
             <x-socialstream-icons.bitbucket {{ $attributes }} />
@@ -35,4 +35,4 @@
             <x-socialstream-icons.twitter {{$attributes}} />
             @break
     @endswitch
-</div>
+</span>
