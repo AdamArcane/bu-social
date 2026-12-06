@@ -13,7 +13,7 @@ final class Avatar
     public static function url(Profile $profile, ?Model $user): ?string
     {
         if (is_string($profile->avatar_path) && $profile->avatar_path !== '') {
-            return str_starts_with($profile->avatar_path, 'http') ? $profile->avatar_path : self::local(Storage::disk('public')->url($profile->avatar_path));
+            return str_starts_with($profile->avatar_path, 'http') ? $profile->avatar_path : self::local(Storage::disk(ImageStore::diskName())->url($profile->avatar_path));
         }
 
         // Only an uploaded photo: Jetstream's fallback is a third-party initials service,

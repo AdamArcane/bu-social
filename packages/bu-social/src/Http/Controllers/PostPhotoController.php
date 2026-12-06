@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace bu\Social\Http\Controllers;
+
+use bu\Social\Feed\VisiblePosts;
+use bu\Social\Support\ImageStore;
+use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * The photo inside a post, for people the post is for. The file sits on the private disk, so the
+ * only way to it is through this check, whichever disk that is (local, or a private R2 bucket).
+ */
+final class PostPhotoController
+{
+    public function __invoke(string $post, GetProfile $profiles, VisiblePosts $visible): StreamedResponse
+    {
+        $viewer = $profiles->forUser((int) auth()->id());
+        $publication = $visible->anywhere($viewer)->whereNotNull('photo_path')->findOrFail($post);
+
+        $disk = (new ImageStore)->disk(private: true);
+        abort_unless($disk->exists($publication->photo_path), 404);
+
+        $contentType = $disk->mimeType($publication->photo_path);
+        abort_unless(in_array($contentType, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+        return $disk->response($publication->photo_path, headers: [
+            'Content-Type' => $contentType,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+}

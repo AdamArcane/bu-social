@@ -32,6 +32,27 @@ return [
     ],
 
     /*
+     * Uploaded photos. Every upload is resized and re-encoded (WebP) before it is stored, and the
+     * original is never kept. Both disks default to local storage, so nothing changes until a
+     * bucket is configured: set BU_MEDIA_DISK=r2 (see the r2 disk in config/filesystems.php) to
+     * serve avatars from Cloudflare R2. Photos inside posts are only for the people the post is
+     * for, so they stay behind a permission check and live on the private disk.
+     */
+    'media' => [
+        // Public files, such as avatars, served straight from the disk's public URL (a CDN for r2).
+        'disk' => env('BU_MEDIA_DISK', 'public'),
+        // Files served only through the app after a permission check, such as photos in posts.
+        'private_disk' => env('BU_MEDIA_PRIVATE_DISK', 'local'),
+        // Longest edge, in pixels, by kind of upload.
+        'sizes' => [
+            'avatar' => (int) env('BU_MEDIA_AVATAR_SIZE', 512),
+            'photo' => (int) env('BU_MEDIA_PHOTO_SIZE', 1600),
+        ],
+        // WebP and JPEG quality, 40 to 100.
+        'quality' => (int) env('BU_MEDIA_QUALITY', 82),
+    ],
+
+    /*
      * Donations. BU Social is free for everyone and carries no ads; members who can spare a little
      * keep it running. Nothing about donating appears anywhere until a URL is set, here or by an
      * administrator under Admin > Settings > Donations (which wins over this file).

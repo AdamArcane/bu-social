@@ -2,6 +2,7 @@
 
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
+use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Http\Middleware\EnsureOnboarded;
@@ -31,6 +32,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
     ->group(function (): void {
         Route::livewire('/home', Home::class)->name('bu.home');
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post');
+        Route::get('/posts/{post}/photo', PostPhotoController::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.photo');
         Route::livewire('/people', People::class)->name('bu.people');
         Route::livewire('/privacy', Privacy::class)->name('bu.privacy');
         Route::livewire('/settings/profile', EditProfile::class)->name('bu.settings.profile');
