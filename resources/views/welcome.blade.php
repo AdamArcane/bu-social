@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="You don’t have to fit in to belong. Find groups, have real conversations, and get to know people at your own pace.">
-    <title>Coven Social</title>
+    <title>{{ config('coven.brand.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
     @fonts
     <link rel="stylesheet" href="{{ asset('css/coven-foundation.css') }}?v={{ filemtime(public_path('css/coven-foundation.css')) }}">
@@ -13,10 +13,10 @@
 <body class="coven-public">
     <header class="coven-public-header">
         <div class="coven-wrap coven-public-bar">
-            <a href="{{ url('/') }}" aria-label="Coven Social home"><x-coven-brand /></a>
+            <a href="{{ url('/') }}" aria-label="{{ __(':brand home', ['brand' => config('coven.brand.name')]) }}"><x-coven-brand /></a>
             <nav aria-label="Primary" class="coven-public-nav">
                 @auth
-                    <a class="coven-button coven-button-primary" href="{{ route('dashboard') }}">Open Coven Social</a>
+                    <a class="coven-button coven-button-primary" href="{{ route('dashboard') }}">{{ __('Open :brand', ['brand' => config('coven.brand.name')]) }}</a>
                 @else
                     @if (Route::has('login'))
                         <a class="coven-button coven-button-secondary" href="{{ route('login') }}">Log in</a>

@@ -31,7 +31,7 @@ class AppPanelProvider extends PanelProvider
         return $panel
             ->id('app')
             ->path('app')
-            ->brandName('Coven Social')
+            ->brandName(fn (): string => (string) config('coven.brand.name'))
             ->favicon(asset('images/coven-mark.svg'))
             ->brandLogo(fn () => view('filament.app.partials.brand'))
             ->topbar(false)

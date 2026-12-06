@@ -6,7 +6,7 @@ return [
      * so a rename is one environment variable rather than a search-and-replace.
      */
     'brand' => [
-        'name' => env('COVEN_BRAND_NAME', 'Coven Social'),
+        'name' => env('COVEN_BRAND_NAME', 'BU Social'),
         'tagline' => env('COVEN_BRAND_TAGLINE', 'A quieter place to talk, listen and lift each other up.'),
     ],
 

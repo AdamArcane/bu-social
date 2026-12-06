@@ -1,9 +1,9 @@
 <?php
 
-it('renders the Coven Social landing at /', function () {
+it('renders the branded landing at /', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSee('Coven Social')
+        ->assertSee('BU Social')
         ->assertSeeText('You don’t have to fit in to belong.')
         ->assertSee('Create an account')
         ->assertSee('The Front Porch');
