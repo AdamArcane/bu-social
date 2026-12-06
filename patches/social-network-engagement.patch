@@ -1,0 +1,52 @@
+diff --git a/database/migrations/2026_08_25_010000_allow_multiple_comments.php b/database/migrations/2026_08_25_010000_allow_multiple_comments.php
+index a31b15d06ec76aaf6cf9bbfd8f517127b63f792d..4216f2647904a13cf9d3c1e7f0224f3524973a5e 100644
+--- a/database/migrations/2026_08_25_010000_allow_multiple_comments.php
++++ b/database/migrations/2026_08_25_010000_allow_multiple_comments.php
+@@ -10,6 +10,11 @@ return new class() extends Migration
+ {
+     public function up(): void
+     {
++        // MySQL uses the unique index for the actor foreign key until a
++        // dedicated supporting index exists.
++        Schema::table('social_engagements', function (Blueprint $table): void {
++            $table->index('actor_profile_id', 'social_engagements_actor_profile_fk_idx');
++        });
+         Schema::table('social_engagements', function (Blueprint $table): void {
+             $table->dropUnique('social_engagement_unique_actor_target');
+         });
+diff --git a/module.json b/module.json
+index ddfa11f359ebee3dad2906d65cc2992298f18db1..9cbacb0fd4823ec14e55c563713d19b7503f2ba5 100644
+--- a/module.json
++++ b/module.json
+@@ -25,5 +25,6 @@
+     "Counters",
+     "Abuse limits"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }
+diff --git a/src/Models/Engagement.php b/src/Models/Engagement.php
+index 3ecb02936c91c290711ebcd93e3b649bd3487176..fe9c71264522f52cbff4923e8764723fd74eb780 100644
+--- a/src/Models/Engagement.php
++++ b/src/Models/Engagement.php
+@@ -5,6 +5,8 @@ declare(strict_types=1);
+ namespace Liberu\SocialNetwork\Engagement\Models;
+ 
+ use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use Liberu\SocialNetwork\Profiles\Models\Profile;
+ 
+ final class Engagement extends Model
+ {
+@@ -15,4 +17,10 @@ final class Engagement extends Model
+     protected $keyType = 'string';
+ 
+     protected $fillable = ['id', 'actor_profile_id', 'target_type', 'target_id', 'kind', 'reaction_type', 'body'];
++
++    /** @return BelongsTo<Profile, $this> */
++    public function actor(): BelongsTo
++    {
++        return $this->belongsTo(Profile::class, 'actor_profile_id');
++    }
+ }

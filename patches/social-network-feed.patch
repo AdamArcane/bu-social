@@ -1,0 +1,258 @@
+diff --git a/composer.json b/composer.json
+index 54ed16960441e3b38155e212bbe3987e0a14a508..7e109622f8efe33b262c90342767071cb18309b7 100644
+--- a/composer.json
++++ b/composer.json
+@@ -9,7 +9,11 @@
+     "illuminate/database": "^13.38.0",
+     "illuminate/events": "^13.38.0",
+     "illuminate/support": "^13.38.0",
+-    "liberusoftware/module-social-network-profiles": "^0.1"
++    "liberusoftware/module-social-network-profiles": "^0.1",
++    "liberusoftware/module-social-network-publishing": "^0.1",
++    "liberusoftware/module-social-network-social-graph": "^0.1",
++    "liberusoftware/module-social-network-engagement": "^0.1",
++    "liberusoftware/module-social-network-notifications": "^0.1"
+   },
+   "autoload": {
+     "psr-4": {
+diff --git a/module.json b/module.json
+index 9a196551766f8070eb30b2ea4a91e0df8a59550e..2fe12a075567bad4ededa286e5e4ebff615703f4 100644
+--- a/module.json
++++ b/module.json
+@@ -10,7 +10,11 @@
+     "php": "^8.5",
+     "laravel": "^13.0",
+     "packages": {
+-      "liberusoftware/module-social-network-profiles": "^0.1"
++      "liberusoftware/module-social-network-profiles": "^0.1",
++      "liberusoftware/module-social-network-publishing": "^0.1",
++      "liberusoftware/module-social-network-social-graph": "^0.1",
++      "liberusoftware/module-social-network-engagement": "^0.1",
++      "liberusoftware/module-social-network-notifications": "^0.1"
+     }
+   },
+   "capabilities": [
+@@ -23,5 +27,6 @@
+     "Cursors",
+     "Visibility filters"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }
+diff --git a/src/Actions/GetFollowingPosts.php b/src/Actions/GetFollowingPosts.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..e91035adee492d2c46a8045f0086b0abf4412f7f
+--- /dev/null
++++ b/src/Actions/GetFollowingPosts.php
+@@ -0,0 +1,59 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Liberu\SocialNetwork\Feed\Actions;
++
++use Illuminate\Database\Eloquent\Builder;
++use Illuminate\Pagination\CursorPaginator;
++use Liberu\SocialNetwork\Feed\Contracts\FeedAuthorizer;
++use Liberu\SocialNetwork\Profiles\Models\Profile;
++use Liberu\SocialNetwork\Publishing\Models\Publication;
++use Liberu\SocialNetwork\SocialGraph\Models\Block;
++use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
++
++final readonly class GetFollowingPosts
++{
++    public function __construct(private FeedAuthorizer $authorizer) {}
++
++    /** @return CursorPaginator<int, Publication> */
++    public function handle(Profile $viewer): CursorPaginator
++    {
++        return $this->query($viewer)->latest('published_at')->orderByDesc('id')
++            ->cursorPaginate(20, cursorName: 'posts');
++    }
++
++    /** @return Builder<Publication> */
++    public function query(Profile $viewer): Builder
++    {
++        $this->authorizer->view($viewer);
++
++        $viewerId = $viewer->getKey();
++        $following = Relationship::query()
++            ->select('target_profile_id')
++            ->where('source_profile_id', $viewerId)
++            ->where('relationship_type', 'follow')
++            ->where('status', 'accepted');
++
++        return Publication::query()
++            ->with('author')
++            ->where('kind', 'post')
++            ->where('state', 'published')
++            ->where('published_at', '<=', now())
++            ->where(fn (Builder $posts) => $posts->where('body', '<>', '')->orWhereNotNull('photo_path'))
++            ->where(function (Builder $posts) use ($viewer, $viewerId, $following): void {
++                $posts->where('author_profile_id', $viewerId)
++                    ->orWhere(function (Builder $posts) use ($viewer, $viewerId, $following): void {
++                        $posts->whereIn('author_profile_id', $following)
++                            ->whereIn('audience', ['public', 'followers'])
++                            ->whereNotIn('author_profile_id', Block::query()->select('target_profile_id')->where('source_profile_id', $viewerId))
++                            ->whereNotIn('author_profile_id', Block::query()->select('source_profile_id')->where('target_profile_id', $viewerId))
++                            ->whereNotIn('author_profile_id', $viewer->blockedProfiles()->select('social_profiles.id')->getQuery())
++                            ->whereNotIn('author_profile_id', $viewer->blockedByProfiles()->select('social_profiles.id')->getQuery())
++                            ->whereHas('author', fn (Builder $author) => $author
++                                ->where('lifecycle_state', 'active')
++                                ->whereIn('visibility', ['public', 'followers']));
++                    });
++            });
++    }
++}
+diff --git a/src/Actions/InteractWithFollowingPost.php b/src/Actions/InteractWithFollowingPost.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..506f3a7729b5a6774e92e3e69cbc660ac88d509a
+--- /dev/null
++++ b/src/Actions/InteractWithFollowingPost.php
+@@ -0,0 +1,90 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Liberu\SocialNetwork\Feed\Actions;
++
++use Illuminate\Database\Eloquent\Builder;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Gate;
++use Liberu\SocialNetwork\Engagement\Actions\CreateEngagement;
++use Liberu\SocialNetwork\Engagement\Actions\DeleteEngagement;
++use Liberu\SocialNetwork\Engagement\Models\Engagement;
++use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
++use Liberu\SocialNetwork\Profiles\Models\Profile;
++use Liberu\SocialNetwork\SocialGraph\Models\Block;
++
++final readonly class InteractWithFollowingPost
++{
++    public function __construct(
++        private GetFollowingPosts $posts,
++        private CreateEngagement $create,
++        private DeleteEngagement $delete,
++        private CreateNotification $notify,
++    ) {}
++
++    public function like(Profile $viewer, string $postId, bool $like): void
++    {
++        Gate::authorize('social-network.engagement.create', [$viewer]);
++
++        DB::transaction(function () use ($viewer, $postId, $like): void {
++            $post = $this->posts->query($viewer)->lockForUpdate()->findOrFail($postId);
++            $attributes = ['kind' => 'reaction', 'reaction_type' => 'like', 'target_type' => 'publication', 'target_id' => $post->getKey()];
++            $existing = Engagement::query()->where($attributes)->where('actor_profile_id', $viewer->getKey())->first();
++
++            if ($like && $existing === null) {
++                $this->create->handle($viewer, $attributes);
++            } elseif (! $like && $existing !== null) {
++                $this->delete->handle($viewer, $existing);
++            }
++        });
++    }
++
++    public function comment(Profile $viewer, string $postId, string $body, ?string $parentId): void
++    {
++        DB::transaction(function () use ($viewer, $postId, $body, $parentId): void {
++            $post = $this->posts->query($viewer)->findOrFail($postId);
++            $parent = $parentId === null ? null : $this->comments($viewer, $postId)->findOrFail($parentId);
++
++            $this->create->handle($viewer, [
++                'kind' => $parent === null ? 'comment' : 'reply',
++                'target_type' => $parent === null ? 'publication' : 'engagement',
++                'target_id' => $parent?->getKey() ?? $post->getKey(),
++                'body' => $body,
++            ]);
++
++            if (! config()->has('social-network-notifications.channels')) {
++                return;
++            }
++
++            if ($post->author_profile_id !== $viewer->getKey()) {
++                $kind = $parent?->actor_profile_id === $post->author_profile_id ? 'comment_reply' : 'post_comment';
++                $this->notify->handle($post->author_profile_id, $kind, ['publication_id' => $postId]);
++            }
++
++            if ($parent !== null && $parent->actor_profile_id !== $viewer->getKey()
++                && $parent->actor_profile_id !== $post->author_profile_id) {
++                $this->notify->handle($parent->actor_profile_id, 'comment_reply', ['publication_id' => $postId]);
++            }
++        });
++    }
++
++    /** @return Builder<Engagement> */
++    public function comments(Profile $viewer, string $postId): Builder
++    {
++        return $this->visibleEngagements($viewer)->where([
++            'kind' => 'comment', 'target_type' => 'publication', 'target_id' => $postId,
++        ]);
++    }
++
++    /** @return Builder<Engagement> */
++    public function visibleEngagements(Profile $viewer): Builder
++    {
++        return Engagement::query()
++            ->whereNotIn('actor_profile_id', Block::query()->where('source_profile_id', $viewer->getKey())->select('target_profile_id'))
++            ->whereNotIn('actor_profile_id', Block::query()->where('target_profile_id', $viewer->getKey())->select('source_profile_id'))
++            ->whereNotIn('actor_profile_id', $viewer->blockedProfiles()->select('social_profiles.id')->getQuery())
++            ->whereNotIn('actor_profile_id', $viewer->blockedByProfiles()->select('social_profiles.id')->getQuery())
++            ->whereHas('actor', fn (Builder $actor) => $actor->where('lifecycle_state', 'active')->orWhereKey($viewer->getKey()));
++    }
++}
+diff --git a/src/Actions/PublishFollowingPost.php b/src/Actions/PublishFollowingPost.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..88f4d78ff76a4c8a89bdccfb0a3bf94deae68349
+--- /dev/null
++++ b/src/Actions/PublishFollowingPost.php
+@@ -0,0 +1,49 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Liberu\SocialNetwork\Feed\Actions;
++
++use Illuminate\Http\UploadedFile;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Storage;
++use Illuminate\Validation\ValidationException;
++use Liberu\SocialNetwork\Profiles\Models\Profile;
++use Liberu\SocialNetwork\Publishing\Actions\CreatePublication;
++use Liberu\SocialNetwork\Publishing\Actions\PublishPublication;
++use Throwable;
++
++final readonly class PublishFollowingPost
++{
++    public function __construct(private CreatePublication $create, private PublishPublication $publish) {}
++
++    public function handle(Profile $author, string $body, ?UploadedFile $photo, string $alt): void
++    {
++        $attributes = ['kind' => 'post', 'audience' => 'followers', 'body' => $body];
++        $path = null;
++
++        if ($photo !== null) {
++            $path = $photo->store('following-photos', ['disk' => 'local', 'visibility' => 'private']);
++
++            if ($path === false) {
++                throw ValidationException::withMessages(['photo' => 'The photo could not be saved. Try again.']);
++            }
++        }
++
++        try {
++            DB::transaction(function () use ($author, $attributes, $path, $alt): void {
++                $post = $path === null
++                    ? $this->create->handle($author, $attributes)
++                    : $this->create->withPhoto($author, $attributes, $path, $alt);
++
++                $this->publish->handle($author, $post);
++            });
++        } catch (Throwable $exception) {
++            if ($path !== null) {
++                Storage::disk('local')->delete($path);
++            }
++
++            throw $exception;
++        }
++    }
++}

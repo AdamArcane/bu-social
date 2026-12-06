@@ -1,0 +1,12 @@
+diff --git a/module.json b/module.json
+index 42af7e2d92c1611800762438f7069ee2c5b0c599..71f66df6ed4a293a1ae8f75922c1a25683634789 100644
+--- a/module.json
++++ b/module.json
+@@ -24,5 +24,6 @@
+     "Quiet hours",
+     "Read state"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }

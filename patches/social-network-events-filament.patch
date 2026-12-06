@@ -1,0 +1,7 @@
+diff --git a/resources/views/pages/events.blade.php b/resources/views/pages/events.blade.php
+index e38f13750e433c7d1d4d831277a18fbf45146e5b..b8ccbcae0d1ded9816c3f0b062188aa5578b07c0 100644
+--- a/resources/views/pages/events.blade.php
++++ b/resources/views/pages/events.blade.php
+@@ -1 +1 @@
+-<x-filament-panels::page><div class="space-y-2">@foreach($this->events() as $event)<div>{{ $event->title }} — {{ $event->starts_at }}</div>@endforeach</div></x-filament-panels::page>
++<x-filament-panels::page><div class="space-y-2">@foreach(app()->call([$this, 'events']) as $event)<div>{{ $event->title }} — {{ $event->starts_at }}</div>@endforeach</div></x-filament-panels::page>

@@ -1,0 +1,432 @@
+diff --git a/composer.json b/composer.json
+index 3f30fc5ead00be2492ff7ed1e8e6bb80a1d139a9..30c01a82d6b4a5227fbd1b31a44fcf3e46e5c13e 100644
+--- a/composer.json
++++ b/composer.json
+@@ -8,7 +8,8 @@
+     "php": "^8.5",
+     "filament/filament": "^5.11.0",
+     "liberusoftware/module-social-network-feed": "^0.1",
+-    "liberusoftware/module-social-network-profiles": "^0.1"
++    "liberusoftware/module-social-network-profiles": "^0.1",
++    "liberusoftware/module-social-network-publishing": "^0.1"
+   },
+   "autoload": {
+     "psr-4": {
+diff --git a/module.json b/module.json
+index 320f329698492ac2481408020fad4b4212b22cbd..a24338d88336b54370278acff26f5e421eff113f 100644
+--- a/module.json
++++ b/module.json
+@@ -11,7 +11,8 @@
+     "laravel": "^13.0",
+     "packages": {
+       "liberusoftware/module-social-network-feed": "^0.1",
+-      "liberusoftware/module-social-network-profiles": "^0.1"
++      "liberusoftware/module-social-network-profiles": "^0.1",
++      "liberusoftware/module-social-network-publishing": "^0.1"
+     }
+   },
+   "presentation": {
+diff --git a/resources/views/pages/entries.blade.php b/resources/views/pages/entries.blade.php
+index 008a934b9c027cf41d6fb77173e66a2d37f4e612..e9cbf209affdd19f4e46a8ec5d093593630cf277 100644
+--- a/resources/views/pages/entries.blade.php
++++ b/resources/views/pages/entries.blade.php
+@@ -1 +1,114 @@
+-<x-filament-panels::page><div class="space-y-2">@foreach($this->entries() as $entry)<div>{{ $entry->item_type }}: {{ $entry->item_id }} — {{ $entry->rank }}</div>@endforeach</div></x-filament-panels::page>
++<x-filament-panels::page>
++    <div class="coven-feed coven-feed-narrow coven-following mx-auto flex w-full max-w-2xl flex-col gap-4">
++        @if ($selectedPost)
++            <x-filament::link :href="route('filament.app.pages.entries')" icon="heroicon-o-arrow-left">{{ __('Back to Following') }}</x-filament::link>
++        @endif
++
++        @if ($canPublish)
++            <x-filament::section>
++                <form wire:submit="publish" class="coven-feed-composer flex flex-col gap-3">
++                    <label for="feed-post-body" class="text-base font-semibold">{{ __('Write a post') }}</label>
++                    <x-filament::input.wrapper :valid="! $errors->has('body')">
++                        <textarea
++                            id="feed-post-body"
++                            wire:model="body"
++                            rows="3"
++                            maxlength="10000"
++                            aria-required="{{ $photo === null ? 'true' : 'false' }}"
++                            aria-invalid="{{ $errors->has('body') ? 'true' : 'false' }}"
++                            @error('body') aria-describedby="feed-post-error" @enderror
++                            placeholder="{{ __('Share something with your followers…') }}"
++                            class="block w-full rounded-lg border-0 bg-transparent px-3 py-2 text-sm focus:ring-0"
++                        ></textarea>
++                    </x-filament::input.wrapper>
++                    @error('body')
++                        <p id="feed-post-error" class="text-sm text-danger-600 dark:text-danger-400" role="alert">{{ $message }}</p>
++                    @enderror
++                    <label for="feed-post-photo" class="text-sm font-semibold">{{ __('Photo') }}</label>
++                    <input id="feed-post-photo" type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="text-sm" />
++                    @error('photo')
++                        <p class="text-sm text-danger-600" role="alert">{{ $message }}</p>
++                    @enderror
++                    @if ($photo)
++                        <label for="feed-post-alt" class="text-sm font-semibold">{{ __('Alt text') }}</label>
++                        <input id="feed-post-alt" type="text" wire:model="photoAlt" maxlength="500" required
++                            placeholder="{{ __('Describe what is in the photo') }}" class="rounded-lg border border-gray-500 bg-transparent p-2 text-sm" />
++                        @error('photoAlt')
++                            <p class="text-sm text-danger-600" role="alert">{{ $message }}</p>
++                        @enderror
++                    @endif
++                    <footer class="flex flex-wrap items-center justify-between gap-2">
++                        <span class="coven-composer-audience inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
++                            <x-filament::icon icon="heroicon-o-user-group" class="h-4 w-4" aria-hidden="true" />
++                            {{ __('Followers') }}
++                        </span>
++                        <x-filament::button type="submit" icon="heroicon-o-paper-airplane" wire:loading.attr="disabled" wire:target="photo,publish">{{ __('Post') }}</x-filament::button>
++                    </footer>
++                </form>
++            </x-filament::section>
++        @endif
++
++        <section class="coven-following-stream" aria-label="{{ __('Following posts') }}">
++            @forelse (($selectedPost ? [$selectedPost] : $posts) as $post)
++                <article class="coven-feed-post" wire:key="feed-post-{{ $post->getKey() }}">
++                    <header class="coven-post-header flex items-center gap-3">
++                        <span class="coven-avatar flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 font-semibold text-primary-700 dark:bg-primary-950 dark:text-primary-300" aria-hidden="true">{{ Str::upper(Str::substr($post->author->handle, 0, 1)) }}</span>
++                        <div class="coven-post-author grid">
++                            @if (Route::has('filament.app.pages.member-profile'))
++                                <x-filament::link :href="route('filament.app.pages.member-profile', ['profileId' => $post->author->getKey()])">{{ '@' . $post->author->handle }}</x-filament::link>
++                            @else
++                                <span class="font-semibold">{{ '@' . $post->author->handle }}</span>
++                            @endif
++                            <time datetime="{{ $post->published_at->toIso8601String() }}" title="{{ $post->published_at->toDayDateTimeString() }}" class="text-sm text-gray-500 dark:text-gray-400">
++                                {{ $post->published_at->diffForHumans() }}
++                            </time>
++                        </div>
++                    </header>
++                    @if (filled($post->body))
++                        <p class="coven-post-body mt-3 whitespace-pre-wrap wrap-break-word">{{ $post->body }}</p>
++                    @endif
++                    @if ($post->photo_path)
++                        <img src="{{ route('filament.app.following.photo', ['postId' => $post->getKey()]) }}"
++                            alt="{{ $post->photo_alt }}" loading="lazy" decoding="async"
++                            class="coven-post-photo" />
++                    @endif
++                    @if ($canInteract)
++                        @php($liked = isset($likedPosts[$post->getKey()]))
++                        <footer class="mt-3 flex flex-wrap items-center gap-3">
++                            <x-filament::button size="sm" :color="$liked ? 'primary' : 'gray'" icon="heroicon-o-heart"
++                                aria-pressed="{{ $liked ? 'true' : 'false' }}"
++                                wire:click="setLike('{{ $post->getKey() }}', {{ $liked ? 'false' : 'true' }})" wire:loading.attr="disabled">
++                                {{ __('Like') }} · {{ $likeCounts[$post->getKey()] ?? 0 }}
++                            </x-filament::button>
++                            @unless ($selectedPost)
++                                <x-filament::link :href="route('filament.app.pages.entries', ['post' => $post->getKey()])" icon="heroicon-o-chat-bubble-left">{{ __('Comments') }}</x-filament::link>
++                            @endunless
++                        </footer>
++                        @error('like.'.$post->getKey())
++                            <p role="alert" class="mt-2 text-sm text-danger-600">{{ $message }}</p>
++                        @enderror
++                    @endif
++                </article>
++            @empty
++                <x-filament::section>
++                    <div class="coven-empty flex flex-col items-center gap-2 py-5 text-center">
++                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-rectangle-stack" class="h-5 w-5" aria-hidden="true" /></span>
++                        <h2 class="coven-empty-title font-semibold">{{ __('No posts yet') }}</h2>
++                        <p class="coven-muted text-sm text-gray-500 dark:text-gray-400">{{ __('Posts from you and the people you follow will appear here.') }}</p>
++                        @if (Route::has('filament.app.pages.member-search'))
++                            <x-filament::button :href="route('filament.app.pages.member-search')" tag="a" color="gray">{{ __('Find people') }}</x-filament::button>
++                        @endif
++                    </div>
++                </x-filament::section>
++            @endforelse
++        </section>
++
++        @if ($comments !== null)
++            @include('social-network-feed-filament::pages.partials.comments')
++        @endif
++
++        @if ($posts?->hasPages())
++            <x-filament::pagination :paginator="$posts" />
++        @endif
++    </div>
++</x-filament-panels::page>
+diff --git a/resources/views/pages/partials/comments.blade.php b/resources/views/pages/partials/comments.blade.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..a42e4b5092a74cce4a3b7d184311f82caa3993b9
+--- /dev/null
++++ b/resources/views/pages/partials/comments.blade.php
+@@ -0,0 +1,53 @@
++<x-filament::section>
++    <h2 class="text-base font-semibold">{{ __('Comments') }}</h2>
++
++    <form wire:submit="submitComment" class="mt-3 flex flex-col gap-2">
++        @if ($replyTo)
++            @php($parent = $comments->firstWhere('id', $replyTo))
++            <div class="flex flex-wrap items-center gap-2">
++                <span>{{ $parent ? __('Replying to :handle', ['handle' => '@'.$parent->actor->handle]) : __('Replying to a comment') }}</span>
++                <x-filament::button size="sm" color="gray" wire:click="$set('replyTo', null)">{{ __('Cancel reply') }}</x-filament::button>
++            </div>
++        @endif
++        <label for="feed-comment-body">{{ $replyTo ? __('Write a reply') : __('Write a comment') }}</label>
++        <textarea id="feed-comment-body" wire:model="commentBody" rows="3"
++            maxlength="{{ config('social-network-engagement.comment_max_length', 10000) }}" required
++            class="w-full rounded-lg border border-gray-500 bg-transparent p-2"></textarea>
++        @error('commentBody')
++            <p class="text-sm text-danger-600" role="alert">{{ $message }}</p>
++        @enderror
++        @error('replyTo')
++            <p class="text-sm text-danger-600" role="alert">{{ $message }}</p>
++        @enderror
++        <div><x-filament::button type="submit">{{ $replyTo ? __('Post reply') : __('Post comment') }}</x-filament::button></div>
++    </form>
++
++    <ul class="mt-4 space-y-4">
++        @forelse ($comments as $comment)
++            <li wire:key="comment-{{ $comment->getKey() }}">
++                <p class="font-semibold">{{ '@'.$comment->actor->handle }}</p>
++                <p class="whitespace-pre-wrap wrap-break-word">{{ $comment->body }}</p>
++                <x-filament::button size="sm" color="gray" wire:click="$set('replyTo', '{{ $comment->getKey() }}')"
++                    x-on:click="document.getElementById('feed-comment-body').focus()">
++                    {{ __('Reply') }}
++                </x-filament::button>
++                @if ($replies->has($comment->getKey()))
++                    <ul class="mt-2 space-y-3 border-s ps-4" aria-label="{{ __('Replies') }}">
++                        @foreach ($replies->get($comment->getKey()) as $reply)
++                            <li wire:key="reply-{{ $reply->getKey() }}">
++                                <p class="font-semibold">{{ '@'.$reply->actor->handle }}</p>
++                                <p class="whitespace-pre-wrap wrap-break-word">{{ $reply->body }}</p>
++                            </li>
++                        @endforeach
++                    </ul>
++                @endif
++            </li>
++        @empty
++            <li class="coven-muted">{{ __('No comments yet.') }}</li>
++        @endforelse
++    </ul>
++
++    @if ($comments->hasPages())
++        <x-filament::pagination :paginator="$comments" />
++    @endif
++</x-filament::section>
+diff --git a/src/FeedFilamentPlugin.php b/src/FeedFilamentPlugin.php
+index a2e6ccceeb0cd8e0b666a1d1f1b6fb14ffd00711..3bda5a23b5fd2dd3a37517fc49913e2678c92847 100644
+--- a/src/FeedFilamentPlugin.php
++++ b/src/FeedFilamentPlugin.php
+@@ -6,6 +6,7 @@ namespace Liberu\SocialNetwork\Feed\Filament;
+ 
+ use Filament\Contracts\Plugin;
+ use Filament\Panel;
++use Illuminate\Support\Facades\Route;
+ 
+ final class FeedFilamentPlugin implements Plugin
+ {
+@@ -21,7 +22,11 @@ final class FeedFilamentPlugin implements Plugin
+ 
+     public function register(Panel $panel): void
+     {
+-        $panel->pages([Pages\Entries::class]);
++        $panel->pages([Pages\Entries::class])
++            ->authenticatedRoutes(function (): void {
++                Route::get('following/photos/{postId}', Http\ShowFollowingPhoto::class)
++                    ->whereUuid('postId')->name('following.photo');
++            });
+     }
+ 
+     public function boot(Panel $panel): void {}
+diff --git a/src/Http/ShowFollowingPhoto.php b/src/Http/ShowFollowingPhoto.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..515b7f9aec0ff7d07cb06256eb8644a56abe944a
+--- /dev/null
++++ b/src/Http/ShowFollowingPhoto.php
+@@ -0,0 +1,32 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Liberu\SocialNetwork\Feed\Filament\Http;
++
++use Illuminate\Support\Facades\Storage;
++use Liberu\SocialNetwork\Feed\Actions\GetFollowingPosts;
++use Liberu\SocialNetwork\Feed\Filament\Pages\Entries;
++use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
++use Symfony\Component\HttpFoundation\StreamedResponse;
++
++final class ShowFollowingPhoto
++{
++    public function __invoke(string $postId, GetProfile $get, GetFollowingPosts $posts): StreamedResponse
++    {
++        abort_unless(Entries::canAccess(), 403);
++        $viewer = $get->forUser(auth()->id());
++        $post = $posts->query($viewer)->whereNotNull('photo_path')->findOrFail($postId);
++
++        $disk = Storage::disk('local');
++        abort_unless($disk->exists($post->photo_path), 404);
++        $contentType = $disk->mimeType($post->photo_path);
++        abort_unless(in_array($contentType, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
++
++        return $disk->response($post->photo_path, headers: [
++            'Content-Type' => $contentType,
++            'Cache-Control' => 'private, no-store',
++            'X-Content-Type-Options' => 'nosniff',
++        ]);
++    }
++}
+diff --git a/src/Pages/Entries.php b/src/Pages/Entries.php
+index ede3054ff5a6e5bec51b73f9ac3c8f9e1db96cd4..b128a8d6a85beb5d6abd686372bfb17bbea056e3 100644
+--- a/src/Pages/Entries.php
++++ b/src/Pages/Entries.php
+@@ -5,18 +5,154 @@ declare(strict_types=1);
+ namespace Liberu\SocialNetwork\Feed\Filament\Pages;
+ 
+ use Filament\Pages\Page;
+-use Liberu\SocialNetwork\Feed\Models\FeedEntry;
++use Illuminate\Http\UploadedFile;
++use Illuminate\Support\Facades\Gate;
++use Illuminate\Support\Str;
++use InvalidArgumentException;
++use Liberu\SocialNetwork\Feed\Actions\GetFollowingPosts;
++use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
++use Liberu\SocialNetwork\Feed\Actions\PublishFollowingPost;
++use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
++use Liberu\SocialNetwork\Profiles\Models\Profile;
++use Livewire\Attributes\Url;
++use Livewire\WithFileUploads;
++use Livewire\WithPagination;
+ 
+ final class Entries extends Page
+ {
++    use WithFileUploads;
++    use WithPagination;
++
+     protected string $view = 'social-network-feed-filament::pages.entries';
+ 
++    protected static ?string $title = 'Following Feed';
++
+     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
+ 
+     protected static string|\UnitEnum|null $navigationGroup = 'Social Network';
+ 
+-    public function entries(): mixed
++    public string $body = '';
++
++    public ?UploadedFile $photo = null;
++
++    public string $photoAlt = '';
++
++    #[Url(as: 'post')]
++    public ?string $postId = null;
++
++    public string $commentBody = '';
++
++    public ?string $replyTo = null;
++
++    public static function canAccess(): bool
++    {
++        return auth()->check()
++            && Gate::has(['social-network.feed.view', 'social-network.publishing.create', 'social-network.social-graph.follow']);
++    }
++
++    public function publish(PublishFollowingPost $publish): void
++    {
++        $viewer = $this->viewer();
++        Gate::authorize('social-network.feed.view', [$viewer]);
++        Gate::authorize('social-network.publishing.create', [$viewer]);
++
++        $this->body = trim($this->body);
++        $this->photoAlt = trim($this->photoAlt);
++        $this->validate([
++            'body' => [$this->photo === null ? 'required' : 'nullable', 'string', 'max:10000'],
++            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
++            'photoAlt' => ['required_with:photo', 'string', 'max:500'],
++        ], [], ['photoAlt' => 'alt text']);
++
++        $publish->handle($viewer, $this->body, $this->photo, $this->photoAlt);
++
++        $this->reset('body', 'photo', 'photoAlt');
++        $this->setPage('', 'posts');
++    }
++
++    public function setLike(string $postId, bool $like): void
++    {
++        abort_unless(Str::isUuid($postId), 404);
++        $viewer = $this->viewer();
++        Gate::authorize('social-network.engagement.create', [$viewer]);
++        $this->resetErrorBag('like.'.$postId);
++
++        try {
++            app(InteractWithFollowingPost::class)->like($viewer, $postId, $like);
++        } catch (InvalidArgumentException $exception) {
++            $this->addError('like.'.$postId, $exception->getMessage());
++        }
++    }
++
++    public function submitComment(): void
++    {
++        abort_unless(Str::isUuid($this->postId ?? ''), 404);
++        $viewer = $this->viewer();
++        Gate::authorize('social-network.engagement.create', [$viewer]);
++        $this->commentBody = trim($this->commentBody);
++        $this->replyTo = $this->replyTo ?: null;
++        $validated = $this->validate([
++            'commentBody' => ['required', 'string', 'max:'.config('social-network-engagement.comment_max_length', 10000)],
++            'replyTo' => ['nullable', 'uuid'],
++        ]);
++
++        try {
++            app(InteractWithFollowingPost::class)->comment($viewer, $this->postId, $validated['commentBody'], $validated['replyTo']);
++        } catch (InvalidArgumentException $exception) {
++            $this->addError('commentBody', $exception->getMessage());
++
++            return;
++        }
++
++        $this->reset('commentBody', 'replyTo');
++        $this->resetPage('comments');
++    }
++
++    protected function getViewData(): array
+     {
+-        return FeedEntry::query()->latest()->limit(50)->get();
++        $viewer = $this->viewer();
++
++        $feed = app(GetFollowingPosts::class);
++        $canInteract = Gate::allows('social-network.engagement.create', [$viewer]);
++        $interact = $canInteract ? app(InteractWithFollowingPost::class) : null;
++        $post = null;
++        $comments = null;
++        $replies = collect();
++
++        if (filled($this->postId)) {
++            abort_unless(Str::isUuid($this->postId), 404);
++            $post = $feed->query($viewer)->findOrFail($this->postId);
++
++            if ($interact !== null) {
++                $comments = $interact->comments($viewer, $post->getKey())->with('actor')
++                    ->latest()->orderByDesc('id')->paginate(20, pageName: 'comments');
++                $replies = $interact->visibleEngagements($viewer)->where(['target_type' => 'engagement', 'kind' => 'reply'])
++                    ->whereIn('target_id', $comments->getCollection()->modelKeys())->with('actor')
++                    ->oldest()->orderBy('id')->get()->groupBy('target_id');
++            }
++        }
++
++        $posts = $post === null ? $feed->handle($viewer) : null;
++        $likes = $interact?->visibleEngagements($viewer)
++            ->where(['target_type' => 'publication', 'kind' => 'reaction', 'reaction_type' => 'like'])
++            ->whereIn('target_id', $post === null ? $posts->getCollection()->modelKeys() : [$post->getKey()]);
++
++        return [
++            'posts' => $posts,
++            'selectedPost' => $post,
++            'comments' => $comments,
++            'replies' => $replies,
++            'canInteract' => $canInteract,
++            'likeCounts' => $likes?->clone()->selectRaw('target_id, count(*) as total')->groupBy('target_id')->pluck('total', 'target_id') ?? [],
++            'likedPosts' => $likes?->where('actor_profile_id', $viewer->getKey())->pluck('target_id')->flip() ?? [],
++            'canPublish' => $post === null && Gate::allows('social-network.publishing.create', [$viewer]),
++        ];
++    }
++
++    private function viewer(): Profile
++    {
++        abort_unless(self::canAccess(), 403);
++
++        return app(GetProfile::class)->forUser(auth()->id());
+     }
+ }
