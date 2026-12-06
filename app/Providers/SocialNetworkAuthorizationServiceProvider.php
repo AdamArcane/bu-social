@@ -29,6 +29,12 @@ final class SocialNetworkAuthorizationServiceProvider extends ServiceProvider
                 return true;
             }
 
+            // Network-wide settings (deployment mode, terminology, feature policy) are for the
+            // people who can open /admin, never for every member of a team.
+            if (str_starts_with($ability, 'social-network.social-core.')) {
+                return method_exists($user, 'hasAdminAccess') && $user->hasAdminAccess();
+            }
+
             $subject = $arguments[0] ?? null;
 
             if ($subject instanceof Profile) {
