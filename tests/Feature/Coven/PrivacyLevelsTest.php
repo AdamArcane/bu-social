@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Feed\Models\FeedEntry;
-use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
+use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
@@ -27,7 +27,7 @@ use Livewire\Livewire;
 function privacyMember(string $name, ?string $handle = null): array
 {
     $user = covenMember($name);
-    $profile = app(GetProfile::class)->forUser($user->getKey());
+    $profile = app(ProfileRepository::class)->forUser($user->getKey());
     $profile->update(['handle' => $handle ?? Str::slug($name, '_')]);
 
     return [$user, $profile->refresh()];

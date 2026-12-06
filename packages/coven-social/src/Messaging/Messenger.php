@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Messaging;
 
-use App\Support\MemberProfileAccess;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
@@ -43,7 +43,7 @@ final readonly class Messenger
     public function canMessage(Profile $viewer, Profile $other): bool
     {
         return ! $viewer->is($other)
-            && MemberProfileAccess::visibleProfiles($viewer)->whereKey($other->getKey())->exists()
+            && app(Directory::class)->findable($viewer)->whereKey($other->getKey())->exists()
             && $this->reachability->allows((string) $viewer->getKey(), (string) $other->getKey(), $this->existingWith($viewer, $other));
     }
 

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberProfileAccess;
 use Coven\Social\Messaging\ConversationSummary;
 use Coven\Social\Messaging\Inbox;
 use Coven\Social\Messaging\MessagingRefused;
 use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\Presenter;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Contracts\View\View;
 use Liberu\SocialNetwork\Messaging\Models\Message;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -43,7 +43,7 @@ final class Conversation extends Component
         $viewer = $this->viewer();
 
         if ($handle !== null) {
-            $other = MemberProfileAccess::visibleProfiles($viewer)->whereRaw('lower(handle) = ?', [mb_strtolower($handle)])->first();
+            $other = app(Directory::class)->findable($viewer)->whereRaw('lower(handle) = ?', [mb_strtolower($handle)])->first();
             abort_if($other === null || ! $messenger->canMessage($viewer, $other), 404);
 
             if ($existing = $messenger->existingWith($viewer, $other)) {

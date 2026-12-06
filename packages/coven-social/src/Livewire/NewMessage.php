@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberDirectory;
-use App\Support\MemberProfileAccess;
 use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\Presenter;
 use Coven\Social\Messaging\SuggestedContacts;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Contracts\View\View;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -26,17 +25,17 @@ final class NewMessage extends Component
     public function render(SuggestedContacts $suggested, Messenger $messenger): View
     {
         $viewer = app(GetProfile::class)->forUser((int) auth()->id());
-        $results = MemberDirectory::search($viewer, $this->query, 15);
+        $results = app(Directory::class)->search($viewer, $this->query, 15);
 
         $people = $results !== null
             ? collect($results->items())
-            : MemberProfileAccess::visibleProfiles($viewer)->with('user')
+            : app(Directory::class)->findable($viewer)->with('user')
                 ->whereIn('id', $suggested->members((string) $viewer->getKey()))
                 ->orderBy('handle')->limit(self::SUGGESTIONS)->get();
 
         return view('coven::livewire.new-message', [
             'searched' => $results !== null,
-            'tooLong' => MemberDirectory::isTooLong($this->query),
+            'tooLong' => Directory::isTooLong($this->query),
             'people' => $people
                 // Leaves out people who only take messages from their own circle.
                 ->filter(fn (Profile $profile): bool => $messenger->canMessage($viewer, $profile))
