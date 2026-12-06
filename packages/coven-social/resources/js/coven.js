@@ -276,7 +276,7 @@ function register(Alpine) {
         },
     }));
 
-    /** The account menu's switch. */
+    /** The Live updates switch on Edit profile. */
     Alpine.data('covenLiveSwitch', () => ({
         async toggle() {
             const live = Alpine.store('covenLive');

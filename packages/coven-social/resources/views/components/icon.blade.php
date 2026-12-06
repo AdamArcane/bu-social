@@ -50,6 +50,9 @@
         @case('moon')
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
             @break
+        @case('device')
+            <path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"/><path d="M10 19v-3.96 3.15"/><path d="M7 19h5"/><rect width="6" height="10" x="16" y="12" rx="2"/>
+            @break
         @case('message')
             <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
             @break

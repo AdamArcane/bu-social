@@ -146,7 +146,9 @@ describe('the page', function () {
         config(['coven.live.enabled' => false]);
 
         $this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()
-            ->assertDontSee('name="coven-live"', false)
+            ->assertDontSee('name="coven-live"', false);
+
+        $this->get(route('coven.settings.profile'))->assertOk()
             ->assertDontSee('covenLiveSwitch', false);
     });
 
@@ -155,8 +157,16 @@ describe('the page', function () {
 
         $this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()
             ->assertSee('Notifications, 1 new')
-            ->assertSee('$store.covenCounts?.[', false)
-            ->assertSee('covenLiveSwitch', false);
+            ->assertSee('$store.covenCounts?.[', false);
+    });
+
+    it('keeps the live updates switch on Edit profile, out of the account menu', function () {
+        $this->actingAs($this->readerUser)->get(route('coven.home'))->assertOk()
+            ->assertDontSee('covenLiveSwitch', false);
+
+        $this->get(route('coven.settings.profile'))->assertOk()
+            ->assertSee('covenLiveSwitch', false)
+            ->assertSee('Live updates');
     });
 });
 
