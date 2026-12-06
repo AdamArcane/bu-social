@@ -15,11 +15,14 @@ use Liberu\SocialNetwork\Publishing\Events\PublicationPublished;
  * listens to it, so without this every home feed stays empty.
  *
  * The author's own entry is written synchronously, so their post is on screen the
- * moment they share it; followers are fanned out on the queue.
+ * moment they share it; followers are fanned out on the queue. Followers who have the
+ * app open are nudged straight away, so their "new posts" pill does not wait for the queue.
  */
-final class FanOutPublication
+final readonly class FanOutPublication
 {
     public const ITEM_TYPE = 'publication';
+
+    public function __construct(private Recipients $recipients, private Nudger $nudger) {}
 
     public function handle(PublicationPublished $event): void
     {

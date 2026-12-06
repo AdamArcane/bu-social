@@ -16,7 +16,6 @@ use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
 use Liberu\SocialNetwork\Notifications\Actions\MarkRead;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
-use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
 use Livewire\Livewire;
@@ -29,9 +28,15 @@ function liveMember(string $name): array
     return [$user, app(GetProfile::class)->forUser($user->getKey())];
 }
 
+/** Posts as $author, then signs back in as whoever was reading, so their open page checks as them. */
 function livePost(User $author, string $body, string $audience = 'public'): void
 {
+    $reader = auth()->user();
     Livewire::actingAs($author)->test(Composer::class)->set('body', $body)->set('audience', $audience)->call('publish')->assertHasNoErrors();
+
+    if ($reader !== null) {
+        test()->actingAs($reader);
+    }
 }
 
 function liveSocket(): void
@@ -195,8 +200,13 @@ describe('nudges', function () {
 
         GroupDiscussion::query()->create(['community_id' => $group->getKey(), 'profile_id' => $this->friend->getKey(), 'title' => 'Small win', 'body' => 'I went outside today.']);
 
-        expect(nudgedProfiles(Nudger::FEED))->toBe([(string) $this->reader->getKey()])
-            ->not->toContain((string) $outsider->getKey());
+        // Everyone active in the group (the seeded host included), never the author, an outsider or someone who left.
+        expect(nudgedProfiles(Nudger::FEED))->toContain((string) $this->reader->getKey())
+            ->not->toContain((string) $this->friend->getKey())
+            ->not->toContain((string) $outsider->getKey())
+            ->not->toContain((string) $left->getKey())
+            ->and(nudgedProfiles(Nudger::FEED))->toEqualCanonicalizing(Membership::query()->where('community_id', $group->getKey())
+                ->where('status', 'active')->where('profile_id', '!=', $this->friend->getKey())->pluck('profile_id')->map(fn ($id) => (string) $id)->all());
     });
 
     it('nudges the owner when a notification arrives or is read', function () {

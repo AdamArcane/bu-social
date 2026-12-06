@@ -59,8 +59,23 @@
     "file": "assets/inter-700-normal-Yt3aPRUw.woff2",
     "src": "_inter-700-normal-Yt3aPRUw.woff2"
   },
+  "node_modules/laravel-echo/dist/echo.js": {
+    "file": "assets/echo-pVs5u8hc.js",
+    "name": "echo",
+    "src": "node_modules/laravel-echo/dist/echo.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/pusher-js/dist/web/pusher.js": {
+    "file": "assets/pusher-BdWvjj4i.js",
+    "name": "pusher",
+    "src": "node_modules/pusher-js/dist/web/pusher.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "packages/coven-social/resources/js/coven.js"
+    ]
+  },
   "packages/coven-social/resources/css/coven.css": {
-    "file": "assets/coven-DqSsDTPd.css",
+    "file": "assets/coven-StAttggo.css",
     "name": "coven",
     "names": [
       "coven.css"
@@ -68,8 +83,18 @@
     "src": "packages/coven-social/resources/css/coven.css",
     "isEntry": true
   },
+  "packages/coven-social/resources/js/coven.js": {
+    "file": "assets/coven-D0IfnSqS.js",
+    "name": "coven",
+    "src": "packages/coven-social/resources/js/coven.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/laravel-echo/dist/echo.js",
+      "node_modules/pusher-js/dist/web/pusher.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BYuemxRU.css",
+    "file": "assets/app-Bo1dYsWJ.css",
     "name": "app",
     "names": [
       "app.css"
