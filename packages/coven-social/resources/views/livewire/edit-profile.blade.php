@@ -126,6 +126,26 @@
                         </a>
                     </li>
                 @endif
+                @if (config('coven.live.enabled', true))
+                    {{-- Shown once the live-updates script has read this member's setting. --}}
+                    <li x-data="covenLiveSwitch" x-show="$store.covenLive?.available" style="display: none">
+                        <button type="button" role="switch"
+                                x-bind:aria-checked="$store.covenLive?.enabled ? 'true' : 'false'" x-bind:aria-busy="$store.covenLive?.busy ? 'true' : 'false'"
+                                x-on:click="toggle()"
+                                class="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-sunken/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-calm/40 sm:px-7">
+                            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-sunken text-ink-muted"><x-coven::icon name="live" class="size-5" /></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-medium text-ink">{{ __('Live updates') }}</span>
+                                <span class="block text-sm text-ink-muted" x-text="$store.covenLive?.enabled ? @js(__('New things appear while you are here')) : @js(__('Pages update when you open them'))"></span>
+                            </span>
+                            <span class="relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none"
+                                  x-bind:class="$store.covenLive?.enabled ? 'bg-calm' : 'bg-line-strong/70'" aria-hidden="true">
+                                <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-surface shadow-soft transition-transform duration-300 ease-[var(--ease-calm)] motion-reduce:transition-none"
+                                      x-bind:class="$store.covenLive?.enabled && 'translate-x-5'"></span>
+                            </span>
+                        </button>
+                    </li>
+                @endif
                 <li class="px-5 py-4 sm:px-7">
                     <x-coven::theme-switch />
                 </li>
