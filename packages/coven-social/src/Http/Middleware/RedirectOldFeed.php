@@ -12,12 +12,23 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The /app following feed now lives on the Coven home, and its single-post view on
  * /posts/{post}. Old links, including notification links, land in the new places.
+ *
+ * The /app Publications page was a bare copy of the same composer plus a list of your own
+ * posts, both of which the home and your profile now cover; it opens the home composer.
  */
 final class RedirectOldFeed
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->isMethod('GET') || ! $request->routeIs('filament.app.pages.entries')) {
+        if (! $request->isMethod('GET')) {
+            return $next($request);
+        }
+
+        if ($request->routeIs('filament.app.pages.publications')) {
+            return redirect()->route('coven.home', ['compose' => 1]);
+        }
+
+        if (! $request->routeIs('filament.app.pages.entries')) {
             return $next($request);
         }
 

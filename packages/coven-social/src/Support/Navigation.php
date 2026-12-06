@@ -69,7 +69,6 @@ final class Navigation
         'filament.app.pages.notifications',
         'filament.app.pages.conversations',
         'filament.app.pages.edit-profile',
-        // Publications fails to render (its module's composer component is not registered); hidden until that is fixed.
         'filament.app.pages.publications',
     ];
 
