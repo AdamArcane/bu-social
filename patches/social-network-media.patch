@@ -1,0 +1,12 @@
+diff --git a/module.json b/module.json
+index 5a756e44613e7d1cfdb0033a5fb0750ba0bf2de7..ca11057443639bbb49aa2832f941ea0cc4de9ae9 100644
+--- a/module.json
++++ b/module.json
+@@ -29,5 +29,6 @@
+     "Delivery",
+     "Albums with privacy controls"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }

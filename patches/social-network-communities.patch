@@ -1,0 +1,12 @@
+diff --git a/module.json b/module.json
+index 363860c3abe7adb73b06dae5dc12dc1bb9b2fbc5..7000780aa337d680846c3de0df0f238f228d75bc 100644
+--- a/module.json
++++ b/module.json
+@@ -26,5 +26,6 @@
+     "Questions",
+     "Moderation"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }

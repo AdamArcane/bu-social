@@ -1,0 +1,37 @@
+diff --git a/module.json b/module.json
+index 99fb9c2adaeedeca58be0d0f45f1a60e957980e0..b481921115f34ac291afe186a7cab4d412137d08 100644
+--- a/module.json
++++ b/module.json
+@@ -1 +1,31 @@
+-{"$schema":"https://schemas.liberu.dev/module/v1.json","name":"social-network-events","display_name":"Social Network Events","description":"Events, invitations, attendance, capacity, schedules, locations, reminders, and updates.","version":"0.1.0","category":"product","provider":"Liberu\\SocialNetwork\\Events\\EventsServiceProvider","requires":{"php":"^8.5","laravel":"^13.0","packages":{"liberusoftware/module-social-network-profiles":"^0.1"}},"capabilities":["social-network.events"],"features":["Events","Invitations","Attendance","Capacity","Schedules","Locations","Reminders","Updates"],"default_enabled":true}
++{
++  "$schema": "https://schemas.liberu.dev/module/v1.json",
++  "name": "social-network-events",
++  "display_name": "Social Network Events",
++  "description": "Events, invitations, attendance, capacity, schedules, locations, reminders, and updates.",
++  "version": "0.1.0",
++  "category": "product",
++  "provider": "Liberu\\SocialNetwork\\Events\\EventsServiceProvider",
++  "requires": {
++    "php": "^8.5",
++    "laravel": "^13.0",
++    "packages": {
++      "liberusoftware/module-social-network-profiles": "^0.1"
++    }
++  },
++  "capabilities": [
++    "social-network.events"
++  ],
++  "features": [
++    "Events",
++    "Invitations",
++    "Attendance",
++    "Capacity",
++    "Schedules",
++    "Locations",
++    "Reminders",
++    "Updates"
++  ],
++  "default_enabled": true,
++  "module_type": "feature"
++}

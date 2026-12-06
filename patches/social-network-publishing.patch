@@ -1,0 +1,112 @@
+diff --git a/database/migrations/2026_12_05_160000_add_photo_to_social_publications_table.php b/database/migrations/2026_12_05_160000_add_photo_to_social_publications_table.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..89b4320519945c23a0e639304e73b786977ae066
+--- /dev/null
++++ b/database/migrations/2026_12_05_160000_add_photo_to_social_publications_table.php
+@@ -0,0 +1,25 @@
++<?php
++
++declare(strict_types=1);
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class() extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('social_publications', function (Blueprint $table): void {
++            $table->string('photo_path')->nullable();
++            $table->string('photo_alt', 500)->nullable();
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('social_publications', function (Blueprint $table): void {
++            $table->dropColumn(['photo_path', 'photo_alt']);
++        });
++    }
++};
+diff --git a/module.json b/module.json
+index 7af988c4f33dbbed5d25d7c40277f209cd61980a..204514aba08c15e88d86cbd1e41fa5e446395ebd 100644
+--- a/module.json
++++ b/module.json
+@@ -29,5 +29,6 @@
+     "Schedules",
+     "Scheduled publication worker"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }
+diff --git a/src/Actions/CreatePublication.php b/src/Actions/CreatePublication.php
+index f390526f6cfe5e9f39162bd05e57e67e5f09734e..98aa6ee1d25fff3f7d2c1a40e2dc2e1e3987b9c2 100644
+--- a/src/Actions/CreatePublication.php
++++ b/src/Actions/CreatePublication.php
+@@ -17,6 +17,17 @@ final readonly class CreatePublication
+ 
+     /** @param array<string, mixed> $attributes */
+     public function handle(Profile $author, array $attributes): Publication
++    {
++        return $this->create($author, $attributes);
++    }
++
++    /** @param array<string, mixed> $attributes */
++    public function withPhoto(Profile $author, array $attributes, string $path, string $alt): Publication
++    {
++        return $this->create($author, $attributes, $path, $alt);
++    }
++
++    private function create(Profile $author, array $attributes, ?string $path = null, ?string $alt = null): Publication
+     {
+         $this->authorizer->create($author);
+         $kind = (string) ($attributes['kind'] ?? 'post');
+@@ -27,14 +38,15 @@ final readonly class CreatePublication
+         if (count((array) ($attributes['metadata'] ?? [])) > (int) config('social-network-publishing.maximum_metadata', 64)) {
+             throw new InvalidArgumentException('Publication metadata exceeds the configured limit.');
+         }
+-        if (trim((string) ($attributes['body'] ?? '')) === '' && trim((string) ($attributes['title'] ?? '')) === '') {
++        if ($path === null && trim((string) ($attributes['body'] ?? '')) === '' && trim((string) ($attributes['title'] ?? '')) === '') {
+             throw new InvalidArgumentException('A publication requires a title or body.');
+         }
+ 
+-        return DB::transaction(fn (): Publication => Publication::query()->create([
++        return DB::transaction(fn (): Publication => Publication::query()->forceCreate([
+             'id' => (string) Str::uuid(), 'author_profile_id' => $author->getKey(), 'kind' => $kind,
+             'audience' => $audience, 'title' => $attributes['title'] ?? null, 'body' => $attributes['body'] ?? null,
+             'metadata' => $attributes['metadata'] ?? [], 'state' => 'draft',
++            'photo_path' => $path, 'photo_alt' => $alt,
+         ]));
+     }
+ }
+diff --git a/src/Models/Publication.php b/src/Models/Publication.php
+index 20d77e1bbdc6ad2cd3b39db7d04bc121ca13ac06..5748330acc901389270325d7d65f466bdab850e9 100644
+--- a/src/Models/Publication.php
++++ b/src/Models/Publication.php
+@@ -5,7 +5,9 @@ declare(strict_types=1);
+ namespace Liberu\SocialNetwork\Publishing\Models;
+ 
+ use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ use Illuminate\Database\Eloquent\SoftDeletes;
++use Liberu\SocialNetwork\Profiles\Models\Profile;
+ 
+ final class Publication extends Model
+ {
+@@ -19,6 +21,14 @@ final class Publication extends Model
+ 
+     protected $fillable = ['id', 'author_profile_id', 'kind', 'state', 'audience', 'title', 'body', 'metadata', 'scheduled_at', 'published_at'];
+ 
++    protected $hidden = ['photo_path'];
++
++    /** @return BelongsTo<Profile, $this> */
++    public function author(): BelongsTo
++    {
++        return $this->belongsTo(Profile::class, 'author_profile_id');
++    }
++
+     protected function casts(): array
+     {
+         return ['metadata' => 'array', 'scheduled_at' => 'datetime', 'published_at' => 'datetime'];

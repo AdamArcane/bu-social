@@ -1,0 +1,84 @@
+diff --git a/database/migrations/2026_08_24_140000_create_social_federation_tables.php b/database/migrations/2026_08_24_140000_create_social_federation_tables.php
+index bd62511f3af26d4e1d29bf3c5a50d364d915ecbb..dd3c4c6805bab6d0fcfedb03127937eb74e677bb 100644
+--- a/database/migrations/2026_08_24_140000_create_social_federation_tables.php
++++ b/database/migrations/2026_08_24_140000_create_social_federation_tables.php
+@@ -2,23 +2,35 @@
+ 
+ use Illuminate\Database\Migrations\Migration;
+ use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Schema;
+ 
+ return new class() extends Migration
+ {
+     public function up(): void
+     {
+-        Schema::create('social_federation_actors', function (Blueprint $t): void {
+-            $t->uuid('id')->primary();
+-            $t->foreignUuid('profile_id')->constrained('profiles')->cascadeOnDelete();
+-            $t->string('handle', 190)->unique();
+-            $t->string('actor_url', 500)->unique();
+-            $t->string('inbox_url', 500);
+-            $t->string('outbox_url', 500)->nullable();
+-            $t->string('state', 30)->default('active');
+-            $t->json('public_key')->nullable();
+-            $t->timestamps();
+-        });
++        if (Schema::hasTable('social_federation_actors')) {
++            if (DB::table('social_federation_actors')->exists()) {
++                throw new RuntimeException('Existing federation actor data requires manual migration review.');
++            }
++            Schema::table('social_federation_actors', function (Blueprint $t): void {
++                $t->foreign('profile_id')->references('id')->on('social_profiles')->cascadeOnDelete();
++                $t->unique('handle');
++                $t->unique('actor_url');
++            });
++        } else {
++            Schema::create('social_federation_actors', function (Blueprint $t): void {
++                $t->uuid('id')->primary();
++                $t->foreignUuid('profile_id')->constrained('social_profiles')->cascadeOnDelete();
++                $t->string('handle', 190)->unique();
++                $t->string('actor_url', 500)->unique();
++                $t->string('inbox_url', 500);
++                $t->string('outbox_url', 500)->nullable();
++                $t->string('state', 30)->default('active');
++                $t->json('public_key')->nullable();
++                $t->timestamps();
++            });
++        }
+         Schema::create('social_federation_messages', function (Blueprint $t): void {
+             $t->uuid('id')->primary();
+             $t->foreignUuid('actor_id')->nullable()->constrained('social_federation_actors')->nullOnDelete();
+diff --git a/module.json b/module.json
+index c4717e60bf13467c69adcb3d9c3acf7dd0ac7121..4130f9c0017be6b64de2cf87968bbb2dd51e5342 100644
+--- a/module.json
++++ b/module.json
+@@ -1 +1,27 @@
+-{"name":"social-network-federation","display_name":"Social Network Federation","description":"ActivityPub-compatible identity, inbox, outbox, and delivery primitives.","version":"0.1.0","category":"product","provider":"Liberu\\SocialNetwork\\Federation\\FederationServiceProvider","requires":{"php":"^8.5","laravel":"^13.0","packages":{"liberusoftware/module-social-network-profiles":"^0.1"}},"capabilities":["federation.identities","federation.inbox","federation.outbox","federation.delivery"],"features":["config","migrations"],"default_enabled":true}
++{
++  "name": "social-network-federation",
++  "display_name": "Social Network Federation",
++  "description": "ActivityPub-compatible identity, inbox, outbox, and delivery primitives.",
++  "version": "0.1.0",
++  "category": "product",
++  "provider": "Liberu\\SocialNetwork\\Federation\\FederationServiceProvider",
++  "requires": {
++    "php": "^8.5",
++    "laravel": "^13.0",
++    "packages": {
++      "liberusoftware/module-social-network-profiles": "^0.1"
++    }
++  },
++  "capabilities": [
++    "federation.identities",
++    "federation.inbox",
++    "federation.outbox",
++    "federation.delivery"
++  ],
++  "features": [
++    "config",
++    "migrations"
++  ],
++  "default_enabled": true,
++  "module_type": "feature"
++}

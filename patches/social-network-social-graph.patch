@@ -1,0 +1,137 @@
+diff --git a/database/migrations/2026_08_24_000100_create_social_graph_blocks_table.php b/database/migrations/2026_08_24_000100_create_social_graph_blocks_table.php
+deleted file mode 100644
+index 3cb0566eba4f8416602c8e8cb8f4a36bdc9d884a..0000000000000000000000000000000000000000
+--- a/database/migrations/2026_08_24_000100_create_social_graph_blocks_table.php
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?php
+-
+-declare(strict_types=1);
+-
+-use Illuminate\Database\Migrations\Migration;
+-use Illuminate\Database\Schema\Blueprint;
+-use Illuminate\Support\Facades\Schema;
+-
+-return new class() extends Migration
+-{
+-    public function up(): void
+-    {
+-        Schema::create('social_graph_blocks', function (Blueprint $table): void {
+-            $table->uuid('id')->primary();
+-            $table->foreignUuid('source_profile_id')->constrained('social_profiles')->cascadeOnDelete();
+-            $table->foreignUuid('target_profile_id')->constrained('social_profiles')->cascadeOnDelete();
+-            $table->timestamps();
+-            $table->unique(['source_profile_id', 'target_profile_id']);
+-        });
+-    }
+-
+-    public function down(): void
+-    {
+-        Schema::dropIfExists('social_graph_blocks');
+-    }
+-};
+diff --git a/database/migrations/2026_08_24_010100_create_social_graph_blocks_table.php b/database/migrations/2026_08_24_010100_create_social_graph_blocks_table.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7e7e0ec2791b80a24f6b7326bcfb871fe58e8bd
+--- /dev/null
++++ b/database/migrations/2026_08_24_010100_create_social_graph_blocks_table.php
+@@ -0,0 +1,43 @@
++<?php
++
++declare(strict_types=1);
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++
++return new class() extends Migration
++{
++    public function up(): void
++    {
++        // MariaDB may retain the empty table when the earlier foreign-key creation failed.
++        // Complete only that partial first-install state; preserve any populated table.
++        if (Schema::hasTable('social_graph_blocks')) {
++            if (DB::table('social_graph_blocks')->exists()) {
++                throw new RuntimeException('Existing social_graph_blocks data requires manual migration review.');
++            }
++
++            Schema::table('social_graph_blocks', function (Blueprint $table): void {
++                $table->foreign('source_profile_id')->references('id')->on('social_profiles')->cascadeOnDelete();
++                $table->foreign('target_profile_id')->references('id')->on('social_profiles')->cascadeOnDelete();
++                $table->unique(['source_profile_id', 'target_profile_id']);
++            });
++
++            return;
++        }
++
++        Schema::create('social_graph_blocks', function (Blueprint $table): void {
++            $table->uuid('id')->primary();
++            $table->foreignUuid('source_profile_id')->constrained('social_profiles')->cascadeOnDelete();
++            $table->foreignUuid('target_profile_id')->constrained('social_profiles')->cascadeOnDelete();
++            $table->timestamps();
++            $table->unique(['source_profile_id', 'target_profile_id']);
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('social_graph_blocks');
++    }
++};
+diff --git a/database/migrations/2026_08_24_020000_create_social_graph_tables.php b/database/migrations/2026_08_24_020000_create_social_graph_tables.php
+index 6bb33f2517b76c9bd16f0360c494d9fb4b772cab..a03ab9995d10725a3dbf2d6d465880e3a75e8535 100644
+--- a/database/migrations/2026_08_24_020000_create_social_graph_tables.php
++++ b/database/migrations/2026_08_24_020000_create_social_graph_tables.php
+@@ -18,7 +18,7 @@ return new class() extends Migration
+             $table->string('status', 16)->default('accepted');
+             $table->string('visibility', 16)->default('followers');
+             $table->timestamps();
+-            $table->unique(['source_profile_id', 'target_profile_id', 'relationship_type']);
++            $table->unique(['source_profile_id', 'target_profile_id', 'relationship_type'], 'social_graph_relationships_pair_type_unique');
+         });
+         Schema::create('social_graph_lists', function (Blueprint $table): void {
+             $table->uuid('id')->primary();
+diff --git a/module.json b/module.json
+index 23a4a5f4e1eacf788659fc5ac46f218fe6a8b89f..0913b17be097468b2e2d0276a660e5ab11abc271 100644
+--- a/module.json
++++ b/module.json
+@@ -24,5 +24,6 @@
+     "Blocks",
+     "Relationship visibility"
+   ],
+-  "default_enabled": true
++  "default_enabled": true,
++  "module_type": "feature"
+ }
+diff --git a/src/Actions/RemoveFollow.php b/src/Actions/RemoveFollow.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..72bf5814a16fc7ef2107d6cfeb8513689e6ab3e0
+--- /dev/null
++++ b/src/Actions/RemoveFollow.php
+@@ -0,0 +1,25 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Liberu\SocialNetwork\SocialGraph\Actions;
++
++use Liberu\SocialNetwork\Profiles\Models\Profile;
++use Liberu\SocialNetwork\SocialGraph\Contracts\GraphAuthorizer;
++use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
++
++final readonly class RemoveFollow
++{
++    public function __construct(private GraphAuthorizer $authorizer) {}
++
++    public function handle(Profile $source, Profile $target): void
++    {
++        $this->authorizer->follow($source, $target);
++
++        Relationship::query()->where([
++            'source_profile_id' => $source->getKey(),
++            'target_profile_id' => $target->getKey(),
++            'relationship_type' => 'follow',
++        ])->delete();
++    }
++}

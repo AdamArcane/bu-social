@@ -1,0 +1,79 @@
+diff --git a/resources/views/pages/notifications.blade.php b/resources/views/pages/notifications.blade.php
+index f1baac50b1a772bd1980bea7f26d70477b76b860..7679d0e9681a5cca3065c7262e43bfba95d3513f 100644
+--- a/resources/views/pages/notifications.blade.php
++++ b/resources/views/pages/notifications.blade.php
+@@ -1 +1,30 @@
+-<x-filament-panels::page><div class="space-y-2">@foreach($this->notifications() as $notification)<div>{{ $notification->kind }} — {{ $notification->state }}</div>@endforeach</div></x-filament-panels::page>
++<x-filament-panels::page>
++    <div class="coven-member-page coven-member-page-narrow mx-auto w-full max-w-3xl">
++        <x-filament::section>
++            <ul aria-label="{{ __('Notifications') }}">
++                @forelse ($notifications as $notification)
++                    <li class="coven-inbox-row flex items-start gap-3 py-3" wire:key="notification-{{ $notification->getKey() }}">
++                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-bell" class="h-5 w-5" aria-hidden="true" /></span>
++                        <div class="coven-inbox-copy min-w-0">
++                            @if (Route::has('filament.app.pages.entries') && in_array($notification->kind, ['post_comment', 'comment_reply'], true) && isset($notification->payload['publication_id']))
++                                <x-filament::link tag="button" wire:click="openPost('{{ $notification->getKey() }}')">
++                                    {{ $notification->kind === 'post_comment' ? __('New comment on your post') : __('New reply to your comment') }}
++                                </x-filament::link>
++                            @else
++                                <p class="wrap-break-word font-semibold">{{ Str::headline($notification->kind) }}</p>
++                            @endif
++                            <time class="coven-muted text-sm" datetime="{{ $notification->created_at->toAtomString() }}">{{ $notification->created_at->diffForHumans() }}</time>
++                        </div>
++                        <span class="coven-pill text-sm">{{ Str::headline($notification->state) }}</span>
++                    </li>
++                @empty
++                    <li class="coven-empty flex flex-col items-center gap-2 py-5 text-center">
++                        <span class="coven-icon-tile"><x-filament::icon icon="heroicon-o-bell" class="h-5 w-5" aria-hidden="true" /></span>
++                        <h2 class="coven-empty-title font-semibold">{{ __('No notifications yet') }}</h2>
++                        <p class="coven-muted text-sm">{{ __('New activity will appear here.') }}</p>
++                    </li>
++                @endforelse
++            </ul>
++        </x-filament::section>
++    </div>
++</x-filament-panels::page>
+diff --git a/src/Pages/Notifications.php b/src/Pages/Notifications.php
+index dade141dab9943b35493603a1e1d126269867375..67ea5be636deae0475fd2d66a0bd0991a94a5d1f 100644
+--- a/src/Pages/Notifications.php
++++ b/src/Pages/Notifications.php
+@@ -5,6 +5,9 @@ declare(strict_types=1);
+ namespace Liberu\SocialNetwork\Notifications\Filament\Pages;
+ 
+ use Filament\Pages\Page;
++use Illuminate\Support\Facades\Route;
++use Illuminate\Support\Str;
++use Liberu\SocialNetwork\Notifications\Actions\MarkRead;
+ use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
+ use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
+ 
+@@ -16,6 +19,28 @@ final class Notifications extends Page
+ 
+     protected static string|\UnitEnum|null $navigationGroup = 'Social Network';
+ 
++    protected function getViewData(): array
++    {
++        return ['notifications' => app()->call([$this, 'notifications'])];
++    }
++
++    public function openPost(string $notificationId, GetProfile $get, MarkRead $mark): void
++    {
++        abort_unless(auth()->check() && Str::isUuid($notificationId) && Route::has('filament.app.pages.entries'), 404);
++
++        $profile = $get->forUser(auth()->id());
++        $notification = SocialNotification::query()->where('profile_id', $profile->getKey())
++            ->whereIn('kind', ['post_comment', 'comment_reply'])->findOrFail($notificationId);
++        $postId = $notification->payload['publication_id'] ?? null;
++        abort_unless(is_string($postId) && Str::isUuid($postId), 404);
++
++        if ($notification->state === 'unread') {
++            $mark->handle($profile, $notificationId);
++        }
++
++        $this->redirectRoute('filament.app.pages.entries', ['post' => $postId]);
++    }
++
+     public function notifications(GetProfile $get): mixed
+     {
+         abort_unless(auth()->check(), 404);

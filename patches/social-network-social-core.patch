@@ -1,0 +1,12 @@
+diff --git a/module.json b/module.json
+index 84e296ae45f45144b9d66d6e15ac1b1070003de8..21671b12f1b1e50a9c40885883f6cec60f72c6b3 100644
+--- a/module.json
++++ b/module.json
+@@ -24,5 +24,6 @@
+     "Feature policy",
+     "Shared IDs",
+     "Events"
+-  ]
++  ],
++  "module_type": "feature"
+ }
