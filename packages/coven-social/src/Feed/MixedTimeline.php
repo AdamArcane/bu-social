@@ -7,6 +7,8 @@ namespace Coven\Social\Feed;
 use App\Models\GroupDiscussion;
 use App\Support\StarterGroupAccess;
 use Carbon\CarbonInterface;
+use Coven\Social\Encouragement\ReplyWishes;
+use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Privacy\Directory;
 use Coven\Social\Support\Avatar;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,7 +31,13 @@ final readonly class MixedTimeline
 {
     public const SHOW = ['all', 'people', 'groups'];
 
-    public function __construct(private VisiblePosts $posts, private InteractWithFollowingPost $interact, private Directory $directory) {}
+    public function __construct(
+        private VisiblePosts $posts,
+        private InteractWithFollowingPost $interact,
+        private Directory $directory,
+        private ReplyWishes $wishes,
+        private WarmThoughts $warmThoughts,
+    ) {}
 
     /**
      * Items from before $before only, when given: the page keeps showing what it loaded, and
@@ -112,8 +120,12 @@ final readonly class MixedTimeline
         $comments = (clone $engagements)->where('kind', 'comment')
             ->selectRaw('target_id, count(*) as total')->groupBy('target_id')->pluck('total', 'target_id');
         $viewable = $this->viewable($viewer, $publications->pluck('author_profile_id'));
+        $wishes = $this->wishes->for(ReplyWishes::POST, $ids);
+        $warmSent = $this->warmThoughts->sentBy($viewer, ReplyWishes::POST, $ids);
+        $warmFrom = $this->warmThoughts->namesFor($viewer, ReplyWishes::POST,
+            $publications->where('author_profile_id', $viewer->getKey())->modelKeys());
 
-        return $publications->map(function (Publication $post) use ($viewer, $likes, $liked, $comments, $viewable): PostView {
+        return $publications->map(function (Publication $post) use ($viewer, $likes, $liked, $comments, $viewable, $wishes, $warmSent, $warmFrom): PostView {
             /** @var Profile $author */
             $author = $post->getRelation('author');
             $user = $author->getRelation('user');
@@ -135,6 +147,9 @@ final readonly class MixedTimeline
                 liked: isset($liked[$id]),
                 commentCount: (int) ($comments[$id] ?? 0),
                 authorViewable: isset($viewable[$author->getKey()]),
+                wish: $post->audience === 'private' ? null : ($wishes[$id] ?? null),
+                warmSent: isset($warmSent[$id]),
+                warmFrom: $warmFrom[$id] ?? [],
             );
         })->values();
     }
@@ -165,6 +180,7 @@ final readonly class MixedTimeline
             ->with(['community', 'profile.user'])->withCount('replies')
             ->latest('created_at')->latest('id')->limit($limit)->get();
         $viewable = $this->viewable($viewer, $discussions->pluck('profile_id'));
+        $wishes = $this->wishes->for(ReplyWishes::DISCUSSION, $discussions->modelKeys());
 
         return $discussions->map(fn (GroupDiscussion $item): DiscussionView => new DiscussionView(
             id: (int) $item->getKey(),
@@ -177,6 +193,7 @@ final readonly class MixedTimeline
             isOwn: $item->profile_id === $viewer->getKey(),
             replyCount: (int) $item->replies_count,
             createdAt: $item->created_at,
+            wish: $wishes[(string) $item->getKey()] ?? null,
         ));
     }
 

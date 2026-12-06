@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
+use Coven\Social\Encouragement\KindWords;
+use Coven\Social\Encouragement\Models\WarmThought;
+use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Feed\MixedTimeline;
 use Coven\Social\Feed\PostInteractions;
+use Coven\Social\Livewire\Concerns\SendsWarmThoughts;
 use Coven\Social\Messaging\Messenger;
 use Coven\Social\Privacy\Circle;
 use Coven\Social\Privacy\Directory;
@@ -34,8 +38,12 @@ use Livewire\Component;
  */
 final class MemberProfile extends Component
 {
+    use SendsWarmThoughts;
+
     #[Locked]
     public string $handle;
+
+    public string $kindWord = '';
 
     public int $limit = 0;
 
@@ -116,7 +124,45 @@ final class MemberProfile extends Component
         }
     }
 
-    public function render(Directory $directory, Friendships $friendships, Circle $circle, PrivacySettings $settings, MixedTimeline $timeline): View
+    /** "Thinking of you", from their profile rather than a post. Once a day at most. */
+    public function warmThought(WarmThoughts $warmThoughts): void
+    {
+        [$viewer, $profile] = $this->profiles();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+
+        try {
+            $warmThoughts->send($viewer, $profile);
+        } catch (InvalidArgumentException) {
+            return;
+        }
+
+        $this->skipRender();
+    }
+
+    public function sendKindWord(KindWords $kindWords): void
+    {
+        [$viewer, $profile] = $this->profiles();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+
+        $this->kindWord = trim($this->kindWord);
+        $this->validate(['kindWord' => ['required', 'string', 'max:'.$kindWords->maxLength()]], [
+            'kindWord.required' => __('Write a few words first.'),
+            'kindWord.max' => __('Kind words are short notes. Try keeping it under :max characters.', ['max' => $kindWords->maxLength()]),
+        ]);
+
+        try {
+            $kindWords->send($viewer, $profile, $this->kindWord);
+        } catch (InvalidArgumentException $exception) {
+            $this->addError('kindWord', $exception->getMessage());
+
+            return;
+        }
+
+        $this->reset('kindWord');
+        $this->dispatch('coven-kind-word-sent');
+    }
+
+    public function render(Directory $directory, Friendships $friendships, Circle $circle, PrivacySettings $settings, MixedTimeline $timeline, KindWords $kindWords): View
     {
         [$viewer, $profile] = $this->profiles();
         $user = $profile->getRelation('user');
@@ -125,6 +171,7 @@ final class MemberProfile extends Component
         $canSeeDetails = $directory->canSeeDetails($viewer, $profile);
         $posts = $canSeeDetails ? $timeline->byAuthor($viewer, $profile, $this->limit) : ['items' => collect(), 'hasMore' => false];
         $name = $user?->getAttribute('name') ?: $profile->handle;
+        $canEncourage = ! $isOwn && $canSeeDetails && Gate::allows('social-network.engagement.create', [$viewer]);
 
         return view('coven::livewire.member-profile', [
             'name' => $name,
@@ -139,6 +186,13 @@ final class MemberProfile extends Component
             'canFollow' => ! $isOwn && Gate::allows('social-network.social-graph.follow', [$viewer, $profile]),
             'isFollowing' => ! $isOwn && $this->follows($viewer, $profile),
             'followsYou' => ! $isOwn && $this->follows($profile, $viewer),
+            'canEncourage' => $canEncourage,
+            'warmSentToday' => $canEncourage && WarmThought::query()->where([
+                'sender_profile_id' => $viewer->getKey(),
+                'recipient_profile_id' => $profile->getKey(),
+                'subject_type' => null,
+            ])->where('created_at', '>=', now()->subDay())->exists(),
+            'kindWordMax' => $kindWords->maxLength(),
             'friendship' => $isOwn ? null : $friendships->status($viewer, $profile),
             'inCircle' => ! $isOwn && $circle->includes($viewer, $profile),
             'circleFull' => $circle->count($viewer) >= Circle::limit(),

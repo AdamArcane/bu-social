@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Coven\Social;
 
 use App\Models\GroupDiscussion;
+use Coven\Social\Encouragement\ReplyWishes;
+use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Feed\FanOutPublication;
 use Coven\Social\Live\NudgeGroupMembers;
 use Coven\Social\Live\NudgeNotificationOwner;
@@ -19,6 +21,7 @@ use Liberu\SocialNetwork\Messaging\Models\Message;
 use Liberu\SocialNetwork\Notifications\Events\NotificationCreated;
 use Liberu\SocialNetwork\Notifications\Events\NotificationStateChanged;
 use Liberu\SocialNetwork\Publishing\Events\PublicationPublished;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 
@@ -52,6 +55,7 @@ final class CovenServiceProvider extends ServiceProvider
         Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
 
         Event::listen(PublicationPublished::class, FanOutPublication::class);
+        $this->forgetEncouragementWithItsSubject();
         Event::listen([NotificationCreated::class, NotificationStateChanged::class], NudgeNotificationOwner::class);
         GroupDiscussion::created(fn (GroupDiscussion $discussion) => app(NudgeGroupMembers::class)->handle($discussion));
 
@@ -95,5 +99,20 @@ final class CovenServiceProvider extends ServiceProvider
         $reverb['client_options'] = [...(array) ($reverb['client_options'] ?? []), 'timeout' => (int) config('coven.live.timeout', 2), 'connect_timeout' => (int) config('coven.live.timeout', 2)];
 
         config([$key => $reverb]);
+    }
+
+    /** A deleted post or discussion takes its reply wish and warm thoughts with it. */
+    private function forgetEncouragementWithItsSubject(): void
+    {
+        $forget = function (string $type, string $id): void {
+            $this->app->make(ReplyWishes::class)->forget($type, $id);
+            $this->app->make(WarmThoughts::class)->forget($type, $id);
+        };
+
+        Publication::deleted(fn (Publication $post) => $forget(ReplyWishes::POST, (string) $post->getKey()));
+
+        if (class_exists(GroupDiscussion::class)) {
+            GroupDiscussion::deleted(fn (GroupDiscussion $discussion) => $forget(ReplyWishes::DISCUSSION, (string) $discussion->getKey()));
+        }
     }
 }

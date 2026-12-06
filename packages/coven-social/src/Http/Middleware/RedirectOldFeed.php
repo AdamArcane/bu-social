@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The /app Conversations page listed conversation titles and nothing more; messages now live
  * at /messages.
+ *
+ * Notifications moved into the shell at /notifications, where gestures read as sentences.
  */
 final class RedirectOldFeed
 {
@@ -33,6 +35,10 @@ final class RedirectOldFeed
 
         if ($request->routeIs('filament.app.pages.publications')) {
             return redirect()->route('coven.home', ['compose' => 1]);
+        }
+
+        if ($request->routeIs('filament.app.pages.notifications')) {
+            return redirect()->route('coven.notifications');
         }
 
         if (! $request->routeIs('filament.app.pages.entries')) {

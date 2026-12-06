@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Coven\Social\Feed\MixedTimeline;
 use Coven\Social\Feed\PostInteractions;
 use Coven\Social\Live\ClientConfig;
+use Coven\Social\Livewire\Concerns\SendsWarmThoughts;
 use Coven\Social\Onboarding\FirstWeek;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -23,6 +24,8 @@ use Livewire\Component;
 
 final class Home extends Component
 {
+    use SendsWarmThoughts;
+
     #[Url(as: 'show', except: 'all')]
     public string $show = 'all';
 

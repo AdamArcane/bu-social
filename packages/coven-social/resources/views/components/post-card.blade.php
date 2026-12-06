@@ -53,6 +53,9 @@
     </header>
 
     <div class="mt-3 sm:pl-[3.25rem]">
+        @if ($post->wish)
+            <p class="mb-2.5"><x-coven::wish-chip :wish="$post->wish" /></p>
+        @endif
         @if ($post->title)
             <h2 class="mb-1.5 font-display text-lg leading-snug font-medium text-ink">{{ $post->title }}</h2>
         @endif
@@ -102,6 +105,14 @@
                     <span class="sr-only">{{ trans_choice(':count comment|:count comments', $post->commentCount) }}</span>
                 </span>
             @endif
+
+            @if ($canLike && ! $post->isOwn)
+                <x-coven::warm-button :sent="$post->warmSent" :name="$post->authorName" action="$wire.thinkingOfYou('{{ $post->id }}')" class="ml-auto" />
+            @endif
         </footer>
+
+        @if ($post->isOwn && $post->warmFrom !== [])
+            <x-coven::warm-note :names="$post->warmFrom" class="mt-2" />
+        @endif
     </div>
 </article>

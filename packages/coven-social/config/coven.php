@@ -135,4 +135,31 @@ return [
         // The feed pill stops counting here and reads "20+ new posts".
         'feed_cap' => 20,
     ],
+
+    /*
+     * Encouragement. Every limit here exists so a gentle gesture can never become a flood.
+     */
+    'encouragement' => [
+        // "Thinking of you" gestures one member can send in an hour.
+        'warm_thoughts_per_hour' => 30,
+
+        // Kind words one member can send in a day, and the longest one can be.
+        'kind_words_per_day' => 10,
+        'kind_word_max_length' => 500,
+
+        // What "ask for company" after a check-in posts to your friends.
+        'company_post' => 'I could use some company today.',
+
+        // Days the weekly reflection is offered (0 = Sunday ... 6 = Saturday), in the member's timezone.
+        'reflection_days' => [0, 6],
+
+        // One prompt a week, in turn. Each is an invitation, never a requirement.
+        'reflection_prompts' => [
+            'What helped you this week, even a little?',
+            'Who made this week a bit lighter?',
+            'What is one small thing that went well?',
+            'What are you ready to set down before next week?',
+            'When did you feel most like yourself this week?',
+        ],
+    ],
 ];

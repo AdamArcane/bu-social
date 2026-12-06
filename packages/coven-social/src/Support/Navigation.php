@@ -45,7 +45,9 @@ final class Navigation
     {
         $items = [];
 
-        if (self::pageAvailable('filament.app.pages.notifications', Notifications::class)) {
+        if (Route::has('coven.notifications')) {
+            $items[] = ['label' => __('Notifications'), 'route' => 'coven.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications(), 'live' => 'notifications'];
+        } elseif (self::pageAvailable('filament.app.pages.notifications', Notifications::class)) {
             $items[] = ['label' => __('Notifications'), 'route' => 'filament.app.pages.notifications', 'icon' => 'bell', 'also' => [], 'count' => self::unreadNotifications(), 'live' => 'notifications'];
         }
 
@@ -154,7 +156,7 @@ final class Navigation
             }
         }
 
-        return [...$directory, ...self::help($current)];
+        return [...self::personal(), ...$directory, ...self::help($current)];
     }
 
     /**
@@ -174,6 +176,28 @@ final class Navigation
         }
 
         return $items === [] ? [] : [['label' => __('Help'), 'items' => $items]];
+    }
+
+    /**
+     * The shell's own private pages: kept notes and your check-ins and reflections.
+     *
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
+     */
+    private static function personal(): array
+    {
+        $pages = [
+            ['coven.kind-words', __('Kind words'), 'heroicon-o-envelope-open'],
+            ['coven.reflections', __('Check-ins and reflections'), 'heroicon-o-pencil-square'],
+        ];
+        $items = [];
+
+        foreach ($pages as [$route, $label, $icon]) {
+            if (Route::has($route)) {
+                $items[] = ['label' => $label, 'url' => route($route), 'icon' => $icon, 'active' => request()->routeIs($route)];
+            }
+        }
+
+        return $items === [] ? [] : [['label' => __('Just for you'), 'items' => $items]];
     }
 
     /** Checks a page makes in mount() rather than canAccess(), so the panel still lists it. */

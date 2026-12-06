@@ -7,10 +7,13 @@ use Coven\Social\Livewire\Discussion;
 use Coven\Social\Livewire\Group;
 use Coven\Social\Livewire\Groups;
 use Coven\Social\Livewire\Home;
+use Coven\Social\Livewire\Journal;
+use Coven\Social\Livewire\KindWords;
 use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\Messages;
 use Coven\Social\Livewire\MessageSettings;
 use Coven\Social\Livewire\NewMessage;
+use Coven\Social\Livewire\Notifications;
 use Coven\Social\Livewire\People;
 use Coven\Social\Livewire\Post;
 use Coven\Social\Livewire\Privacy;
@@ -27,6 +30,9 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/groups/{group}', Group::class)->where('group', '[a-z0-9-]+')->name('coven.groups.show');
         Route::livewire('/groups/{group}/{discussion}', Discussion::class)
             ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('coven.groups.discussion');
+        Route::livewire('/notifications', Notifications::class)->name('coven.notifications');
+        Route::livewire('/kind-words', KindWords::class)->name('coven.kind-words');
+        Route::livewire('/reflections', Journal::class)->name('coven.reflections');
         Route::livewire('/messages', Messages::class)->name('coven.messages');
         Route::livewire('/messages/settings', MessageSettings::class)->name('coven.messages.settings');
         Route::livewire('/messages/new', NewMessage::class)->name('coven.messages.new');

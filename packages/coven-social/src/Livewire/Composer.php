@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
+use Coven\Social\Encouragement\ReplyWish;
+use Coven\Social\Encouragement\ReplyWishes;
 use Coven\Social\Privacy\Circle;
 use Coven\Social\Privacy\Level;
 use Coven\Social\Privacy\PrivacySettings;
@@ -12,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Actions\CreatePublication;
@@ -41,7 +44,10 @@ final class Composer extends Component
         $this->audience = $settings->postDefault($profiles->forUser((int) auth()->id()))->value;
     }
 
-    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish): void
+    /** How the writer would like people to respond: a ReplyWish value, or null for no preference. */
+    public ?string $wish = null;
+
+    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes): void
     {
         $this->body = trim($this->body);
         $this->photoAlt = trim($this->photoAlt);
@@ -51,6 +57,7 @@ final class Composer extends Component
             'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
             'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
             'photoAlt' => ['required_with:photo', 'string', 'max:500'],
+            'wish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [
             'body.required' => __('Write something first.'),
             'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
@@ -73,12 +80,15 @@ final class Composer extends Component
         }
 
         try {
-            DB::transaction(function () use ($author, $attributes, $path, $create, $publish): void {
+            DB::transaction(function () use ($author, $attributes, $path, $create, $publish, $wishes): void {
                 $post = $path === null
                     ? $create->handle($author, $attributes)
                     : $create->withPhoto($author, $attributes, $path, $this->photoAlt);
 
                 $publish->handle($author, $post);
+
+                // A note to yourself invites no replies, so it carries no wish.
+                $wishes->set(ReplyWishes::POST, (string) $post->getKey(), Level::read($this->audience) === Level::OnlyMe ? null : ReplyWish::tryFromInput($this->wish));
             });
         } catch (Throwable $exception) {
             if ($path !== null) {
@@ -89,7 +99,7 @@ final class Composer extends Component
         }
 
         // The audience stays as chosen, so a run of posts to the same people needs one choice.
-        $this->reset('body', 'photo', 'photoAlt');
+        $this->reset('body', 'photo', 'photoAlt', 'wish');
         $this->dispatch('coven-post-published');
     }
 

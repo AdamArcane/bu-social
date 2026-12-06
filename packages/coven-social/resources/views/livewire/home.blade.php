@@ -9,6 +9,9 @@
             <x-coven::first-week :steps="$firstWeek" wire:key="first-week" />
         @endif
 
+        @livewire('coven::check-in-card')
+        @livewire('coven::reflection-card')
+
         @livewire('coven::composer')
 
         <h2 class="sr-only" tabindex="-1" x-ref="feedStart">{{ __('Your feed') }}</h2>
