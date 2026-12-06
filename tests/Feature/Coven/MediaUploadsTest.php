@@ -157,3 +157,9 @@ it('answers 404 when the photo file has gone missing or is not an image', functi
     Storage::disk('local')->put('following-photos/gone.webp', 'plain text, not an image');
     $this->actingAs($user)->get($url)->assertNotFound();
 });
+
+it('fails loudly when a media disk is not configured', function () {
+    config(['bu.media.disk' => null]);
+
+    expect(fn () => ImageStore::diskName())->toThrow(RuntimeException::class, 'BU_MEDIA_DISK');
+});

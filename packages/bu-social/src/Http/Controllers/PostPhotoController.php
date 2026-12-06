@@ -15,12 +15,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class PostPhotoController
 {
-    public function __invoke(string $post, GetProfile $profiles, VisiblePosts $visible): StreamedResponse
+    public function __invoke(string $post, GetProfile $profiles, VisiblePosts $visible, ImageStore $images): StreamedResponse
     {
         $viewer = $profiles->forUser((int) auth()->id());
         $publication = $visible->anywhere($viewer)->whereNotNull('photo_path')->findOrFail($post);
 
-        $disk = (new ImageStore)->disk(private: true);
+        $disk = $images->disk(private: true);
         abort_unless($disk->exists($publication->photo_path), 404);
 
         $contentType = $disk->mimeType($publication->photo_path);

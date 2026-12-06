@@ -8,12 +8,13 @@ use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Turns an uploaded photo into the file that is kept.
  *
- * The upload is decoded, turned upright, scaled down to a maximum edge and encoded again as WebP
- * (JPEG, or PNG for a PNG upload, where this PHP build has no WebP). Only that result is stored,
+ * The upload is decoded, turned upright, scaled down to a maximum edge and encoded again as WebP.
+ * Only that result is stored,
  * under a random name, so the original never reaches the disk and every piece of metadata it
  * carried (location, camera, owner, timestamps) goes with it. Disks come from config('bu.media'),
  * so the same code writes to local storage or to an S3 compatible bucket such as Cloudflare R2.
@@ -24,38 +25,39 @@ final class ImageStore
      * @param  string  $directory  folder on the disk, such as "avatars"
      * @param  string  $size  a key of config('bu.media.sizes'), the longest edge in pixels
      * @param  bool  $private  use the private disk (served by the app after a permission check)
-     * @return string|null the stored path, or null when the file could not be read or saved
+     * @return string|null the stored path, or null when the file is not an image that can be decoded
+     *
+     * @throws RuntimeException when the server cannot store the result (no WebP support, or the disk refuses it)
      */
     public function store(UploadedFile $file, string $directory, string $size, bool $private = false): ?string
     {
-        if (! function_exists('imagecreatefromstring')) {
-            return null;
-        }
-
         $path = (string) $file->getRealPath();
-        $contents = $path !== '' ? file_get_contents($path) : false;
-        $image = $contents === false ? false : @imagecreatefromstring($contents);
+        $image = @imagecreatefromstring((string) file_get_contents($path));
 
         if (! $image instanceof GdImage) {
             return null;
         }
 
-        $image = $this->scaled($this->upright($image, $path), $this->longestEdge($size));
-        [$bytes, $extension] = $this->encoded($image, (string) $file->getMimeType());
+        $target = trim($directory, '/').'/'.Str::uuid()->toString().'.webp';
 
-        if ($bytes === null) {
-            return null;
+        if (! $this->disk($private)->put($target, $this->encoded($this->scaled($this->upright($image, $path), $size)))) {
+            throw new RuntimeException("The {$target} photo could not be written to disk ".self::diskName($private).'.');
         }
 
-        $target = trim($directory, '/').'/'.Str::uuid()->toString().'.'.$extension;
-
-        return $this->disk($private)->put($target, $bytes) ? $target : null;
+        return $target;
     }
 
-    /** The disk uploads of this kind live on. */
+    /**
+     * The disk uploads of this kind live on.
+     *
+     * @throws RuntimeException when BU_MEDIA_DISK or BU_MEDIA_PRIVATE_DISK is not set
+     */
     public static function diskName(bool $private = false): string
     {
-        return (string) config($private ? 'bu.media.private_disk' : 'bu.media.disk');
+        $key = $private ? 'bu.media.private_disk' : 'bu.media.disk';
+        $name = config($key);
+
+        return is_string($name) && $name !== '' ? $name : throw new RuntimeException("Set {$key} (".($private ? 'BU_MEDIA_PRIVATE_DISK' : 'BU_MEDIA_DISK').') to the name of a disk in config/filesystems.php.');
     }
 
     /** @return \Illuminate\Contracts\Filesystem\Filesystem */
@@ -64,18 +66,9 @@ final class ImageStore
         return Storage::disk(self::diskName($private));
     }
 
-    private function longestEdge(string $size): int
-    {
-        return max(64, (int) config("bu.media.sizes.{$size}", 1600));
-    }
-
     /** Camera photos are often stored sideways with an orientation tag; apply it, because the tag is dropped. */
     private function upright(GdImage $image, string $path): GdImage
     {
-        if (! function_exists('exif_read_data')) {
-            return $image;
-        }
-
         $exif = @exif_read_data($path);
         $degrees = match ($exif['Orientation'] ?? 1) {
             3 => 180,
@@ -88,13 +81,12 @@ final class ImageStore
             return $image;
         }
 
-        $rotated = imagerotate($image, $degrees, 0);
-
-        return $rotated instanceof GdImage ? $rotated : $image;
+        return imagerotate($image, $degrees, 0) ?: throw new RuntimeException('The photo could not be turned upright.');
     }
 
-    private function scaled(GdImage $image, int $longestEdge): GdImage
+    private function scaled(GdImage $image, string $size): GdImage
     {
+        $longestEdge = (int) config("bu.media.sizes.{$size}");
         $width = imagesx($image);
         $height = imagesy($image);
 
@@ -103,29 +95,20 @@ final class ImageStore
         }
 
         $ratio = $longestEdge / max($width, $height);
-        $scaled = imagescale($image, max(1, (int) round($width * $ratio)), max(1, (int) round($height * $ratio)), IMG_BICUBIC);
 
-        return $scaled instanceof GdImage ? $scaled : $image;
+        return imagescale($image, max(1, (int) round($width * $ratio)), max(1, (int) round($height * $ratio)), IMG_BICUBIC) ?: throw new RuntimeException('The photo could not be resized.');
     }
 
-    /** @return array{0: ?string, 1: string} the encoded bytes and their file extension */
-    private function encoded(GdImage $image, string $sourceMime): array
+    private function encoded(GdImage $image): string
     {
         imagepalettetotruecolor($image);
         imagealphablending($image, false);
         imagesavealpha($image, true);
 
-        $quality = min(100, max(40, (int) config('bu.media.quality', 82)));
-        [$extension, $encode] = match (true) {
-            function_exists('imagewebp') => ['webp', fn () => imagewebp($image, null, $quality)],
-            $sourceMime === 'image/png' => ['png', fn () => imagepng($image)],
-            default => ['jpg', fn () => imagejpeg($image, null, $quality)],
-        };
-
         ob_start();
-        $ok = $encode();
+        $ok = imagewebp($image, null, (int) config('bu.media.quality'));
         $bytes = (string) ob_get_clean();
 
-        return [$ok && $bytes !== '' ? $bytes : null, $extension];
+        return $ok && $bytes !== '' ? $bytes : throw new RuntimeException('The photo could not be encoded as WebP.');
     }
 }
