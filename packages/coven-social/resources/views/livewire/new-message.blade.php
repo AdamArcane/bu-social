@@ -76,8 +76,8 @@
     <section class="rounded-card border border-line bg-surface p-5 shadow-soft">
         <h2 class="font-display text-lg font-medium text-ink">{{ __('Before you write') }}</h2>
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('If they follow you or share a group with you, your message goes straight to them.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Otherwise it arrives as a request, and they choose whether to reply.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Everyone chooses who can write to them. Only people you can message appear here.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Depending on their settings, your message goes straight to them or arrives as a request.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('Be gentle. Everyone here is carrying something.') }}</li>
         </ul>
     </section>

@@ -19,8 +19,8 @@ use Liberu\SocialNetwork\SocialGraph\Actions\BlockProfile;
 
 /**
  * Coven's rules for direct messages, on top of the messaging module's actions: blocks close the
- * door both ways, people outside your circle arrive as requests, sending is paced, and message
- * text is encrypted at rest.
+ * door both ways, each member decides who reaches them directly, as a request or not at all,
+ * sending is paced, and message text is encrypted at rest.
  */
 final readonly class Messenger
 {
@@ -29,7 +29,7 @@ final readonly class Messenger
 
     public function __construct(
         private Blocks $blocks,
-        private Circle $circle,
+        private Reachability $reachability,
         private ConversationSettings $settings,
         private CreateConversation $createConversation,
         private SendMessage $sendMessage,
@@ -43,7 +43,8 @@ final readonly class Messenger
     public function canMessage(Profile $viewer, Profile $other): bool
     {
         return ! $viewer->is($other)
-            && MemberProfileAccess::visibleProfiles($viewer)->whereKey($other->getKey())->exists();
+            && MemberProfileAccess::visibleProfiles($viewer)->whereKey($other->getKey())->exists()
+            && $this->reachability->allows((string) $viewer->getKey(), (string) $other->getKey(), $this->existingWith($viewer, $other));
     }
 
     /** The one-to-one conversation the two already share, if any. */
@@ -78,7 +79,7 @@ final readonly class Messenger
 
         $body = $this->validBody($body);
         $me = (string) $viewer->getKey();
-        $isRequest = ! $this->circle->includes((string) $other->getKey(), $me);
+        $isRequest = $this->reachability->arrivesAsRequest($me, (string) $other->getKey());
 
         $this->pace("start:{$me}", (int) config('coven.messages.new_conversations_per_day', 20), 86400,
             __('You have started a lot of conversations today. Take a breath, and try again tomorrow.'));
@@ -194,6 +195,12 @@ final readonly class Messenger
 
         if (array_intersect($others, $this->blocks->involving($me)) !== []) {
             throw new MessagingRefused(__('You can’t message this person.'));
+        }
+
+        foreach ($others as $other) {
+            if (! $this->reachability->allows($me, $other, $conversationId)) {
+                throw new MessagingRefused(__('They aren’t taking messages from new people right now.'));
+            }
         }
     }
 

@@ -1,9 +1,12 @@
 <?php
 
 use Coven\Social\Livewire\Conversation;
+use Coven\Social\Livewire\MessageSettings;
 use Coven\Social\Livewire\Messages;
 use Coven\Social\Livewire\NewMessage;
+use Coven\Social\Messaging\Closeness;
 use Coven\Social\Messaging\Inbox;
+use Coven\Social\Messaging\MessagePreferences;
 use Coven\Social\Messaging\MessagingRefused;
 use Coven\Social\Messaging\Messenger;
 use Coven\Social\Messaging\Presenter;
@@ -113,7 +116,7 @@ it('holds a message from outside your circle as a request', function () {
         ->assertDontSee('Hi, we have not met.')
         ->call('show', 'requests')
         ->assertSee('Hi, we have not met.')
-        ->assertSee('outside your circle');
+        ->assertSee('Your settings send these here first.');
 
     // The sender's own side is an ordinary conversation.
     expect(app(Inbox::class)->for($this->ash)->first()->isRequest)->toBeFalse();
@@ -398,4 +401,105 @@ it('shows times the way people say them', function () {
         ->and(Presenter::day(now()->subDay()))->toBe('Yesterday');
 
     Carbon::setTestNow();
+});
+
+it('places people in the four privacy levels', function () {
+    $sage = messagingMember('Sage Park', 'sage');
+    $fern = messagingMember('Fern Day', 'fern');
+
+    // Ash and Rowan follow each other: friends. Rowan and Wren are friends too.
+    messagingFollow($this->ash, $this->rowan);
+    messagingFollow($this->rowan, $this->ash);
+    messagingFollow($this->rowan, $this->wren);
+    messagingFollow($this->wren, $this->rowan);
+    // Ash follows Sage, who does not follow back: circle.
+    messagingFollow($this->ash, $sage);
+
+    $tiers = app(Closeness::class)->among((string) $this->ash->getKey(), [
+        (string) $this->rowan->getKey(), (string) $sage->getKey(), (string) $this->wren->getKey(), (string) $fern->getKey(),
+    ]);
+
+    expect(array_values($tiers))->toBe([Closeness::FRIENDS, Closeness::CIRCLE, Closeness::FRIENDS_OF_FRIENDS, Closeness::OTHERS]);
+});
+
+it('holds friends of friends as requests by default', function () {
+    messagingFollow($this->ash, $this->rowan);
+    messagingFollow($this->rowan, $this->ash);
+    messagingFollow($this->rowan, $this->wren);
+    messagingFollow($this->wren, $this->rowan);
+
+    messagingSend($this->wren, $this->ash, 'Rowan said I should say hi.');
+
+    expect(app(Inbox::class)->for($this->ash)->first()->isRequest)->toBeTrue();
+});
+
+it('lets members open their inbox to everyone', function () {
+    app(MessagePreferences::class)->set((string) $this->rowan->getKey(), Closeness::OTHERS, MessagePreferences::DIRECT);
+
+    messagingSend($this->ash, $this->rowan, 'Hello stranger');
+
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+});
+
+it('lets members turn off first messages from a level, everywhere', function () {
+    app(MessagePreferences::class)->set((string) $this->rowan->getKey(), Closeness::OTHERS, MessagePreferences::OFF);
+
+    $this->actingAs($this->ash->user)
+        ->get('/@rowan')
+        ->assertOk()
+        ->assertDontSee(route('coven.messages.new.to', ['handle' => 'rowan']));
+    $this->get('/messages/new/rowan')->assertNotFound();
+
+    Livewire::test(NewMessage::class)->set('query', 'rowan')->assertDontSee('Rowan Moon');
+
+    expect(fn () => app(Messenger::class)->startWith($this->ash, $this->rowan, 'Hi'))
+        ->toThrow(MessagingRefused::class);
+});
+
+it('keeps an accepted conversation open after turning a level off', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    app(Messenger::class)->send($this->rowan, $conversation, 'Hi back');
+    app(MessagePreferences::class)->set((string) $this->rowan->getKey(), Closeness::OTHERS, MessagePreferences::OFF);
+
+    $this->actingAs($this->ash->user);
+    app(Messenger::class)->send($this->ash, $conversation, 'Still here');
+
+    expect(Message::query()->count())->toBe(3);
+});
+
+it('refuses a message the recipient turned off, even through the module API', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello')->conversation_id;
+    app(MessagePreferences::class)->set((string) $this->rowan->getKey(), Closeness::OTHERS, MessagePreferences::OFF);
+
+    $this->actingAs($this->ash->user);
+    expect(fn () => app(Messenger::class)->send($this->ash, $conversation, 'Again'))
+        ->toThrow(MessagingRefused::class, 'aren’t taking messages');
+    expect(fn () => app(SendMessage::class)->handle($this->ash, $conversation, 'Around the side'))
+        ->toThrow(HttpException::class);
+});
+
+it('saves message settings as they change', function () {
+    $this->actingAs($this->ash->user)
+        ->get('/messages/settings')
+        ->assertOk()
+        ->assertSee('Who can message you')
+        ->assertSee('Friends of friends');
+
+    Livewire::test(MessageSettings::class)
+        ->assertSet('choices', MessagePreferences::DEFAULTS)
+        ->call('choose', Closeness::OTHERS, MessagePreferences::OFF)
+        ->assertSee('Saved');
+
+    expect(app(MessagePreferences::class)->for((string) $this->ash->getKey())[Closeness::OTHERS])->toBe(MessagePreferences::OFF);
+
+    Livewire::test(MessageSettings::class)
+        ->call('choose', Closeness::FRIENDS, MessagePreferences::REQUEST);
+
+    expect(app(MessagePreferences::class)->for((string) $this->ash->getKey()))
+        ->toMatchArray([Closeness::OTHERS => MessagePreferences::OFF, Closeness::FRIENDS => MessagePreferences::REQUEST]);
+
+    expect(fn () => app(MessagePreferences::class)->set((string) $this->ash->getKey(), 'everyone', 'yes'))
+        ->toThrow(HttpException::class);
 });

@@ -4,11 +4,18 @@
             <h1 class="font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Messages') }}</h1>
             <p class="mt-1 text-sm text-ink-muted">{{ __('Private conversations, at your own pace.') }}</p>
         </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+        <a href="{{ route('coven.messages.settings') }}" wire:navigate
+           class="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-surface-sunken/70 hover:text-ink">
+            <x-coven::icon name="settings" class="size-5" />
+            <span class="sr-only">{{ __('Who can message you') }}</span>
+        </a>
         <a href="{{ route('coven.messages.new') }}" wire:navigate
            class="inline-flex shrink-0 items-center gap-2 rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink shadow-soft transition-colors duration-200 hover:bg-action-hover">
             <x-coven::icon name="pen" class="size-4" />
             {{ __('New message') }}
         </a>
+        </div>
     </div>
 
     <div class="space-y-3 px-3 sm:px-0">
@@ -41,7 +48,7 @@
         @if ($box === 'requests')
             <p class="flex gap-3 rounded-card border border-line/80 bg-surface px-4 py-3.5 text-sm leading-relaxed text-ink-muted sm:px-5">
                 <x-coven::icon name="inbox" class="mt-0.5 size-4 shrink-0 text-calm-text" />
-                <span>{{ __('These are from people outside your circle. They won’t know you have seen a request unless you reply, and you can remove one without them being told.') }}</span>
+                <span>{{ __('Your settings send these here first. They won’t know you have seen a request unless you reply, and you can remove one without them being told.') }} <a href="{{ route('coven.messages.settings') }}" wire:navigate class="text-calm-text underline decoration-calm/40 underline-offset-2 hover:decoration-calm">{{ __('Settings') }}</a></span>
             </p>
         @endif
 
@@ -103,7 +110,7 @@
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Only the people in a conversation can read it.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('No read receipts and no typing dots. Reply when you are ready.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('People you follow or share a group with can write to you. Anyone else arrives as a request.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span><span>{{ __('You choose who can write to you, and how.') }} <a href="{{ route('coven.messages.settings') }}" wire:navigate class="text-calm-text underline decoration-calm/40 underline-offset-2 hover:decoration-calm">{{ __('Change who can message you') }}</a></span></li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('If you block someone, neither of you can message the other.') }}</li>
         </ul>
     </section>

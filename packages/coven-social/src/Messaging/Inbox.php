@@ -12,15 +12,15 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
  * A member's conversations, newest activity first, with the rules applied: nothing with someone
- * on either side of a block, nothing they set aside, and conversations from outside their circle
- * marked as requests until they accept or reply.
+ * on either side of a block, nothing they set aside, and conversations that the member's own
+ * settings send to requests marked as such until they accept or reply.
  */
 final readonly class Inbox
 {
     /** Conversations considered, newest first. Plenty for a personal inbox. */
     private const SCAN_LIMIT = 200;
 
-    public function __construct(private Blocks $blocks, private Circle $circle) {}
+    public function __construct(private Blocks $blocks, private Reachability $reachability) {}
 
     /** @return Collection<int, ConversationSummary> */
     public function for(Profile $viewer): Collection
@@ -79,13 +79,13 @@ final readonly class Inbox
             ->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
 
         $blocked = $this->blocks->involving($me);
-        $circle = $this->circle->among($me, $memberships->pluck('created_by_profile_id')->map(fn (mixed $id): string => (string) $id)->all());
+        $access = $this->reachability->accessFrom($memberships->pluck('created_by_profile_id')->map(fn (mixed $id): string => (string) $id)->unique()->values()->all(), $me);
         $unread = $this->unread($me, $ids);
         $repliedIn = DB::table('social_messages')->whereIn('conversation_id', $ids)->where('sender_profile_id', $me)
             ->distinct()->pluck('conversation_id')->map(fn (mixed $id): string => (string) $id)->all();
 
         return $lastMessages
-            ->map(function (Message $last, string $id) use ($me, $memberships, $members, $profiles, $blocked, $circle, $unread, $repliedIn): ?ConversationSummary {
+            ->map(function (Message $last, string $id) use ($me, $memberships, $members, $profiles, $blocked, $access, $unread, $repliedIn): ?ConversationSummary {
                 $membership = $memberships->get($id);
                 $otherIds = $members->get($id, []);
 
@@ -111,7 +111,7 @@ final readonly class Inbox
                     isRequest: $creator !== $me
                         && $membership->accepted_at === null
                         && ! in_array($id, $repliedIn, true)
-                        && ! in_array($creator, $circle, true),
+                        && ($access[$creator] ?? MessagePreferences::REQUEST) !== MessagePreferences::DIRECT,
                 );
             })
             ->filter()

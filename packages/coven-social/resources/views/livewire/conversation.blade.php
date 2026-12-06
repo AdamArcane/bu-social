@@ -74,7 +74,7 @@
             <section class="animate-settle mt-4 rounded-card border border-warm/30 bg-warm-soft/50 p-4 sm:p-5" aria-labelledby="request-heading">
                 <h2 id="request-heading" class="font-display text-[1.05rem] font-medium text-ink">{{ __('A message request') }}</h2>
                 <p class="mt-1 text-sm leading-relaxed text-ink-muted">
-                    {{ __(':name isn’t in your circle yet. They won’t know you’ve seen this unless you reply.', ['name' => $person['name']]) }}
+                    {{ __('Your settings sent this here first. :name won’t know you’ve seen it unless you reply.', ['name' => $person['name']]) }}
                 </p>
                 <div class="mt-3.5 flex flex-wrap gap-2">
                     <button type="button" wire:click="accept" class="cs-btn cs-btn--primary !min-h-9">{{ __('Accept') }}</button>
