@@ -32,7 +32,7 @@
         <div aria-live="polite">
             @if ($people->isNotEmpty())
                 <h2 class="px-4 pt-2 pb-2.5 text-xs font-medium tracking-[0.08em] text-ink-muted uppercase sm:px-1">
-                    {{ $searched ? __('People') : __('Your circle') }}
+                    {{ $searched ? __('People') : __('People you know') }}
                 </h2>
                 <ul class="overflow-hidden rounded-card border border-line/80 bg-surface">
                     @foreach ($people as $person)

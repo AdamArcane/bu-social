@@ -6,11 +6,14 @@ namespace Coven\Social\Messaging;
 
 use Illuminate\Support\Facades\DB;
 
-/** The people a member follows or shares a group with, suggested first when writing a new message. */
-final class Circle
+/**
+ * People a member follows or shares a group with, suggested first when writing a new message.
+ * Not the Circle privacy level, which is its own, narrower thing.
+ */
+final class SuggestedContacts
 {
     /**
-     * Profile ids in the owner's circle, for suggesting who to message.
+     * Profile ids to suggest when the owner starts a new message.
      *
      * @return list<string>
      */

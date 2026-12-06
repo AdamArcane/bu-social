@@ -366,7 +366,7 @@ it('suggests your circle when starting a new message and searches everyone else'
     $this->actingAs($this->ash->user);
 
     Livewire::test(NewMessage::class)
-        ->assertSee('Your circle')
+        ->assertSee('People you know')
         ->assertSee('Rowan Moon')
         ->assertDontSee('Wren Hale')
         ->set('query', 'wren')
