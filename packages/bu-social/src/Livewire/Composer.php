@@ -56,7 +56,7 @@ final class Composer extends Component
             'body' => [$this->photo === null ? 'required' : 'nullable', 'string', 'max:'.$this->maxLength()],
             'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
             'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
-            'photoAlt' => ['required_with:photo', 'string', 'max:500'],
+            // 'photoAlt' => ['required_with:photo', 'string', 'max:500'],
             'wish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [
             'body.required' => __('Write something first.'),
@@ -64,7 +64,7 @@ final class Composer extends Component
             'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG or WebP.'),
             'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG or WebP.'),
             'photo.max' => __('That photo is over 5 MB. Try a smaller one.'),
-            'photoAlt.required_with' => __('Describe the photo in a few words, so everyone can enjoy it.'),
+            // 'photoAlt.required_with' => __('Describe the photo in a few words, so everyone can enjoy it.'),
         ]);
 
         $author = $profiles->forUser((int) auth()->id());

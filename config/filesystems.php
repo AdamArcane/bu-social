@@ -72,11 +72,15 @@ return [
             'endpoint' => env('R2_ENDPOINT'),
             'url' => env('R2_PUBLIC_URL'),
             'use_path_style_endpoint' => true,
-            // Stored names are random and never rewritten, so a CDN may keep them for good.
-            'options' => ['CacheControl' => 'public, max-age=31536000, immutable'],
             // R2 does not support the SDK's newer default checksum headers.
             'request_checksum_calculation' => 'when_required',
             'response_checksum_validation' => 'when_required',
+            // Merge cache control and SSL verification options for the AWS HTTP client
+            'options' => [
+                'CacheControl' => 'public, max-age=31536000, immutable',
+                // Local development: disable SSL verification for Cloudflare R2
+                'verify' => env('AWS_VERIFY_SSL', true),
+            ],
             'throw' => false,
             'report' => false,
         ],
@@ -96,7 +100,11 @@ return [
             // R2 does not support the SDK's newer default checksum headers.
             'request_checksum_calculation' => 'when_required',
             'response_checksum_validation' => 'when_required',
-            'throw' => false,
+            // Local development: disable SSL verification for Cloudflare R2 (passed to Guzzle HTTP client)
+            'options' => [
+                'verify' => env('AWS_VERIFY_SSL', true),
+            ],
+            'throw' => true,
             'report' => false,
         ],
 

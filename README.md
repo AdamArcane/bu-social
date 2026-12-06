@@ -66,7 +66,7 @@ php artisan serve
 
 To create the base team, roles, admin user, and starter groups locally, set `SEED_ADMIN_PASSWORD` in `.env` and run `php artisan db:seed`. The default seeder creates `admin@example.com`. For a populated local preview, `php artisan db:seed --class=DemoCommunitySeeder` adds fictional members and discussions; this seeder refuses to run in production.
 
-Run `npm run dev` alongside the PHP server when working on frontend assets. If you use queued jobs, also run `php artisan queue:work`. The default `.env.example` uses database queue, cache, and session stores, so migrations must run before those features are used.
+Run `npm run dev` alongside the PHP server when working on frontend assets. If you use queued jobs, also ruxn `php artisan queue:work`. The default `.env.example` uses database queue, cache, and session stores, so migrations must run before those features are used.
 
 ### Optional live updates
 
