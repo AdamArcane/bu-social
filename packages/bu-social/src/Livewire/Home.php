@@ -129,7 +129,7 @@ final class Home extends Component
             'pollSeconds' => ClientConfig::pollSeconds('feed'),
             'joinedGroups' => StarterGroupAccess::groups()
                 ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
-                ->orderBy('name')->get(['id', 'slug', 'name']),
+                ->orderBy('name')->get(['id', 'slug', 'name', 'icon_path']),
         ])->layout('bu::layouts.app', ['title' => __('Home')]);
     }
 

@@ -50,9 +50,7 @@
                     @foreach ($groups as $group)
                         <li id="group-{{ $group['slug'] }}" wire:key="invite-group-{{ $group['slug'] }}"
                             class="flex scroll-mt-24 items-center gap-3.5 px-5 py-3 transition-colors duration-700 target:bg-calm-soft/50 sm:px-6">
-                            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl {{ $group['style']['tint'] }}">
-                                <x-bu::icon :name="$group['style']['icon']" class="size-[1.15rem]" />
-                            </span>
+                            <x-bu::group-tile :style="$group['style']" glyph="size-[1.15rem]" class="size-10 rounded-xl" />
                             <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ $group['name'] }}</span>
                             <x-bu::share-link compact :url="$group['url']" :text="$group['text']" :title="$group['name']" :label="__('the invite link for :group', ['group' => $group['name']])" />
                         </li>

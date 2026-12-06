@@ -44,7 +44,7 @@ final class InviteController
             'group' => $group === null ? null : [
                 'name' => (string) $group->getAttribute('name'),
                 'description' => (string) $group->getAttribute('description'),
-                'style' => GroupStyle::for((string) $group->getAttribute('slug')),
+                'style' => GroupStyle::for((string) $group->getAttribute('slug'), $group->getAttribute('icon_path')),
             ],
         ]])->header('Cache-Control', 'no-store, private');
     }

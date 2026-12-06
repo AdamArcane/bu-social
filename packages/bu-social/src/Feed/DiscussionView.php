@@ -23,5 +23,6 @@ final readonly class DiscussionView
         public int $replyCount,
         public CarbonInterface $createdAt,
         public ?ReplyWish $wish = null,
+        public ?string $groupIcon = null,
     ) {}
 }

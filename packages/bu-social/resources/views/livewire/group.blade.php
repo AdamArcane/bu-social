@@ -11,9 +11,7 @@
             <div class="h-16 bg-gradient-to-br {{ $style['band'] }} sm:h-20" aria-hidden="true"></div>
             <div class="px-5 pb-5 sm:px-6">
                 <div class="-mt-7 flex items-end justify-between gap-3">
-                    <span class="inline-flex size-14 items-center justify-center rounded-2xl ring-4 ring-surface {{ $style['tint'] }}">
-                        <x-bu::icon :name="$style['icon']" class="size-6" />
-                    </span>
+                    <x-bu::group-tile :style="$style" glyph="size-6" class="size-14 rounded-2xl ring-4 ring-surface" />
                     @if ($canLeave)
                         <div class="flex items-center gap-1">
                         @if ($mutedInFeed)

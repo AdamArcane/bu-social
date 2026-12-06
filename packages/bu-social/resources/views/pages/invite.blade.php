@@ -38,7 +38,13 @@
 
             @if ($invite['group'])
                 <div class="cs-invite-group cs-invite-group--{{ $invite['group']['style']['tone'] }}">
-                    <span class="cs-invite-group-icon"><x-bu::icon :name="$invite['group']['style']['icon']" /></span>
+                    <span class="cs-invite-group-icon">
+                        @if ($invite['group']['style']['image'])
+                            <img src="{{ $invite['group']['style']['image'] }}" alt="">
+                        @else
+                            <x-bu::icon :name="$invite['group']['style']['icon']" />
+                        @endif
+                    </span>
                     <span>
                         <span class="cs-invite-group-label">{{ __('You’ll join this group') }}</span>
                         <span class="cs-invite-group-name">{{ $invite['group']['name'] }}</span>

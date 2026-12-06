@@ -31,7 +31,7 @@ final class Avatar
      * Tailscale reaching a DDEV site, say), and the photo shows as a broken image. A path works
      * on every name the site answers to. Files elsewhere, such as a CDN, keep their full URL.
      */
-    private static function local(string $url): string
+    public static function local(string $url): string
     {
         $host = parse_url($url, PHP_URL_HOST);
         $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
