@@ -7,11 +7,15 @@ namespace Coven\Social\Livewire;
 use Coven\Social\Encouragement\CheckIns;
 use Coven\Social\Encouragement\Feeling;
 use Coven\Social\Encouragement\MemberClock;
+use Coven\Social\Privacy\Circle;
+use Coven\Social\Privacy\Level;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Component;
 
 /**
@@ -27,6 +31,15 @@ final class CheckInCard extends Component
     public string $note = '';
 
     public bool $changing = false;
+
+    /** Who "ask for company" reaches: a Level value from Level::forSettings(). */
+    public string $companyAudience = '';
+
+    public function mount(Circle $circle): void
+    {
+        // The gentlest reach that reaches someone: the Circle when there is one, else Friends.
+        $this->companyAudience = ($circle->count($this->viewer()) > 0 ? Level::Circle : Level::Friends)->value;
+    }
 
     public function choose(string $feeling): void
     {
@@ -72,7 +85,16 @@ final class CheckInCard extends Component
         $today = $checkIns->today($viewer) ?? abort(404);
         abort_unless($today->feeling->mightWantCompany(), 422);
 
-        $checkIns->askForCompany($viewer, $today);
+        $level = Level::tryFrom($this->companyAudience);
+        if ($level === null || ! in_array($level, Level::forSettings(), true)) {
+            throw ValidationException::withMessages(['companyAudience' => __('Choose who to ask.')]);
+        }
+
+        if ($level === Level::Circle && app(Circle::class)->count($viewer) === 0) {
+            throw ValidationException::withMessages(['companyAudience' => __('Your Circle is empty. Choose your people first, or ask your friends.')]);
+        }
+
+        $checkIns->askForCompany($viewer, $today, $level);
         $this->dispatch('coven-post-published');
     }
 
@@ -83,8 +105,15 @@ final class CheckInCard extends Component
             || session(self::SKIPPED) === MemberClock::today()->toDateString();
         $today = $hidden ? null : $checkIns->today($viewer);
 
+        $shared = $today?->shared_publication_id === null ? null
+            : Publication::query()->whereKey($today->shared_publication_id)->value('audience');
+
         return view('coven::livewire.check-in-card', [
             'hidden' => $hidden,
+            'companyLevels' => Level::forSettings(),
+            'circleCount' => $today?->feeling->mightWantCompany() ? app(Circle::class)->count($viewer) : 0,
+            'sharedLevel' => $shared === null ? null : Level::read($shared),
+            'privacyUrl' => Route::has('coven.privacy') ? route('coven.privacy') : null,
             'today' => $today,
             'feelings' => Feeling::cases(),
             'supportUrl' => Route::has('coven.support') ? route('coven.support') : null,

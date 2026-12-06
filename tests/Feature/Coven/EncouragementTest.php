@@ -2,6 +2,8 @@
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
+use Coven\Social\Encouragement\CheckIns;
+use Coven\Social\Encouragement\Feeling;
 use Coven\Social\Encouragement\GentleNotifications;
 use Coven\Social\Encouragement\Models\CheckIn;
 use Coven\Social\Encouragement\Models\KindWord;
@@ -21,7 +23,9 @@ use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\Notifications;
 use Coven\Social\Livewire\Post;
 use Coven\Social\Livewire\ReflectionCard;
+use Coven\Social\Privacy\Circle;
 use Coven\Social\Privacy\Friendships;
+use Coven\Social\Privacy\Level;
 use Coven\Social\Safety\Mutes;
 use Coven\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
@@ -33,6 +37,7 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** @return array{User, Profile} */
 function encouragementMember(string $name): array
@@ -327,6 +332,60 @@ describe('check-ins', function () {
 
         Livewire::actingAs($this->friendUser)->test(Home::class)
             ->assertSee('I could use some company today.')->assertSee('Just listening')->assertDontSee('private detail');
+    });
+
+    it('lets the writer choose who to ask, starting with their Circle when they have one', function () {
+        [$strangerUser] = encouragementMember('Cy Dale');
+        [$closeUser, $close] = encouragementMember('Dee Fox');
+        app(Circle::class)->add($this->writer, $close);
+        app(CheckIns::class)->record($this->writer, Feeling::Heavy, 'private detail');
+
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+            ->assertSet('companyAudience', 'circle')
+            ->assertSee('Who to ask')->assertSee('Only the 1 person in your Circle.')
+            ->assertSee('This is all that is posted. Your check-in stays private.')
+            ->call('askForCompany')->assertHasNoErrors()
+            ->assertSee('You asked for company.')->assertSee('Shared with Circle.');
+
+        $post = Publication::query()->where('author_profile_id', $this->writer->getKey())->sole();
+        expect($post->audience)->toBe('circle');
+
+        // A Circle needs no follow, and the post still reaches that person's Home.
+        Livewire::actingAs($closeUser)->test(Home::class)->assertSee('I could use some company today.');
+        Livewire::actingAs($this->friendUser)->test(Home::class)->assertDontSee('I could use some company today.');
+        $this->actingAs($strangerUser)->get(route('coven.post', ['post' => $post->getKey()]))->assertNotFound();
+    });
+
+    it('can ask everyone, and says plainly how wide that is', function () {
+        [$strangerUser] = encouragementMember('Cy Dale');
+        app(CheckIns::class)->record($this->writer, Feeling::Tired, null);
+
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+            ->assertSet('companyAudience', 'friends')
+            ->assertSee('Your Circle is empty, so nobody would see it.')
+            ->assertSee('Anyone with an account here, on your profile. People who follow you see it on Home.')
+            ->set('companyAudience', 'public')->call('askForCompany')->assertHasNoErrors()
+            ->assertSee('Shared with Everyone.');
+
+        $post = Publication::query()->where('author_profile_id', $this->writer->getKey())->sole();
+        expect($post->audience)->toBe('public');
+
+        $this->actingAs($strangerUser)->get(route('coven.post', ['post' => $post->getKey()]))->assertOk()->assertSee('I could use some company today.');
+        Livewire::actingAs($strangerUser)->test(Home::class)->assertDontSee('I could use some company today.');
+        Livewire::actingAs($this->friendUser)->test(Home::class)->assertSee('I could use some company today.');
+    });
+
+    it('refuses an empty Circle, a note to yourself, or a made-up level', function () {
+        app(CheckIns::class)->record($this->writer, Feeling::Heavy, null);
+
+        foreach (['circle', 'private', 'nobody'] as $level) {
+            Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+                ->set('companyAudience', $level)->call('askForCompany')->assertHasErrors('companyAudience');
+        }
+
+        expect(Publication::query()->where('author_profile_id', $this->writer->getKey())->count())->toBe(0);
+        expect(fn () => app(CheckIns::class)->askForCompany($this->writer, app(CheckIns::class)->today($this->writer), Level::OnlyMe))
+            ->toThrow(HttpException::class);
     });
 });
 
