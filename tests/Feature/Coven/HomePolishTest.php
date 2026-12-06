@@ -34,6 +34,7 @@ it('serves photos on this site as paths, so they load under any host name', func
     config(['app.url' => 'https://coven-social.ddev.site', 'filesystems.disks.public.url' => 'https://coven-social.ddev.site/storage']);
     app('filesystem')->forgetDisk('public');
     $user = covenMember();
+    $this->actingAs($user);
     $profile = app(GetProfile::class)->forUser($user->id);
 
     $profile->avatar_path = 'avatars/me.png';

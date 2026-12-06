@@ -2,6 +2,8 @@
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
+use Coven\Social\Encouragement\CheckIns;
+use Coven\Social\Encouragement\Feeling;
 use Coven\Social\Encouragement\GentleNotifications;
 use Coven\Social\Encouragement\Models\CheckIn;
 use Coven\Social\Encouragement\Models\KindWord;
@@ -21,8 +23,6 @@ use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\Notifications;
 use Coven\Social\Livewire\Post;
 use Coven\Social\Livewire\ReflectionCard;
-use Coven\Social\Encouragement\CheckIns;
-use Coven\Social\Encouragement\Feeling;
 use Coven\Social\Privacy\Circle;
 use Coven\Social\Privacy\Friendships;
 use Coven\Social\Privacy\Level;
@@ -37,6 +37,7 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** @return array{User, Profile} */
 function encouragementMember(string $name): array
@@ -384,7 +385,7 @@ describe('check-ins', function () {
 
         expect(Publication::query()->where('author_profile_id', $this->writer->getKey())->count())->toBe(0);
         expect(fn () => app(CheckIns::class)->askForCompany($this->writer, app(CheckIns::class)->today($this->writer), Level::OnlyMe))
-            ->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+            ->toThrow(HttpException::class);
     });
 });
 
