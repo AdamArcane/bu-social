@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use Coven\Social\Live\ClientConfig;
-use Coven\Social\Messaging\ConversationSummary;
 use Coven\Social\Messaging\ConversationRepair;
+use Coven\Social\Messaging\ConversationSummary;
 use Coven\Social\Messaging\Inbox;
 use Coven\Social\Messaging\MessagingRefused;
 use Coven\Social\Messaging\Messenger;

@@ -11,6 +11,7 @@ use Coven\Social\Privacy\Blocks;
 use Coven\Social\Safety\Mutes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Notifications\Actions\MarkAllRead;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
@@ -77,6 +78,11 @@ final class Notifications extends Component
                     'icon' => 'feather', 'tint' => 'bg-warm-soft text-warm-text',
                     'text' => trans_choice(':names sent you a kind word.|:names sent you kind words.', count($names), ['names' => People::sentence($names)]),
                     'hint' => __('It is waiting in your Kind words.'), 'url' => route('coven.kind-words'),
+                ],
+                GentleNotifications::INVITE_JOINED => $names === [] ? null : [
+                    'icon' => 'sprout', 'tint' => 'bg-calm-soft text-calm-text',
+                    'text' => __(':names joined through your invite.', ['names' => People::sentence($names)]),
+                    'hint' => __('Say hello whenever it feels right.'), 'url' => Route::has('coven.invite') ? route('coven.invite') : null,
                 ],
                 default => ['icon' => 'bell', 'tint' => 'bg-surface-sunken text-ink-muted', 'text' => Str::headline($notification->kind), 'hint' => null, 'url' => null],
             };

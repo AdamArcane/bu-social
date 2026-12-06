@@ -34,7 +34,14 @@
         @if ($step === 1)
             {{-- 1. Hello --}}
             <header>
-                <p class="text-sm font-medium text-calm-text">{{ __('Welcome to :brand', ['brand' => $brand]) }}</p>
+                @if ($inviter)
+                    <p class="inline-flex items-center gap-2.5 rounded-full border border-line/80 bg-surface py-1 pr-3.5 pl-1 text-sm text-ink shadow-soft">
+                        <x-coven::avatar :name="$inviter['name']" :url="$inviter['avatar']" size="sm" />
+                        <span>{{ __(':name invited you. Welcome to :brand.', ['name' => $inviter['firstName'], 'brand' => $brand]) }}</span>
+                    </p>
+                @else
+                    <p class="text-sm font-medium text-calm-text">{{ __('Welcome to :brand', ['brand' => $brand]) }}</p>
+                @endif
                 <h1 class="mt-2 font-display text-[2rem] leading-[1.15] font-medium tracking-[-0.02em] text-ink sm:text-[2.4rem]">{{ __('We are glad you found your way here.') }}</h1>
                 <p class="mt-3 max-w-lg text-[1.02rem] leading-relaxed text-ink-muted">{{ __('First, how would you like to be known? You can change any of this later.') }}</p>
             </header>
@@ -185,6 +192,11 @@
                                     <x-coven::icon :name="$group['style']['icon']" class="size-5" />
                                 </span>
                                 <span class="min-w-0 flex-1">
+                                    @if ($group['invited'])
+                                        <span class="mb-1 inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[0.68rem] font-medium tracking-wide text-calm-text uppercase ring-1 ring-calm/30">
+                                            <x-coven::icon name="user-plus" class="size-3" /> {{ __(':name invited you', ['name' => $inviter['firstName'] ?? __('Someone')]) }}
+                                        </span>
+                                    @endif
                                     <span class="block font-display text-lg leading-snug font-medium text-ink">{{ $group['name'] }}</span>
                                     <span class="mt-1 block text-sm leading-relaxed text-ink-muted">{{ $group['description'] }}</span>
                                 </span>
@@ -226,7 +238,68 @@
                 <p class="mt-3 max-w-lg text-[1.02rem] leading-relaxed text-ink-muted">{{ __('Follow anyone whose posts you would like to see. They are not asked to follow you back.') }}</p>
             </header>
 
-            @if ($people->isEmpty())
+            @if ($inviter)
+                {{-- The person who invited them: offered, never assumed. Nothing is sent until they tap. --}}
+                <section aria-labelledby="welcome-inviter" class="mt-8 overflow-hidden rounded-card border border-calm/30 bg-surface shadow-soft">
+                    <div class="flex items-center gap-4 bg-gradient-to-br from-calm-soft/70 to-surface px-5 pt-5 pb-4 sm:px-6">
+                        <x-coven::avatar :name="$inviter['name']" :url="$inviter['avatar']" size="lg" />
+                        <div class="min-w-0">
+                            <h2 id="welcome-inviter" class="truncate font-display text-xl leading-snug font-medium text-ink">{{ $inviter['name'] }}</h2>
+                            <p class="text-sm text-ink-muted">
+                                {{ $inviter['group'] ? __('Invited you to :group', ['group' => $inviter['group']]) : __('Invited you here') }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="px-5 pt-3 pb-5 sm:px-6">
+                        <p class="text-[0.95rem] leading-relaxed text-ink-muted">{{ __('Want to stay close to :name? Choose either, both, or neither. Nothing happens unless you tap.', ['name' => $inviter['firstName']]) }}</p>
+
+                        <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+                            @switch($inviter['friendship'])
+                                @case('friends')
+                                    <span class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-calm-soft px-4 text-sm font-medium text-calm-text">
+                                        <x-coven::icon name="user-check" class="size-4" /> {{ __('You are friends') }}
+                                    </span>
+                                    @break
+                                @case('requested')
+                                    <span class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line-strong px-4 text-sm font-medium text-ink" role="status">
+                                        <x-coven::icon name="check" class="size-4 text-calm-text" /> {{ __('Friend request sent') }}
+                                    </span>
+                                    @break
+                                @default
+                                    <button type="button" wire:click="befriendInviter" wire:loading.attr="disabled" wire:target="befriendInviter"
+                                            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-action px-4 text-sm font-medium text-on-ink transition-colors hover:bg-action-hover disabled:opacity-60">
+                                        <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="befriendInviter" />
+                                        <x-coven::icon name="user-plus" class="size-4" wire:loading.remove wire:target="befriendInviter" />
+                                        {{ $inviter['friendship'] === 'incoming' ? __('Accept :name as a friend', ['name' => $inviter['firstName']]) : __('Add :name as a friend', ['name' => $inviter['firstName']]) }}
+                                    </button>
+                            @endswitch
+
+                            <button type="button" wire:click="toggleInviterCircle" wire:loading.attr="disabled" wire:target="toggleInviterCircle" @disabled($inviter['circleFull'])
+                                    aria-pressed="{{ $inviter['inCircle'] ? 'true' : 'false' }}"
+                                    @class([
+                                        'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-medium transition-colors disabled:opacity-60',
+                                        'border-calm/50 bg-calm-soft/50 text-calm-text' => $inviter['inCircle'],
+                                        'border-line-strong text-ink hover:border-calm hover:bg-calm-soft/40' => ! $inviter['inCircle'],
+                                    ])>
+                                <x-coven::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="toggleInviterCircle" />
+                                <x-coven::icon :name="$inviter['inCircle'] ? 'check' : 'circle-dot'" class="size-4" wire:loading.remove wire:target="toggleInviterCircle" />
+                                {{ $inviter['inCircle'] ? __('In your Circle') : __('Add to my Circle') }}
+                            </button>
+                        </div>
+
+                        @error('inviter')
+                            <p class="mt-3 text-sm text-warm-text" role="alert">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-3 text-xs leading-relaxed text-ink-faint">
+                            {{ __('A friend request waits for :name to accept. Your Circle is private: nobody is told they are in it.', ['name' => $inviter['firstName']]) }}
+                        </p>
+                    </div>
+                </section>
+            @endif
+
+            @if ($people->isEmpty() && $inviter)
+                {{-- With nobody else to suggest, the inviter card says enough. --}}
+            @elseif ($people->isEmpty())
                 <div class="mt-8 flex flex-col items-center rounded-card border border-dashed border-line-strong/70 px-6 py-12 text-center">
                     <span class="inline-flex size-14 items-center justify-center rounded-full bg-calm-soft text-calm-text">
                         <x-coven::icon name="sprout" class="size-7" />
