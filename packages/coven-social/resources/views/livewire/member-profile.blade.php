@@ -16,7 +16,14 @@
                     <x-coven::avatar :name="$name" :url="$avatar" size="lg"
                         class="!size-20 !text-2xl ring-4 ring-surface" />
 
-                    <div class="pb-1">
+                    <div class="flex items-center gap-2 pb-1">
+                        @if ($messageUrl)
+                            <a href="{{ $messageUrl }}" wire:navigate
+                               class="inline-flex size-10 items-center justify-center rounded-full border border-line-strong text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60 sm:size-auto sm:gap-2 sm:px-4 sm:py-2 sm:text-sm sm:font-medium">
+                                <x-coven::icon name="message" class="size-4" />
+                                <span class="sr-only sm:not-sr-only">{{ __('Message') }}</span>
+                            </a>
+                        @endif
                         @if ($isOwn)
                             @if ($editUrl)
                                 <a href="{{ $editUrl }}" class="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60">
