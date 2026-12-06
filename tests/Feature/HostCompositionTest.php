@@ -56,6 +56,5 @@ it('renders the inbox and alerts for signed-in members', function () {
         ->assertSeeText('No conversations yet');
 
     $this->get(route('filament.app.pages.notifications'))
-        ->assertOk()
-        ->assertSeeText('No notifications yet');
+        ->assertRedirect(route('coven.notifications'));
 });

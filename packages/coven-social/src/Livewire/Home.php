@@ -6,6 +6,7 @@ namespace Coven\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Livewire\Concerns\SendsWarmThoughts;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +20,8 @@ use Livewire\Component;
 
 final class Home extends Component
 {
+    use SendsWarmThoughts;
+
     #[Url(as: 'show', except: 'all')]
     public string $show = 'all';
 

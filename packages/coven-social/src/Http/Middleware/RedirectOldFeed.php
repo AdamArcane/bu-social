@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The /app Publications page was a bare copy of the same composer plus a list of your own
  * posts, both of which the home and your profile now cover; it opens the home composer.
+ *
+ * Notifications moved into the shell at /notifications, where gestures read as sentences.
  */
 final class RedirectOldFeed
 {
@@ -26,6 +28,10 @@ final class RedirectOldFeed
 
         if ($request->routeIs('filament.app.pages.publications')) {
             return redirect()->route('coven.home', ['compose' => 1]);
+        }
+
+        if ($request->routeIs('filament.app.pages.notifications')) {
+            return redirect()->route('coven.notifications');
         }
 
         if (! $request->routeIs('filament.app.pages.entries')) {

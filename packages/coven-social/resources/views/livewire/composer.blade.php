@@ -61,6 +61,11 @@
             @endif
             @error('photo') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
 
+            {{-- How to respond: optional, offered once there is something to respond to. Not for notes to yourself. --}}
+            <x-coven::wish-picker :id="$uid.'-wish'" x-cloak x-show="(length > 0 || $wire.wish) && $wire.audience !== 'private'"
+                                  x-transition:enter="transition ease-[var(--ease-calm)] duration-300" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+                                  class="mt-3" />
+
             <div class="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
                 {{-- Audience --}}
                 <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">

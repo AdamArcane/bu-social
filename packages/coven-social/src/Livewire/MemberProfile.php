@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\MemberProfileAccess;
+use Coven\Social\Encouragement\KindWords;
+use Coven\Social\Encouragement\Models\WarmThought;
+use Coven\Social\Encouragement\WarmThoughts;
 use Coven\Social\Support\Avatar;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +17,7 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Actions\RemoveFollow;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
+use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -25,6 +29,8 @@ final class MemberProfile extends Component
 {
     #[Locked]
     public string $handle;
+
+    public string $kindWord = '';
 
     public function mount(string $handle): void
     {
@@ -54,12 +60,51 @@ final class MemberProfile extends Component
         }
     }
 
-    public function render(): View
+    /** "Thinking of you", from their profile. Once a day at most. */
+    public function thinkingOfYou(WarmThoughts $warmThoughts): void
+    {
+        [$viewer, $profile] = $this->profiles();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+
+        try {
+            $warmThoughts->send($viewer, $profile);
+        } catch (InvalidArgumentException) {
+            return;
+        }
+
+        $this->skipRender();
+    }
+
+    public function sendKindWord(KindWords $kindWords): void
+    {
+        [$viewer, $profile] = $this->profiles();
+        Gate::authorize('social-network.engagement.create', [$viewer]);
+
+        $this->kindWord = trim($this->kindWord);
+        $this->validate(['kindWord' => ['required', 'string', 'max:'.$kindWords->maxLength()]], [
+            'kindWord.required' => __('Write a few words first.'),
+            'kindWord.max' => __('Kind words are short notes. Try keeping it under :max characters.', ['max' => $kindWords->maxLength()]),
+        ]);
+
+        try {
+            $kindWords->send($viewer, $profile, $this->kindWord);
+        } catch (InvalidArgumentException $exception) {
+            $this->addError('kindWord', $exception->getMessage());
+
+            return;
+        }
+
+        $this->reset('kindWord');
+        $this->dispatch('coven-kind-word-sent');
+    }
+
+    public function render(KindWords $kindWords): View
     {
         [$viewer, $profile] = $this->profiles();
         $user = $profile->getRelation('user');
         $isOwn = $profile->is($viewer);
         $bio = is_string($profile->bio) ? trim($profile->bio) : '';
+        $canEncourage = ! $isOwn && Gate::allows('social-network.engagement.create', [$viewer]);
 
         return view('coven::livewire.member-profile', [
             'name' => $user?->getAttribute('name') ?: $profile->handle,
@@ -72,6 +117,13 @@ final class MemberProfile extends Component
             'canFollow' => ! $isOwn && Gate::allows('social-network.social-graph.follow', [$viewer, $profile]),
             'isFollowing' => ! $isOwn && $this->follows($viewer, $profile),
             'followsYou' => ! $isOwn && $this->follows($profile, $viewer),
+            'canEncourage' => $canEncourage,
+            'warmSentToday' => $canEncourage && WarmThought::query()->where([
+                'sender_profile_id' => $viewer->getKey(),
+                'recipient_profile_id' => $profile->getKey(),
+                'subject_type' => null,
+            ])->where('created_at', '>=', now()->subDay())->exists(),
+            'kindWordMax' => $kindWords->maxLength(),
             'editUrl' => $isOwn && Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null,
         ])->layout('coven::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);
     }

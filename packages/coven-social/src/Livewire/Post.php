@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Coven\Social\Livewire;
 
 use App\Support\MemberProfileAccess;
+use Coven\Social\Encouragement\ReplyWish;
+use Coven\Social\Encouragement\ReplyWishes;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Livewire\Concerns\SendsWarmThoughts;
 use Coven\Social\Feed\PostView;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -22,6 +25,8 @@ use Livewire\Component;
 /** One post on its own page, with its comments and their replies. */
 final class Post extends Component
 {
+    use SendsWarmThoughts;
+
     #[Locked]
     public string $post;
 
@@ -47,6 +52,16 @@ final class Post extends Component
         } catch (InvalidArgumentException) {
             // Refused; re-rendering shows the true state again.
         }
+    }
+
+    /** The author changes how they would like people to respond. Choosing the current wish clears it. */
+    public function setWish(string $wish, ReplyWishes $wishes): void
+    {
+        $post = $this->view() ?? abort(404);
+        abort_unless($post->isOwn && $post->audience !== 'private', 403);
+        $choice = ReplyWish::tryFrom($wish) ?? abort(422);
+
+        $wishes->set(ReplyWishes::POST, $this->post, $post->wish === $choice ? null : $choice);
     }
 
     public function replyToComment(string $commentId): void
@@ -111,6 +126,7 @@ final class Post extends Component
             'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
             'canComment' => Gate::allows('social-network.engagement.create', [$viewer]),
             'replyingTo' => $replyingTo,
+            'wishes' => ReplyWish::cases(),
         ])->layout('coven::layouts.app', ['title' => $post->authorName]);
     }
 

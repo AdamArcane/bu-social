@@ -62,7 +62,7 @@ it('offers one navigation: home, groups and people, plus notifications and messa
         ->get(route('coven.home'))
         ->assertOk()
         ->assertSeeInOrder([route('coven.home'), route('coven.groups'), route('coven.people')], false)
-        ->assertSee(route('filament.app.pages.notifications'), false)
+        ->assertSee(route('coven.notifications'), false)
         ->assertSee(route('filament.app.pages.conversations'), false)
         ->assertDontSee('href="'.route('filament.app.pages.home-feed').'"', false)
         ->assertDontSee('Community');
@@ -70,7 +70,7 @@ it('offers one navigation: home, groups and people, plus notifications and messa
 
 it('uses the same destinations on the remaining app pages', function () {
     $this->actingAs(covenMember())
-        ->get(route('filament.app.pages.notifications'))
+        ->get(route('filament.app.pages.communities'))
         ->assertOk()
         ->assertSeeInOrder([route('coven.home'), route('coven.groups'), route('coven.people')], false)
         ->assertDontSee('href="'.route('filament.app.pages.home-feed').'"', false);

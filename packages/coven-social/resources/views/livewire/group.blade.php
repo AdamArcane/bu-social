@@ -83,6 +83,7 @@
                                   class="w-full resize-y rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none"></textarea>
                         @error('draftBody') <p id="draft-body-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
                     </div>
+                    <x-coven::wish-picker model="draftWish" id="draft-wish" class="px-1" />
                     <div class="flex items-center justify-end gap-2">
                         <button type="button" x-on:click="open = false" class="rounded-full px-4 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">{{ __('Cancel') }}</button>
                         <button type="submit" wire:loading.attr="disabled" wire:target="startDiscussion"
@@ -103,6 +104,9 @@
                             <a href="{{ route('coven.groups.discussion', ['group' => $model->slug, 'discussion' => $item->getKey()]) }}" wire:navigate
                                class="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-calm/40">{{ $item->title }}</a>
                         </h3>
+                        @if (isset($wishes[(string) $item->getKey()]))
+                            <p class="mt-1.5"><x-coven::wish-chip :wish="$wishes[(string) $item->getKey()]" /></p>
+                        @endif
                         <p class="mt-1 line-clamp-2 text-[0.95rem] leading-relaxed text-ink-muted">{{ $item->body }}</p>
                         <div class="relative z-10 mt-3 flex items-center justify-between gap-3">
                             <x-coven::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />

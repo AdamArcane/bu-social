@@ -5,6 +5,8 @@
     </div>
 
     <div class="space-y-3 px-3 sm:px-0">
+        @livewire('coven::check-in-card')
+        @livewire('coven::reflection-card')
         @livewire('coven::composer')
 
         <h2 class="sr-only">{{ __('Your feed') }}</h2>
