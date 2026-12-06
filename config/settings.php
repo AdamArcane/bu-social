@@ -1,5 +1,6 @@
 <?php
 
+use Coven\Social\Donations\DonationSettings;
 use Liberu\Foundation\Settings\Settings\SiteSettings;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelSettings\SettingsCasts\DataCast;
@@ -16,6 +17,7 @@ return [
      */
     'settings' => [
         SiteSettings::class,
+        DonationSettings::class,
     ],
 
     /*
@@ -30,6 +32,7 @@ return [
      */
     'migrations_paths' => [
         base_path('modules/settings/database/settings'),
+        base_path('packages/coven-social/database/settings'),
     ],
 
     /*

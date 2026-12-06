@@ -1,6 +1,7 @@
 <?php
 
 use Coven\Social\Http\Controllers\LiveController;
+use Coven\Social\Http\Controllers\SupportUsController;
 use Coven\Social\Http\Middleware\EnsureNotSuspended;
 use Coven\Social\Http\Middleware\EnsureOnboarded;
 use Coven\Social\Livewire\Conversation;
@@ -58,6 +59,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
 Route::middleware('web')->group(function (): void {
     Route::view('/guidelines', 'coven::pages.guidelines')->name('coven.guidelines');
     Route::view('/support', 'coven::pages.support')->name('coven.support');
+    Route::get('/support-us', SupportUsController::class)->name('coven.support-us');
 });
 
 // Live updates. Outside EnsureOnboarded: a background check must never answer with a redirect.

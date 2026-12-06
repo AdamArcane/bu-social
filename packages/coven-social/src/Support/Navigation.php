@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coven\Social\Support;
 
 use App\Support\PanelNavigation;
+use Coven\Social\Donations\Donations;
 use Coven\Social\Messaging\Inbox;
 use Coven\Social\Safety\Moderators;
 use Coven\Social\Safety\Report;
@@ -162,7 +163,7 @@ final class Navigation
     }
 
     /**
-     * The community guidelines and support pages, always last in "More".
+     * The community guidelines and support pages, always last in "More", then "Support BU Social".
      *
      * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
      */
@@ -179,6 +180,12 @@ final class Navigation
                 $url = route($route);
                 $items[] = ['label' => $label, 'url' => $url, 'icon' => $icon, 'active' => $current === $url];
             }
+        }
+
+        // Last and quiet: a way to chip in, only when a donation link is set.
+        if (Donations::enabled() && Route::has('coven.support-us')) {
+            $url = route('coven.support-us');
+            $items[] = ['label' => __('Support :brand', ['brand' => config('coven.brand.name')]), 'url' => $url, 'icon' => 'heroicon-o-heart', 'active' => $current === $url];
         }
 
         return $items === [] ? [] : [['label' => __('Help'), 'items' => $items]];
