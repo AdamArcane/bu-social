@@ -13,7 +13,6 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Liberu\SocialNetwork\Communities\Models\Community;
-use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 
 /**
@@ -40,16 +39,16 @@ final readonly class GroupModeration
         return $this->canModerate($user, $group);
     }
 
-    /** @return list<Membership> people asking to join, oldest first */
+    /** @return list<GroupMember> people asking to join, oldest first */
     public function pending(Community $group): array
     {
         return $this->members($group)->where('status', 'pending')->oldest('id')->get()->all();
     }
 
-    /** @return Builder<Membership> */
+    /** @return Builder<GroupMember> */
     public function members(Community $group): Builder
     {
-        return Membership::query()->where('community_id', $group->getKey())->with('profile.user');
+        return GroupMember::query()->where('community_id', $group->getKey())->with('profile.user');
     }
 
     public function approve(Authenticatable $actor, Community $group, string $profileId): void
@@ -125,7 +124,7 @@ final readonly class GroupModeration
     }
 
     /** A member a moderator may act on: never themselves, the owner, or (for moderators) another moderator. */
-    private function targetable(Authenticatable $actor, Community $group, string $profileId): Membership
+    private function targetable(Authenticatable $actor, Community $group, string $profileId): GroupMember
     {
         $target = $this->members($group)->where('profile_id', $profileId)->firstOrFail();
         abort_if($target->role === 'owner' || $profileId === (string) $this->profiles->forUser((int) $actor->getAuthIdentifier())->getKey(), 422);
@@ -137,7 +136,7 @@ final readonly class GroupModeration
     private function role(Authenticatable $user, Community $group): ?string
     {
         $profile = $this->profiles->forUser((int) $user->getAuthIdentifier());
-        $role = Membership::query()->where('community_id', $group->getKey())->where('profile_id', $profile->getKey())
+        $role = GroupMember::query()->where('community_id', $group->getKey())->where('profile_id', $profile->getKey())
             ->where('status', 'active')->value('role');
 
         return in_array($role, ['moderator', 'owner'], true) ? $role : null;

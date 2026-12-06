@@ -18,6 +18,7 @@ use Coven\Social\Safety\Reports;
 use Database\Seeders\StarterGroupsSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Support\Str;
+use Liberu\Foundation\Organizations\Models\Team;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
@@ -46,6 +47,7 @@ function gaGroup(string $visibility = 'private', string $slug = 'quiet-room'): C
 {
     $group = new Community();
     $group->forceFill(['id' => (string) Str::uuid(), 'owner_profile_id' => gaProfile(User::factory()->create())->getKey(), 'name' => 'Quiet Room', 'slug' => $slug, 'description' => 'A small room.', 'visibility' => $visibility, 'managed' => true, 'welcome' => 'Hello from the DB'])->save();
+    Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $group->owner_profile_id, 'role' => 'owner', 'status' => 'active']);
 
     return $group;
 }
@@ -127,10 +129,10 @@ it('does not let moderators act on owners, other moderators, themselves, or othe
     gaJoin($this->group, $otherMod, 'moderator');
     $this->actingAs($this->mod);
 
-    $c = Livewire::test(Group::class, ['group' => 'quiet-room']);
-    $c->call('removeMember', gaProfile($otherMod)->getKey())->assertForbidden();
-    $c->call('removeMember', gaProfile($this->mod)->getKey())->assertStatus(422);
-    $c->call('removeMember', (string) $this->group->owner_profile_id)->assertStatus(422);
+    $fresh = fn (string $slug = 'quiet-room') => Livewire::test(Group::class, ['group' => $slug]);
+    $fresh()->call('removeMember', gaProfile($otherMod)->getKey())->assertForbidden();
+    $fresh()->call('removeMember', gaProfile($this->mod)->getKey())->assertStatus(422);
+    $fresh()->call('removeMember', (string) $this->group->owner_profile_id)->assertStatus(422);
 
     $this->actingAs($this->member);
     Livewire::test(Group::class, ['group' => 'quiet-room'])->call('removeMember', gaProfile($otherMod)->getKey())->assertForbidden()
@@ -142,12 +144,12 @@ it('does not let moderators act on owners, other moderators, themselves, or othe
 
 it('lets moderators remove discussions and replies in their group only', function () {
     $post = GroupDiscussion::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => gaProfile($this->member)->getKey(), 'title' => 'Mine', 'body' => 'x']);
-    $reply = StarterGroupReply::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => gaProfile($this->member)->getKey(), 'group_discussion_id' => $post->id, 'body' => 'a reply']);
+    $reply = StarterGroupReply::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => gaProfile($this->member)->getKey(), 'group_discussion_id' => $post->id, 'body' => 'zzz-reply-body']);
     $welcome = StarterGroupReply::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => gaProfile($this->member)->getKey(), 'body' => 'hello there']);
     $this->actingAs($this->mod);
 
     Livewire::test(Discussion::class, ['group' => 'quiet-room', 'discussion' => (string) $post->id])->assertSee('Remove reply')
-        ->call('removeReply', (string) $reply->id)->assertDontSee('a reply')
+        ->call('removeReply', (string) $reply->id)->assertDontSee('zzz-reply-body')
         ->call('removeAsModerator')->assertRedirect();
     Livewire::test(Group::class, ['group' => 'quiet-room'])->call('removeReply', (string) $welcome->id);
     expect(GroupDiscussion::query()->count())->toBe(0)->and(StarterGroupReply::query()->count())->toBe(0);
@@ -175,9 +177,9 @@ it('gives group moderators a scoped reports tab and never suspend or profile rep
         ->set("notes.{$report->id}", 'checked')
         ->call('decide', $report->id, 'remove')
         ->call('decide', $urgent->id, 'dismiss')
-        ->call('decide', $elsewhere->id, 'dismiss')->assertNotFound()
-        ->call('decide', $profileReport->id, 'dismiss')->assertNotFound()
-        ->set('tab', 'reports')->assertSee('Removed');
+        ->assertSee('Removed')->assertSee('Dismissed');
+    Livewire::test(Group::class, ['group' => 'quiet-room'])->call('decide', $elsewhere->id, 'dismiss')->assertNotFound();
+    Livewire::test(Group::class, ['group' => 'quiet-room'])->call('decide', $profileReport->id, 'dismiss')->assertNotFound();
     expect(GroupDiscussion::query()->count())->toBe(0)->and($report->fresh()->state)->toBe('resolved');
 
     $again = app(Reports::class)->file($reporter, 'discussion', '997', null, 'other', null, ['group' => 'quiet-room', 'body' => 'x']);
@@ -212,7 +214,11 @@ it('keeps archived groups out of the app and out of invite links', function () {
 });
 
 describe('admin screens', function () {
-    beforeEach(fn () => Filament::setCurrentPanel(Filament::getPanel('admin')));
+    beforeEach(function () {
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::setTenant(Team::factory()->create(['user_id' => $this->admin->id]));
+    });
 
     it('is closed to non-admins', function () {
         $this->actingAs($this->member);
