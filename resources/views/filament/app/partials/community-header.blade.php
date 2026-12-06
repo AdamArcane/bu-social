@@ -1,12 +1,7 @@
 @auth
-    @php
-        $hasFollowingFeed = Route::has('filament.app.pages.entries')
-            && \Liberu\SocialNetwork\Feed\Filament\Pages\Entries::canAccess();
-    @endphp
-
     <header class="coven-community-header">
         <div class="coven-community-bar">
-            <a class="coven-community-brand" href="{{ route('filament.app.pages.home-feed') }}" aria-label="Coven Social home">
+            <a class="coven-community-brand" href="{{ route('coven.home') }}" aria-label="Coven Social home">
                 <x-coven-brand />
             </a>
 

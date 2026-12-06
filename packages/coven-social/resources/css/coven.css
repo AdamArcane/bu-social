@@ -1,0 +1,150 @@
+/*
+ * Coven design tokens and base styles.
+ *
+ * Palette "The Island": escape, discovery, refuge, somewhere beyond the mainstream.
+ * Raw palette colours are kept for illustration; components use the semantic tokens,
+ * which carry the WCAG contrast decisions (text tokens are >= 4.5:1 on canvas and surface).
+ */
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../src';
+/* Jetstream's account pages (profile, teams, API tokens) render inside the Coven shell. */
+@source '../../../../resources/views/profile';
+@source '../../../../resources/views/api';
+@source '../../../../resources/views/teams';
+@source '../../../../resources/views/components';
+
+@theme {
+    /* Raw palette */
+    --color-deep-sea: #263b40;
+    --color-sea-glass: #648b88;
+    --color-sand: #c7bca5;
+    --color-terracotta: #c48767;
+    --color-shell: #f1eee6;
+
+    /* Surfaces */
+    --color-canvas: #f1eee6;
+    --color-surface: #fbfaf6;
+    --color-surface-sunken: #e9e4d8;
+    --color-line: #ddd5c4;
+    --color-line-strong: #c7bca5;
+
+    /* Text */
+    --color-ink: #263b40;
+    --color-ink-muted: #56686b;
+    --color-ink-faint: #7d8a8a;
+    --color-on-ink: #f1eee6;
+
+    /* Accents: -text variants are the contrast-safe shades for type on light surfaces */
+    --color-calm: #648b88;
+    --color-calm-text: #4a6d6a;
+    --color-calm-soft: #dfe7e4;
+    --color-warm: #c48767;
+    --color-warm-text: #94573a;
+    --color-warm-soft: #f3e3d8;
+
+    /* Primary action: deep sea */
+    --color-action: #263b40;
+    --color-action-hover: #1d2f33;
+
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+
+    --radius-card: 1.25rem;
+    --radius-control: 0.875rem;
+
+    --shadow-soft: 0 1px 2px rgb(38 59 64 / 0.04), 0 6px 20px -12px rgb(38 59 64 / 0.18);
+    --shadow-lift: 0 2px 4px rgb(38 59 64 / 0.06), 0 16px 36px -16px rgb(38 59 64 / 0.28);
+
+    --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+    html {
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    ::selection {
+        background-color: var(--color-warm-soft);
+        color: var(--color-ink);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-calm);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+    padding-top: env(safe-area-inset-top);
+}
+
+/* Posts arriving in the feed settle in rather than pop. */
+@keyframes coven-settle {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@utility animate-settle {
+    animation: coven-settle 420ms var(--ease-calm) both;
+}
+
+/*
+ * The app-level form components (x-button, x-input, x-label…) carry cs-* classes so
+ * they look the same on the guest pages and inside the shell. These are the shell's copies.
+ */
+@layer components {
+    .cs-label { display: block; margin-bottom: .3rem; font-size: .875rem; font-weight: 500; color: var(--color-ink); }
+    .cs-input {
+        width: 100%; min-height: 2.75rem; padding: .6rem .85rem;
+        background: color-mix(in srgb, var(--color-canvas) 45%, var(--color-surface));
+        border: 1px solid var(--color-line); border-radius: .85rem;
+        color: var(--color-ink); font: inherit; font-size: .9375rem;
+        transition: border-color .2s, box-shadow .2s;
+    }
+    .cs-input:focus { outline: none; border-color: var(--color-calm); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-calm) 22%, transparent); }
+    .cs-input::placeholder { color: var(--color-ink-faint); }
+    .cs-check { width: 1.05rem; height: 1.05rem; accent-color: var(--color-calm-text); }
+    .cs-error { color: var(--color-warm-text); font-size: .85rem; }
+    .cs-btn {
+        display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: .5rem;
+        padding: .55rem 1.15rem; border: 1px solid transparent; border-radius: 9999px;
+        font-size: .875rem; font-weight: 500; line-height: 1.2; cursor: pointer; text-align: center;
+        transition: background-color .2s, border-color .2s, transform .15s;
+    }
+    .cs-btn:active { transform: scale(.97); }
+    .cs-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .cs-btn:focus-visible { outline: 2px solid var(--color-calm); outline-offset: 2px; }
+    .cs-btn--primary { background: var(--color-action); color: var(--color-on-ink); }
+    .cs-btn--primary:hover { background: var(--color-action-hover); }
+    .cs-btn--ghost { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-line); }
+    .cs-btn--ghost:hover { background: var(--color-surface-sunken); }
+    .cs-btn--danger { background: var(--color-warm-text); color: var(--color-on-ink); }
+    .cs-btn--danger:hover { background: color-mix(in srgb, var(--color-warm-text) 88%, black); }
+}

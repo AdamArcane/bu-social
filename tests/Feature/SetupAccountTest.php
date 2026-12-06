@@ -41,7 +41,7 @@ it('saves profile and team details and completes onboarding', function () {
             'timezone' => 'Europe/London',
         ])
         ->call('completeSetup')
-        ->assertRedirect(route('filament.app.pages.starter-groups'));
+        ->assertRedirect(route('coven.groups'));
 
     expect($user->fresh()->name)->toBe('Ada Lovelace')
         ->and($user->fresh()->timezone)->toBe('Europe/London')

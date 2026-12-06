@@ -1,9 +1,9 @@
 <?php
 
-use App\Filament\App\Pages\MemberProfile;
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
+use Coven\Social\Livewire\MemberProfile;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -17,10 +17,11 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $profiles = app(ProfileRepository::class);
-    $this->viewer = $profiles->forUser(User::factory()->create()->getKey());
-    $this->author = $profiles->forUser(User::factory()->create(['name' => 'Rowan Moon'])->getKey());
+    $this->viewer = $profiles->forUser(User::factory()->create(['onboarding_completed_at' => now()])->getKey());
+    $this->author = $profiles->forUser(User::factory()->create(['name' => 'Rowan Moon', 'onboarding_completed_at' => now()])->getKey());
     $this->author->update(['bio' => 'I study tarot and write about the seasons.']);
-    $this->url = route('filament.app.pages.member-profile', ['profileId' => $this->author->getKey()]);
+    $this->url = route('coven.profile', ['handle' => $this->author->handle]);
+    $this->oldUrl = route('filament.app.pages.member-profile', ['profileId' => $this->author->getKey()]);
 });
 
 it('links authors from the feed, discussion list, and replies to their member profile', function () {
@@ -44,9 +45,9 @@ it('links authors from the feed, discussion list, and replies to their member pr
 
     $this->get($this->url)->assertRedirect(route('login'));
     $this->actingAs($this->viewer->user);
-    $feed = route('filament.app.pages.home-feed');
-    $groupUrl = route('filament.app.pages.starter-groups', ['group' => $group->slug]);
-    $threadUrl = route('filament.app.pages.starter-groups', ['group' => $group->slug, 'discussion' => $post->getKey()]);
+    $feed = route('coven.home');
+    $groupUrl = route('coven.groups.show', ['group' => $group->slug]);
+    $threadUrl = route('coven.groups.discussion', ['group' => $group->slug, 'discussion' => $post->getKey()]);
     $this->get($feed)->assertOk()->assertSee($this->url);
     $this->get($groupUrl)->assertOk()->assertSee($this->url);
     $thread = $this->get($threadUrl)->assertOk()->assertSee('A follow-up.');
@@ -94,8 +95,7 @@ it('lets members view their private profile and update the bio with their existi
 
 it('follows and unfollows a member from their profile', function () {
     $this->actingAs($this->viewer->user);
-    $feedUrl = route('filament.app.pages.entries');
-    $this->get($feedUrl)->assertSee('Find people');
+    $feedUrl = route('coven.home');
 
     $this->actingAs($this->author->user);
     Livewire::test(Entries::class)
@@ -105,13 +105,21 @@ it('follows and unfollows a member from their profile', function () {
     $this->actingAs($this->viewer->user);
     $this->get($feedUrl)->assertDontSee('A post for my followers');
 
-    $page = Livewire::test(MemberProfile::class, ['profileId' => $this->author->getKey()]);
-    $page->call('follow')->call('follow')->assertSee('Unfollow');
+    $page = Livewire::test(MemberProfile::class, ['handle' => $this->author->handle]);
+    $page->call('follow')->call('follow')->assertSee('Following');
     $this->get($feedUrl)->assertSee('A post for my followers')->assertSee($this->url);
 
-    $page->call('unfollow')->assertSee('Follow');
+    $page->call('unfollow')->assertDontSee('Following');
     $this->get($feedUrl)->assertDontSee('A post for my followers');
 
     $this->author->blockedProfiles()->attach($this->viewer->getKey());
     $page->call('follow')->assertStatus(404);
+});
+
+it('sends the old app profile address to the new one', function () {
+    $this->actingAs($this->viewer->user);
+    $this->get($this->oldUrl)->assertRedirect($this->url);
+
+    $this->author->update(['visibility' => 'private']);
+    $this->get($this->oldUrl)->assertNotFound();
 });

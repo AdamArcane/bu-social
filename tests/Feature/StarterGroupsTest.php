@@ -1,10 +1,12 @@
 <?php
 
 use App\Filament\App\Pages\SetupAccount;
-use App\Filament\App\Pages\StarterGroups;
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use App\Models\User;
+use Coven\Social\Livewire\Discussion;
+use Coven\Social\Livewire\Group;
+use Coven\Social\Livewire\Groups;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
@@ -16,8 +18,13 @@ beforeEach(function () {
     $this->group = Community::query()->where('slug', 'work-in-progress')->firstOrFail();
 });
 
+function onboardedMember(): User
+{
+    return User::factory()->create(['onboarding_completed_at' => now()]);
+}
+
 it('takes a new member from registration through their first group reply', function () {
-    $url = route('filament.app.pages.starter-groups');
+    $url = route('coven.groups');
 
     $this->post(route('register'), [
         'name' => 'Rowan',
@@ -32,13 +39,10 @@ it('takes a new member from registration through their first group reply', funct
 
     $this->get($url)->assertOk()->assertSee('Work in Progress');
 
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->assertSee('Join group')
         ->assertDontSee('Welcome thread')
-        ->call('join', 'work-in-progress')
-        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'work-in-progress']));
-
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+        ->call('join')
         ->assertSee('Welcome thread')
         ->set('reply', '  ')
         ->call('postReply')
@@ -53,7 +57,8 @@ it('takes a new member from registration through their first group reply', funct
 });
 
 it('requires sign-in and keeps member replies out of nonmembers’ view', function () {
-    $this->get(route('filament.app.pages.starter-groups'))->assertRedirect(route('login'));
+    $this->get(route('coven.groups'))->assertRedirect(route('login'));
+    $this->get(route('coven.groups.show', ['group' => 'work-in-progress']))->assertRedirect(route('login'));
 
     StarterGroupReply::query()->create([
         'community_id' => $this->group->getKey(),
@@ -61,9 +66,10 @@ it('requires sign-in and keeps member replies out of nonmembers’ view', functi
         'body' => 'A reply visible to group members.',
     ]);
 
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(onboardedMember());
 
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
+        ->assertSee('Join to read and share')
         ->assertDontSee('A reply visible to group members.')
         ->set('reply', 'An unauthorized reply.')
         ->call('postReply')
@@ -74,29 +80,32 @@ it('requires sign-in and keeps member replies out of nonmembers’ view', functi
 
 it('keeps private starter groups out of discovery and denies direct joins', function () {
     $this->group->update(['visibility' => 'private']);
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(onboardedMember());
 
-    Livewire::test(StarterGroups::class)
+    Livewire::test(Groups::class)
         ->assertDontSee('Work in Progress')
         ->call('join', 'work-in-progress')
         ->assertNotFound();
+
+    $this->get(route('coven.groups.show', ['group' => 'work-in-progress']))->assertNotFound();
 });
 
 it('seeds groups once and preserves an existing owner on repeat joins', function () {
     $this->seed(StarterGroupsSeeder::class);
     $this->actingAs(User::query()->where('email', 'starter-groups@coven-social.invalid')->firstOrFail());
 
-    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
+    Livewire::test(Groups::class)->call('join', 'work-in-progress');
 
     expect(Community::query()->count())->toBe(count(config('starter-groups')))
         ->and(Membership::query()->where('community_id', $this->group->getKey())->sole()->role)->toBe('owner');
 });
 
 it('hides replies from blocked profiles', function () {
-    $this->actingAs($member = User::factory()->create());
+    $this->actingAs($member = onboardedMember());
     $profile = app(ProfileRepository::class)->forUser($member->getKey());
 
-    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
+    Livewire::test(Groups::class)->call('join', 'work-in-progress')
+        ->assertRedirect(route('coven.groups.show', ['group' => 'work-in-progress']));
 
     $profile->blockedProfiles()->attach($this->group->owner_profile_id);
     StarterGroupReply::query()->create([
@@ -105,33 +114,32 @@ it('hides replies from blocked profiles', function () {
         'body' => 'A reply from a blocked profile.',
     ]);
 
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->assertSee('Welcome thread')
         ->assertDontSee('A reply from a blocked profile.');
 });
 
 it('lists new discussions first and lets authors edit and delete their posts', function () {
-    $this->actingAs(User::factory()->create());
-    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
+    $this->actingAs(onboardedMember());
+    Livewire::test(Groups::class)->call('join', 'work-in-progress');
 
     foreach (['First reading', 'Second reading'] as $title) {
-        Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+        Livewire::test(Group::class, ['group' => 'work-in-progress'])
             ->set('draftTitle', $title)
             ->set('draftBody', 'What did you notice about this reading?')
-            ->call('createDiscussion')
+            ->call('startDiscussion')
             ->assertHasNoErrors();
     }
 
     $post = GroupDiscussion::query()->latest('id')->firstOrFail();
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->assertSeeInOrder(['Welcome thread', 'Second reading', 'First reading']);
 
-    Livewire::withQueryParams(['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
-        ->test(StarterGroups::class)
-        ->call('editDiscussion')
+    Livewire::test(Discussion::class, ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
+        ->call('edit')
         ->assertSet('draftTitle', 'Second reading')
         ->set('draftTitle', 'Updated reading')
-        ->call('updateDiscussion')
+        ->call('save')
         ->assertSee('Updated reading')
         ->set('reply', 'A follow-up on this discussion.')
         ->call('postReply')
@@ -139,13 +147,13 @@ it('lists new discussions first and lets authors edit and delete their posts', f
 
     expect(StarterGroupReply::query()->sole()->group_discussion_id)->toBe($post->getKey());
 
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
-        ->assertDontSee('A follow-up on this discussion.');
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
+        ->assertDontSee('A follow-up on this discussion.')
+        ->assertSee('1 reply');
 
-    Livewire::withQueryParams(['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
-        ->test(StarterGroups::class)
-        ->call('deleteDiscussion')
-        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'work-in-progress']));
+    Livewire::test(Discussion::class, ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()])
+        ->call('delete')
+        ->assertRedirect(route('coven.groups.show', ['group' => 'work-in-progress']));
 
     expect(GroupDiscussion::query()->find($post->getKey()))->toBeNull()
         ->and(StarterGroupReply::query()->count())->toBe(0);
@@ -158,34 +166,44 @@ it('checks membership, group, and authorship for direct discussion access and ch
         'title' => 'Member discussion',
         'body' => 'A discussion for members.',
     ]);
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(onboardedMember());
     $parameters = ['group' => 'work-in-progress', 'discussion' => (string) $post->getKey()];
 
-    $this->get(route('filament.app.pages.starter-groups', $parameters))->assertNotFound();
-    Livewire::withQueryParams(['group' => 'work-in-progress'])->test(StarterGroups::class)
+    $this->get(route('coven.groups.discussion', $parameters))->assertNotFound();
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->set('draftTitle', 'Outside post')
         ->set('draftBody', 'This should not be saved.')
-        ->call('createDiscussion')
+        ->call('startDiscussion')
         ->assertNotFound();
 
-    Livewire::test(StarterGroups::class)->call('join', 'work-in-progress');
-    Livewire::test(StarterGroups::class)->call('join', 'small-wins');
-    $this->get(route('filament.app.pages.starter-groups', [...$parameters, 'group' => 'small-wins']))->assertNotFound();
-    $this->get(route('filament.app.pages.starter-groups', $parameters))->assertOk()->assertSee('Member discussion');
+    Livewire::test(Groups::class)->call('join', 'work-in-progress');
+    Livewire::test(Groups::class)->call('join', 'small-wins');
+    $this->get(route('coven.groups.discussion', [...$parameters, 'group' => 'small-wins']))->assertNotFound();
+    $this->get(route('coven.groups.discussion', $parameters))->assertOk()->assertSee('Member discussion');
 
-    Livewire::withQueryParams($parameters)->test(StarterGroups::class)
-        ->assertDontSee('Edit post')
+    Livewire::test(Discussion::class, $parameters)
+        ->assertDontSee('wire:click="edit"', false)
         ->set('draftTitle', 'Changed title')
         ->set('draftBody', 'Changed post')
-        ->call('updateDiscussion')
+        ->call('save')
         ->assertNotFound();
-    Livewire::withQueryParams($parameters)->test(StarterGroups::class)
-        ->call('deleteDiscussion')
+    Livewire::test(Discussion::class, $parameters)
+        ->call('delete')
         ->assertNotFound();
     expect($post->fresh()->title)->toBe('Member discussion');
 
-    Livewire::withQueryParams($parameters)->test(StarterGroups::class)
+    Livewire::test(Group::class, ['group' => 'work-in-progress'])
         ->call('leave')
-        ->assertRedirect(route('filament.app.pages.starter-groups', ['group' => 'work-in-progress']));
-    $this->get(route('filament.app.pages.starter-groups', $parameters))->assertNotFound();
+        ->assertSee('Join group');
+    $this->get(route('coven.groups.discussion', $parameters))->assertNotFound();
+});
+
+it('sends old app group links to the new pages', function () {
+    $this->actingAs(onboardedMember());
+
+    $this->get(route('filament.app.pages.starter-groups'))->assertRedirect(route('coven.groups'));
+    $this->get(route('filament.app.pages.starter-groups', ['group' => 'small-wins']))
+        ->assertRedirect(route('coven.groups.show', ['group' => 'small-wins']));
+    $this->get(route('filament.app.pages.starter-groups', ['group' => 'small-wins', 'discussion' => '12']))
+        ->assertRedirect(route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => '12']));
 });

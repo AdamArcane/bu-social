@@ -29,12 +29,12 @@ it('seeds a browseable demo community without duplicating it on repeat runs', fu
         ->and(StarterGroupReply::query()->count())->toBe(64);
 
     $this->actingAs($demo)
-        ->get(route('filament.app.pages.home-feed'))
+        ->get(route('coven.home'))
         ->assertOk()
         ->assertSee('Introductions for people who hate introductions')
         ->assertDontSee('One good thing I heard on tonight’s bus');
 
-    $this->get(route('filament.app.pages.starter-groups', ['group' => $porch->slug, 'discussion' => $discussion->getKey()]))
+    $this->get(route('coven.groups.discussion', ['group' => $porch->slug, 'discussion' => $discussion->getKey()]))
         ->assertOk()
         ->assertSee('You don’t have to fit in to belong.')
         ->assertSee('A blurry photo of my cat halfway inside a paper bag.');

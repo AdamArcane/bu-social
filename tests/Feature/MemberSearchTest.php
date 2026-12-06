@@ -1,7 +1,7 @@
 <?php
 
-use App\Filament\App\Pages\MemberSearch;
 use App\Models\User;
+use Coven\Social\Livewire\People;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -11,7 +11,7 @@ use Livewire\Livewire;
 
 function createSearchProfile(string $name, string $handle, string $visibility = 'public'): Profile
 {
-    $user = User::factory()->create(['name' => $name]);
+    $user = User::factory()->create(['name' => $name, 'onboarding_completed_at' => now()]);
     $profile = app(ProfileRepository::class)->forUser($user->getKey());
     $profile->update(['handle' => $handle, 'visibility' => $visibility]);
 
@@ -22,18 +22,18 @@ it('finds members by partial display name or handle and links to their profiles'
     $member = createSearchProfile('Rowan Moon', 'silver_fern');
     createSearchProfile('Cedar Star', 'silverxfern');
 
-    $url = route('filament.app.pages.member-search');
-    $profileUrl = route('filament.app.pages.member-profile', ['profileId' => $member->getKey()]);
+    $url = route('coven.people');
+    $profileUrl = route('coven.profile', ['handle' => $member->handle]);
     $this->get($url)->assertRedirect(route('login'));
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
     $this->get($url)->assertOk()->assertDontSee('Rowan Moon');
 
-    $this->get(route('filament.app.pages.member-search', ['q' => 'wAN mo']))
-        ->assertOk()->assertSee('Rowan Moon')->assertSee($profileUrl)->assertDontSee($member->user->email);
-    $this->get(route('filament.app.pages.member-search', ['q' => '@SILVER_']))
+    $this->get(route('coven.people', ['q' => 'wAN mo']))
+        ->assertOk()->assertSee('Rowan Moon')->assertSee($profileUrl, false)->assertDontSee($member->user->email);
+    $this->get(route('coven.people', ['q' => '@SILVER_']))
         ->assertOk()->assertSee('Rowan Moon')->assertDontSee('Cedar Star');
-    $this->get(route('filament.app.pages.member-search', ['q' => '%']))
-        ->assertOk()->assertSee('No matching members found.');
+    $this->get(route('coven.people', ['q' => '%']))
+        ->assertOk()->assertSee('No one by that name yet');
 });
 
 it('filters results by profile visibility, accepted follows, and blocks', function () {
@@ -57,21 +57,27 @@ it('filters results by profile visibility, accepted follows, and blocks', functi
         'status' => 'pending',
     ]);
 
-    $url = route('filament.app.pages.member-search', ['q' => 'Rowan']);
-    $this->actingAs($viewer->user)->get($url)->assertOk()->assertSee('No matching members found.');
+    $url = route('coven.people', ['q' => 'Rowan']);
+    $this->actingAs($viewer->user)->get($url)->assertOk()->assertSee('No one by that name yet');
     $follow->update(['status' => 'accepted']);
     $this->get($url)->assertSee('Rowan Followers')->assertDontSee('Rowan Private')
         ->assertDontSee('Rowan Blocked')->assertDontSee('Rowan Suspended');
 });
 
-it('returns to the first page when a new search is submitted', function () {
+it('starts a new search from the first batch of results', function () {
     createSearchProfile('Rowan Moon', 'rowan');
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
 
-    Livewire::withQueryParams(['page' => 2, 'q' => 'fern'])->test(MemberSearch::class)
-        ->set('query', '  Rowan  ')
-        ->call('search')
-        ->assertSet('query', 'Rowan')
-        ->assertSet('paginators.page', 1)
+    Livewire::withQueryParams(['q' => 'fern'])->test(People::class)
+        ->call('loadMore')
+        ->set('query', 'Rowan')
+        ->assertSet('limit', 15)
         ->assertSee('Rowan Moon');
+});
+
+it('sends the old app search to People, keeping the query', function () {
+    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
+
+    $this->get(route('filament.app.pages.member-search'))->assertRedirect(route('coven.people'));
+    $this->get(route('filament.app.pages.member-search', ['q' => ' Rowan ']))->assertRedirect(route('coven.people', ['q' => 'Rowan']));
 });

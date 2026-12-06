@@ -1,21 +1,10 @@
 @auth
-    @php
-        $destinations = [
-            ['Home', 'heroicon-o-home', 'filament.app.pages.home-feed', ['filament.app.pages.home-feed']],
-            ['Groups', 'heroicon-o-user-group', 'filament.app.pages.starter-groups', ['filament.app.pages.starter-groups']],
-            ['People', 'heroicon-o-magnifying-glass', 'filament.app.pages.member-search', ['filament.app.pages.member-search', 'filament.app.pages.member-profile']],
-        ];
-
-        if ($hasFollowingFeed) {
-            array_splice($destinations, 1, 0, [['Following', 'heroicon-o-rectangle-stack', 'filament.app.pages.entries', ['filament.app.pages.entries']]]);
-        }
-    @endphp
-
-    <nav class="coven-community-nav" aria-label="Community navigation">
-        @foreach ($destinations as [$label, $icon, $destination, $activeRoutes])
-            <a href="{{ route($destination) }}" @if(request()->routeIs(...$activeRoutes)) aria-current="page" @endif>
-                <x-filament::icon :icon="$icon" aria-hidden="true" />
-                <span>{{ $label }}</span>
+    {{-- The same three places as the Coven shell, so every member page offers one navigation. --}}
+    <nav class="coven-community-nav" aria-label="Primary">
+        @foreach (\Coven\Social\Support\Navigation::primary() as $item)
+            <a href="{{ route($item['route']) }}">
+                <x-coven::icon :name="$item['icon']" />
+                <span>{{ $item['label'] }}</span>
             </a>
         @endforeach
     </nav>

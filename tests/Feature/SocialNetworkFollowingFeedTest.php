@@ -21,7 +21,8 @@ use Livewire\Livewire;
 
 it('publishes a text post from the signed-in account and shows it in the feed', function (): void {
     $this->actingAs($user = User::factory()->create());
-    $this->get('/app/entries')->assertSuccessful()->assertSee('Write a post');
+    // The old feed address now opens the Coven home, where members write posts.
+    $this->get('/app/entries')->assertRedirect(route('coven.home'));
 
     Livewire::test(Entries::class)
         ->set('body', '   ')
@@ -146,7 +147,10 @@ it('likes a followed post and notifies the right members when a conversation sta
     $this->actingAs($readerUser);
     app(RemoveFollow::class)->handle($reader, $author);
     $feed->call('setLike', $post->getKey(), true)->assertStatus(404);
-    $this->get(route('filament.app.pages.entries', ['post' => $post->getKey()]))->assertNotFound();
+    $this->get(route('filament.app.pages.entries', ['post' => $post->getKey()]))
+        ->assertRedirect(route('coven.post', ['post' => $post->getKey()]));
+    $readerUser->forceFill(['onboarding_completed_at' => now()])->save();
+    $this->get(route('coven.post', ['post' => $post->getKey()]))->assertNotFound();
 });
 
 it('serves a captionless photo with alt text only to members who can see the post', function (): void {

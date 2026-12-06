@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="You don’t have to fit in to belong. Find groups, have real conversations, and get to know people at your own pace.">
     <title>Coven Social</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/coven-icon.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
     @fonts
-    <link rel="stylesheet" href="{{ asset('css/coven-foundation.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/coven-public.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/coven-foundation.css') }}?v={{ filemtime(public_path('css/coven-foundation.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/coven-public.css') }}?v={{ filemtime(public_path('css/coven-public.css')) }}">
 </head>
 <body class="coven-public">
     <header class="coven-public-header">
@@ -43,8 +43,8 @@
                 </div>
             </div>
 
-            <div class="coven-landing-image">
-                <img src="{{ asset('images/moonlit-clearing.webp') }}" width="1122" height="1402" alt="" fetchpriority="high">
+            <div class="coven-landing-image" aria-hidden="true">
+                <x-coven-island-scene />
             </div>
         </section>
 
