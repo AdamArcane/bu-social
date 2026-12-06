@@ -5,6 +5,7 @@ use Coven\Social\Livewire\Messages;
 use Coven\Social\Livewire\MessageSettings;
 use Coven\Social\Livewire\NewMessage;
 use Coven\Social\Messaging\Closeness;
+use Coven\Social\Messaging\ConversationRepair;
 use Coven\Social\Messaging\Inbox;
 use Coven\Social\Messaging\MessagePreferences;
 use Coven\Social\Messaging\MessagingRefused;
@@ -159,6 +160,59 @@ it('moves a request into conversations when accepted', function () {
         ->assertDontSee('A message request');
 
     expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+});
+
+it('offers a private repair prompt that either participant can put aside', function () {
+    messagingFriends($this->ash, $this->rowan);
+    $conversation = messagingSend($this->ash, $this->rowan, 'That came out wrong.')->conversation_id;
+
+    $this->actingAs($this->ash->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->assertSee('Clear up a misunderstanding')
+        ->call('startRepair')
+        ->assertSee('A chance to try again')
+        ->assertSee('You invited a fresh conversation.')
+        ->assertDontSee('Clear up a misunderstanding');
+
+    expect(Message::query()->count())->toBe(2)
+        ->and(Message::query()->get()->map->displayBody()->contains(fn (string $body): bool => str_contains($body, 'Would you be open to trying again?')))->toBeTrue()
+        ->and(DB::table('social_messages')->whereNotNull('body')->count())->toBe(0);
+
+    Livewire::test(Conversation::class, ['conversation' => $conversation])->call('startRepair');
+    expect(Message::query()->count())->toBe(2);
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->assertSee('Ash Reed invited a fresh conversation.')
+        ->call('closeRepair')
+        ->assertDontSee('A chance to try again');
+
+    expect(app(ConversationRepair::class)->active($conversation))->toBeNull();
+
+    $this->actingAs($this->ash->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])->assertSee('Clear up a misunderstanding');
+});
+
+it('only lets accepted conversation participants start a repair', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello there.')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->assertDontSee('Clear up a misunderstanding');
+    expect(fn () => app(ConversationRepair::class)->start($this->rowan, $conversation))
+        ->toThrow(HttpException::class);
+
+    $this->actingAs($this->wren->user);
+    expect(fn () => app(ConversationRepair::class)->start($this->wren, $conversation))
+        ->toThrow(HttpException::class);
+    expect(fn () => app(ConversationRepair::class)->close($this->wren, $conversation))
+        ->toThrow(HttpException::class);
+
+    messagingBlock($this->rowan, $this->ash);
+    $this->actingAs($this->ash->user);
+    expect(fn () => app(ConversationRepair::class)->start($this->ash, $conversation))
+        ->toThrow(HttpException::class);
+    expect(DB::table('coven_conversation_repairs')->count())->toBe(0);
 });
 
 it('accepts a request when you reply', function () {

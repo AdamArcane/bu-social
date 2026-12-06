@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\PanelNavigation;
 use App\Support\ThemeColors;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
+use Coven\Social\Filament\ManageDonations;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -52,6 +53,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
                 Dashboard::class,
+                ManageDonations::class,
             ])
             ->userMenuItems([
                 'api-tokens' => MenuItem::make()

@@ -50,6 +50,11 @@
                                     <x-coven::icon :name="$summary->muted ? 'bell' : 'bell-off'" class="size-4 text-ink-muted" />
                                     {{ $summary->muted ? __('Unmute conversation') : __('Mute conversation') }}
                                 </button>
+                                @if (! $summary->isRequest && $repair === null)
+                                    <button type="button" role="menuitem" wire:click="startRepair" x-on:click="open = false" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                                        <x-coven::icon name="heart" class="size-4 text-ink-muted" /> {{ __('Clear up a misunderstanding') }}
+                                    </button>
+                                @endif
                                 <div class="my-1 h-px bg-line"></div>
                                 <button type="button" role="menuitem" x-on:click="confirming = true" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-warm-text transition-colors hover:bg-warm-soft/60">
                                     <x-coven::icon name="ban" class="size-4" /> {{ __('Block :name', ['name' => \Illuminate\Support\Str::before($person['name'], ' ')]) }}
@@ -83,6 +88,19 @@
                     <button type="button" wire:click="accept" class="cs-btn cs-btn--primary !min-h-9">{{ __('Accept') }}</button>
                     <button type="button" wire:click="ignore" class="cs-btn cs-btn--ghost !min-h-9">{{ __('Remove request') }}</button>
                 </div>
+            </section>
+        @endif
+
+        @if ($repair)
+            <section class="mt-4 rounded-card border border-calm/30 bg-calm-soft/40 p-4 sm:p-5" aria-labelledby="repair-heading">
+                <h2 id="repair-heading" class="font-display text-lg font-medium text-ink">{{ __('A chance to try again') }}</h2>
+                <p class="mt-1 text-sm leading-relaxed text-ink-muted">
+                    {{ (string) $repair->started_by_profile_id === $viewerId ? __('You invited a fresh conversation.') : __(':name invited a fresh conversation.', ['name' => $person['name']]) }}
+                    {{ __('There is no pressure to reply. If you want to, try saying what you meant or what you heard. You can also ask a question.') }}
+                </p>
+                <button type="button" wire:click="closeRepair" wire:loading.attr="disabled" wire:target="closeRepair" class="mt-3 text-sm font-medium text-calm-text underline underline-offset-4 hover:text-ink">
+                    {{ __('Put this aside') }}
+                </button>
             </section>
         @endif
 

@@ -22,6 +22,36 @@ return [
         'share_image' => env('COVEN_BRAND_SHARE_IMAGE', 'images/brand/bu-social-share.jpg'),
     ],
 
+    /*
+     * Donations. BU Social is free for everyone and carries no ads; members who can spare a little
+     * keep it running. Nothing about donating appears anywhere until a URL is set, here or by an
+     * administrator under Admin > Settings > Donations (which wins over this file).
+     */
+    'donations' => [
+        // An external page that takes the money. Defaults to the Stripe payment links on the Arcane Tech
+        // account (any amount, preset $5; and $5 a month). Set the env value empty to turn donations off.
+        'url' => env('COVEN_DONATION_URL', 'https://donate.stripe.com/eVqfZgfE07K68Qo4aQ1gs01'),
+
+        // Optional second link for a small monthly gift. Shown beside the first only when set.
+        'monthly_url' => env('COVEN_DONATION_MONTHLY_URL', 'https://buy.stripe.com/28E7sKbnK3tQaYw6iY1gs02'),
+
+        // The monthly button's words. Keep the amount in step with the Stripe price behind the link.
+        'monthly_label' => 'Give $5 a month',
+
+        // Optional. One honest figure for what running the site costs, such as "about $40 a month".
+        // Left out of the page while empty. Never guess it: only put a number here you can stand behind.
+        'monthly_cost' => env('COVEN_MONTHLY_COST'),
+
+        // What donations pay for. Edit to match the real bills; an amount is optional and only
+        // shown when set, as written (for example '$12 a month').
+        'costs' => [
+            ['label' => 'Hosting and the database', 'amount' => null],
+            ['label' => 'Email delivery', 'amount' => null],
+            ['label' => 'Backups', 'amount' => null],
+            ['label' => 'The domain name', 'amount' => null],
+        ],
+    ],
+
     'feed' => [
         // Entries rendered per page before "load more" fetches the next batch.
         'page_size' => 20,

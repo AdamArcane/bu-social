@@ -6,4 +6,9 @@
     <a href="{{ route('coven.support') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-warm-text">
         <x-coven::icon name="life-buoy" class="size-4" /> {{ __('Support') }}
     </a>
+    @if (\Coven\Social\Donations\Donations::enabled())
+        <a href="{{ route('coven.support-us') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-calm-text">
+            <x-coven::icon name="heart" class="size-4" /> {{ __('Keep :brand running', ['brand' => config('coven.brand.name')]) }}
+        </a>
+    @endif
 </nav>

@@ -6,6 +6,7 @@ namespace Coven\Social\Livewire;
 
 use Coven\Social\Live\ClientConfig;
 use Coven\Social\Messaging\ConversationSummary;
+use Coven\Social\Messaging\ConversationRepair;
 use Coven\Social\Messaging\Inbox;
 use Coven\Social\Messaging\MessagingRefused;
 use Coven\Social\Messaging\Messenger;
@@ -152,6 +153,20 @@ final class Conversation extends Component
         $this->notice = $summary->muted ? __('Conversation unmuted.') : __('Muted. New messages won’t add to your count.');
     }
 
+    public function startRepair(ConversationRepair $repairs): void
+    {
+        try {
+            $repairs->start($this->viewer(), $this->existingConversation());
+        } catch (MessagingRefused $refused) {
+            $this->notice = $refused->getMessage();
+        }
+    }
+
+    public function closeRepair(ConversationRepair $repairs): void
+    {
+        $repairs->close($this->viewer(), $this->existingConversation());
+    }
+
     public function block(Messenger $messenger): void
     {
         $summary = $this->requireSummary();
@@ -190,7 +205,9 @@ final class Conversation extends Component
 
         return view('coven::livewire.conversation', [
             'person' => $person,
+            'viewerId' => (string) $viewer->getKey(),
             'summary' => $summary,
+            'repair' => $summary === null || $summary->isRequest ? null : app(ConversationRepair::class)->active($summary->id),
             'isNew' => $summary === null,
             'hasEarlier' => $messages->count() > $this->limit,
             'days' => $messages->take($this->limit)->reverse()
