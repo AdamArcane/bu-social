@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Liberu\Foundation\Organizations\Models\Team;
+use Liberu\Foundation\RolesPermissions\Models\Role;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 it('denies unauthenticated social abilities and leaves other abilities untouched', function () {
@@ -22,13 +23,19 @@ it('allows profile owners and public profile reads while denying private reads',
         ->and(Gate::forUser($owner)->allows('social-network.profiles.view', [$private]))->toBeFalse();
 });
 
-it('allows team members to access team-scoped social settings', function () {
+it('keeps network-wide social settings to admins, even for team owners', function () {
     $owner = User::factory()->create();
     $stranger = User::factory()->create();
     $team = Team::factory()->create(['user_id' => $owner->getKey()]);
 
-    expect(Gate::forUser($owner)->allows('social-network.social-core.view', [$team->getKey()]))->toBeTrue()
+    expect(Gate::forUser($owner)->allows('social-network.social-core.view', [$team->getKey()]))->toBeFalse()
         ->and(Gate::forUser($stranger)->allows('social-network.social-core.view', [$team->getKey()]))->toBeFalse();
+
+    setPermissionsTeamId($team->getKey());
+    Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web', 'team_id' => $team->getKey()]);
+    $owner->assignRole('admin');
+
+    expect(Gate::forUser($owner->fresh())->allows('social-network.social-core.view', [$team->getKey()]))->toBeTrue();
 });
 
 it('allows an allowlisted administrator to bypass social ability subjects', function () {

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Coven\Social\Support;
 
+use App\Support\PanelNavigation;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Liberu\SocialNetwork\Messaging\Filament\Pages\Conversations;
 use Liberu\SocialNetwork\Notifications\Filament\Pages\Notifications;
@@ -52,6 +54,119 @@ final class Navigation
         }
 
         return self::resolve($items);
+    }
+
+    /**
+     * Routes the shell already covers, so "More" does not offer them twice.
+     *
+     * @var list<string>
+     */
+    private const DIRECTORY_COVERED = [
+        'filament.app.pages.home-feed',
+        'filament.app.pages.member-search',
+        'filament.app.pages.starter-groups',
+        'filament.app.pages.entries',
+        'filament.app.pages.notifications',
+        'filament.app.pages.conversations',
+        'filament.app.pages.edit-profile',
+        'filament.app.pages.publications',
+    ];
+
+    /**
+     * Friendlier names for the /app panel's navigation groups.
+     *
+     * @var array<string, string>
+     */
+    private const DIRECTORY_GROUPS = [
+        'Discover' => 'Discover',
+        'Communicate' => 'Connect',
+        'Create' => 'Create',
+        'Workspace' => 'Insights',
+        'Moderation' => 'Safety',
+        'Settings' => 'Settings',
+        'Account & Team' => 'Account',
+    ];
+
+    /**
+     * Everything else the /app panel offers this member, in the panel's own groups. It reads the
+     * panel's navigation, so a module page appears here as soon as its module is enabled, and only
+     * when the member can open it.
+     *
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
+     */
+    public static function directory(): array
+    {
+        if (! auth()->check()) {
+            return [];
+        }
+
+        try {
+            $panel = Filament::getPanel('app');
+        } catch (Throwable) {
+            return [];
+        }
+
+        $previous = Filament::getCurrentPanel();
+
+        try {
+            Filament::setCurrentPanel($panel);
+
+            // The panel assigns its groups while booting, which a shell request never does.
+            if (class_exists(PanelNavigation::class)) {
+                app(PanelNavigation::class)->configure($panel);
+            }
+
+            $groups = $panel->getNavigation();
+        } catch (Throwable) {
+            return [];
+        } finally {
+            Filament::setCurrentPanel($previous);
+        }
+
+        $covered = array_map(
+            fn (string $route): string => route($route),
+            array_values(array_filter(self::DIRECTORY_COVERED, fn (string $route): bool => Route::has($route))),
+        );
+        $current = url()->current();
+        $directory = [];
+
+        foreach ($groups as $group) {
+            $items = [];
+
+            foreach ($group->getItems() as $item) {
+                foreach ([$item, ...$item->getChildItems()] as $entry) {
+                    $url = $entry->getUrl();
+
+                    if (blank($url) || in_array($url, $covered, true) || ! self::directoryAllows($url)) {
+                        continue;
+                    }
+
+                    $items[] = [
+                        'label' => (string) $entry->getLabel(),
+                        'url' => $url,
+                        'icon' => $entry->getIcon(),
+                        'active' => $current === $url || str_starts_with($current, rtrim($url, '/').'/'),
+                    ];
+                }
+            }
+
+            if ($items !== []) {
+                $label = (string) $group->getLabel();
+                $directory[] = ['label' => __(self::DIRECTORY_GROUPS[$label] ?? ($label !== '' ? $label : 'More')), 'items' => $items];
+            }
+        }
+
+        return $directory;
+    }
+
+    /** Checks a page makes in mount() rather than canAccess(), so the panel still lists it. */
+    private static function directoryAllows(string $url): bool
+    {
+        if (Route::has('filament.app.pages.dashboard') && $url === route('filament.app.pages.dashboard')) {
+            return Gate::allows('social-network.analytics.view', 'growth');
+        }
+
+        return true;
     }
 
     /**

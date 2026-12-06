@@ -3,7 +3,6 @@
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use Liberu\SocialNetwork\Moderation\Actions\CreateReport;
 use Liberu\SocialNetwork\Moderation\Models\ModerationReport;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;

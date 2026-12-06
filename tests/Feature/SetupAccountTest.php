@@ -48,3 +48,17 @@ it('saves profile and team details and completes onboarding', function () {
         ->and($user->fresh()->onboarding_completed_at)->toBeInstanceOf(Carbon::class)
         ->and($team->fresh()->name)->toBe('Analytical Engines');
 });
+
+it('picks the newest owned team when a new account has no current team yet', function () {
+    $user = User::factory()->create();
+    Team::factory()->create(['user_id' => $user->id, 'name' => 'Older team']);
+    $newest = Team::factory()->create(['user_id' => $user->id, 'name' => 'Newest team']);
+    expect($user->current_team_id)->toBeNull();
+
+    $this->actingAs($user)
+        ->get(route('filament.app.pages.setup-account'))
+        ->assertOk()
+        ->assertSee('Newest team');
+
+    expect($user->fresh()->current_team_id)->toBe($newest->id);
+});

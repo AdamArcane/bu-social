@@ -2,6 +2,8 @@
     use Coven\Social\Support\Navigation;
     $nav = Navigation::primary();
     $more = Navigation::secondary();
+    $directory = Navigation::directory();
+    $directoryActive = collect($directory)->flatMap(fn ($group) => $group['items'])->contains('active', true);
     $brand = config('coven.brand.name');
 @endphp
 <!DOCTYPE html>
@@ -83,6 +85,21 @@
                         </a>
                     @endforeach
                 @endif
+
+                @if ($directory !== [])
+                    <button type="button" x-data="{ sheetOpen: false }"
+                            x-on:click="$dispatch('coven-more', { opener: $el })"
+                            x-on:coven-more-state.window="sheetOpen = $event.detail.open"
+                            aria-haspopup="dialog" x-bind:aria-expanded="sheetOpen"
+                            @class([
+                                'group flex items-center gap-3.5 rounded-full px-4 py-2.5 text-left text-[0.95rem] transition-colors duration-200',
+                                'bg-surface font-medium text-ink shadow-soft' => $directoryActive,
+                                'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $directoryActive,
+                            ])>
+                        <x-coven::icon name="grid" @class(['size-5', 'text-calm-text' => $directoryActive]) />
+                        {{ __('More') }}
+                    </button>
+                @endif
             </nav>
 
             <x-coven::compose-trigger variant="rail" />
@@ -121,7 +138,21 @@
             @if (count($nav) < 2)
                 <x-coven::compose-trigger variant="tab" />
             @endif
+            @if ($directory !== [])
+                <button type="button" x-data="{ sheetOpen: false }"
+                        x-on:click="$dispatch('coven-more', { opener: $el })"
+                        x-on:coven-more-state.window="sheetOpen = $event.detail.open"
+                        aria-haspopup="dialog" x-bind:aria-expanded="sheetOpen"
+                        class="group flex min-w-16 flex-col items-center justify-center gap-1 text-[0.7rem] transition-colors duration-200"
+                        x-bind:class="sheetOpen || {{ $directoryActive ? 'true' : 'false' }} ? 'font-medium text-ink' : 'text-ink-faint hover:text-ink'">
+                    <x-coven::icon name="grid" class="size-[1.35rem] transition-colors duration-200" x-bind:class="(sheetOpen || {{ $directoryActive ? 'true' : 'false' }}) && 'text-calm-text'" />
+                    {{ __('More') }}
+                </button>
+            @endif
         </div>
     </nav>
+    @if ($directory !== [])
+        <x-coven::more-menu :groups="$directory" />
+    @endif
 </body>
 </html>

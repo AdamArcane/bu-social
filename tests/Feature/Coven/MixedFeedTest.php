@@ -159,3 +159,10 @@ it('shares a photo with alt text from the composer', function () {
         ->assertSeeHtml('alt="A mug of tea on a windowsill"')
         ->assertSeeHtml(route('filament.app.following.photo', ['postId' => $post->getKey()]));
 });
+
+it('sends the old Publications page to the home composer', function () {
+    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
+
+    $this->get(route('filament.app.pages.publications'))
+        ->assertRedirect(route('coven.home', ['compose' => 1]));
+});
