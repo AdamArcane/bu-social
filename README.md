@@ -1,241 +1,92 @@
-# Liberu Social Network
+# BU Social
 
-> An open, modular Laravel platform for building communities and social products you control.
+![BU Social lighthouse logo](public/images/brand/bu-social-logo.png)
 
-[Software](https://liberusoftware.com) · [Hosting](https://liberuhosting.com) · [Services](https://liberuservices.com) · [Liberu Group](https://liberugroup.com)
+**A place to be you.**
 
-[![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)](https://www.php.net/) [![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/) [![Filament](https://img.shields.io/badge/Filament-5-FDAE4B)](https://filamentphp.com/) [![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9)](https://livewire.laravel.com/)
+You don't have to fit in to belong. [BU Social](https://busocial.net) is a community for real conversations, everyday interests, and people who want to get to know one another at their own pace. Show up as you are, including when you are still figuring things out.
 
-[![Install](https://github.com/liberusoftware/project-social-network-laravel-filament/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/liberusoftware/project-social-network-laravel-filament/actions/workflows/install.yml) [![Tests](https://github.com/liberusoftware/project-social-network-laravel-filament/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/liberusoftware/project-social-network-laravel-filament/actions/workflows/tests.yml) [![Docker](https://github.com/liberusoftware/project-social-network-laravel-filament/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/liberusoftware/project-social-network-laravel-filament/actions/workflows/docker.yml) [![Codecov](https://codecov.io/gh/liberusoftware/project-social-network-laravel-filament/branch/main/graph/badge.svg)](https://codecov.io/gh/liberusoftware/project-social-network-laravel-filament) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
+This repository contains the Laravel application behind BU Social. It builds on the modular [Liberu Social Network](https://github.com/liberusoftware/project-social-network-laravel-filament) platform and adds BU Social's member experience, community design, onboarding, privacy controls, and safety features.
 
-## What it is
+## What members can do
 
-Liberu Social Network is a self-hostable social platform and reference application. It gives teams a working foundation for launching a public community, private network, creator product, membership service, or specialised social experience without rebuilding the core social primitives from scratch.
+- Follow people and read a combined feed of posts and group discussions.
+- Share posts with an audience they choose, reply, react, and find conversations through groups.
+- Send direct messages, manage message requests, and choose who can reach them.
+- Keep a small Circle of close connections and set privacy and safety preferences.
+- Check in, save private reflections, send kind words, and let someone know they are thinking of them.
+- Join starter groups, discover people, and move through a short welcome flow at their own pace.
+- Report harmful content and access community guidelines and support resources.
 
-The application is built from independently versioned Composer modules. Product capabilities, APIs, Livewire interactions, Filament administration, and themes can evolve independently while the host application supplies configuration and integration.
+Live notification counts, conversations, and new-post indicators use polling by default. Laravel Reverb can add quicker, content-free WebSocket nudges while keeping polling as a fallback. The application also contains Liberu's broader modules and Filament panels; an installed module does not mean every upstream screen is part of the BU Social member experience.
 
-## Product capabilities
+## Stack and layout
 
-The current product modules cover:
+| Area | Technology |
+| --- | --- |
+| Application | PHP 8.5, Laravel 13 |
+| Member interface | Livewire 4, Alpine.js, Tailwind CSS 4 |
+| Administration | Filament 5 |
+| Real-time transport | Laravel Reverb, optional |
+| Assets | Vite 8, npm |
+| Data | Laravel-supported SQL database; SQLite is the local default |
 
-- Profiles with handles, bios, avatars, verification, visibility, and blocking
-- Follows, friendship requests, lists, suggestions, and relationship visibility
-- Home and following timelines with cursors, ranking, and visibility filters
-- Posts, articles, drafts, audiences, mentions, hashtags, polls, links, and scheduling
-- Reactions, comments, replies, sharing, bookmarks, counters, and abuse limits
-- Private conversations with membership, delivery/read state, attachments, safety, and retention controls
-- Events with invitations, attendance, capacity, locations, schedules, reminders, and updates
-- Images, video, audio, files, processing, accessibility metadata, rights, delivery, and private albums
-- Communities with groups, memberships, roles, rules, feeds, questions, files, and moderation boundaries
-- Privacy-aware search, hashtags, trends, recommendations, and directories
-- Reports, evidence, moderation decisions, appeals, sanctions, and transparency records
-- In-app, email, and push notification preferences, grouping, digests, quiet hours, and read state
-- ActivityPub-compatible identity, inbox, outbox, and delivery primitives
-- Privacy-governed analytics for growth, engagement, retention, health, delivery, and moderation
+- `packages/coven-social/` contains the BU Social member experience and product rules.
+- `modules/` contains the social and foundation domains and their API, Livewire, and Filament adapters.
+- `app/` and `routes/` compose the host application and its panels.
+- `themes/` contains the replaceable Liberu themes.
+- `public/images/brand/` contains the BU Social lighthouse assets.
 
-The platform also includes authentication, two-factor authentication, roles and permissions, organisations, audit trails, API access, feature flags, settings, localisation, files, webhooks, queues, scheduling, observability, and theme support.
+The `coven` namespace is an internal package name retained from the project's earlier working title. The public product is BU Social.
 
-## Stack
+## Local setup
 
-| Dependency | Version |
-|---|---|
-| PHP | 8.5 |
-| Laravel | 13.x |
-| Filament | 5.x |
-| Livewire | 4.x |
-| Composer | 2.x |
-| Node.js | Current supported release |
-| Database | A Laravel-supported SQL database |
-
-## Quick start
+You need PHP 8.5 with the extensions required by Composer, Composer 2, Node.js and npm, and a supported SQL database. The example environment uses SQLite. Composer may need access to the package repositories declared in `composer.json`.
 
 ```bash
-git clone https://github.com/liberusoftware/project-social-network-laravel-filament.git
-cd social-network-laravel
+git clone https://github.com/AdamArcane/coven-social.git
+cd coven-social
 
 composer install
 cp .env.example .env
+touch database/database.sqlite
 php artisan key:generate
+```
 
-npm install
+Set `APP_URL` to `http://127.0.0.1:8000` for the local PHP server, and configure database and mail values in `.env` before continuing. The example uses SQLite. Do not commit `.env` or use example values in production.
+
+```bash
+npm ci
 npm run build
 
 php artisan migrate
+php artisan storage:link
 php artisan serve
 ```
 
-Configure the database, mail, application URL, and external integrations in `.env` before running migrations. Use `php artisan migrate --seed` when you want available example data.
+To create the base team, roles, admin user, and starter groups locally, set `SEED_ADMIN_PASSWORD` in `.env` and run `php artisan db:seed`. The default seeder creates `admin@example.com`. For a populated local preview, `php artisan db:seed --class=DemoCommunitySeeder` adds fictional members and discussions; this seeder refuses to run in production.
 
-For interactive setup, run:
+Run `npm run dev` alongside the PHP server when working on frontend assets. If you use queued jobs, also run `php artisan queue:work`. The default `.env.example` uses database queue, cache, and session stores, so migrations must run before those features are used.
 
-```bash
-bash install.sh
-```
+### Optional live updates
 
-## How the modules fit together
+Polling works without Reverb. To enable WebSockets, give `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` distinct values, run `php artisan reverb:start` under a managed process, and proxy `COVEN_LIVE_SOCKET_PATH` (default `/coven-live`) to that process. Set `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` to the public endpoint the server uses to publish nudges. Keep `BROADCAST_CONNECTION` as configured for the rest of the application; BU Social uses its own `coven` broadcasting connection. See the example proxy in [`.ddev/nginx/coven-live.conf`](.ddev/nginx/coven-live.conf).
 
-The host application composes three kinds of package:
-
-```text
-modules/
-├── social-network-*   # social product domains and API/UI adapters
-├── *                  # shared foundation capabilities
-themes/                # replaceable visual themes
-app/                   # host-specific composition and integration
-config/                # application and module policy
-tests/                 # cross-module application tests
-```
-
-Each social domain is separated from its presentation adapters. For example, the publishing domain can be used through its API, Livewire composer, or Filament administration package. This keeps domain rules reusable across web, mobile, and partner integrations.
-
-Modules are enabled from their manifests and can be adjusted for a deployment through `MODULES_ENABLED` and `MODULES_DISABLED`. Inspect the installed capability catalog with:
-
-```bash
-php artisan module:features
-php artisan module:features health
-php artisan module:status search
-```
-
-Installed module and theme directories are tracked so deployments and reviews contain the exact package contents used by the application. Composer remains the source of package versions and dependency resolution. Generic module changes belong in the module repository; host-specific composition belongs here.
-
-## APIs and administration
-
-Versioned API adapters are provided for the social product domains and use Laravel Sanctum authentication. API routes live in the relevant `social-network-*-api` modules, keeping HTTP concerns out of domain packages.
-
-Filament 5 provides administration surfaces for profiles, relationships, publishing, communities, events, media, messaging, moderation, analytics, and network settings. Livewire 4 provides interactive web surfaces such as timelines, composers, conversations, profiles, notifications, and relationship controls.
-
-## Themes
-
-Themes are replaceable packages under `themes/`. The base theme defines shared contracts and fallback behaviour; the default, dark, and clear-signal themes provide application presentations. See [theme architecture](docs/THEME_ARCHITECTURE.md) and [theme system](docs/THEME_SYSTEM.md) for extension guidance.
-
-## Testing and quality
+## Development
 
 ```bash
 composer validate --strict
-vendor/bin/pest
+php artisan test
 vendor/bin/pint --test
 npm run build
 ```
 
-The test suite covers cross-domain behaviour, module providers, API boundaries, presentation integration, and architecture rules. See [module development](docs/MODULE_DEVELOPMENT.md) before adding or changing a package.
+For the underlying module system, see [module development](docs/MODULE_DEVELOPMENT.md) and the [foundation module matrix](docs/FOUNDATION_MODULE_MATRIX.md). The member-facing code and defaults are in [`packages/coven-social/`](packages/coven-social/). Changes to reusable Liberu modules should follow their module boundaries; BU Social-specific composition belongs in this repository.
 
-## Documentation
+## Community and safety
 
-- [Module development](docs/MODULE_DEVELOPMENT.md)
-- [Foundation module matrix](docs/FOUNDATION_MODULE_MATRIX.md)
-- [Messaging](docs/MESSAGING.md)
-- [Messaging architecture](docs/MESSAGING_ARCHITECTURE.md)
-- [Search functionality](docs/SEARCH_FUNCTIONALITY.md)
-- [Search architecture](docs/SEARCH_ARCHITECTURE.md)
-- [Notifications](docs/NOTIFICATIONS.md)
-- [Localisation](docs/MULTI_LANGUAGE.md)
-- [Theme architecture](docs/THEME_ARCHITECTURE.md)
-- [Theme system](docs/THEME_SYSTEM.md)
+BU Social is built around connection over attention and belonging without conformity. The [community guidelines](https://busocial.net/guidelines) describe how people are expected to treat one another. The [support page](https://busocial.net/support) provides help resources without requiring an account. These resources do not make BU Social a crisis service or a replacement for professional support.
 
-## Publishing component repositories
+## Credits and license
 
-The publishing helper derives component repository names from directories under `modules/` and `themes/`:
-
-```bash
-scripts/publish-components
-scripts/publish-components --create
-scripts/publish-components --push
-```
-
-Push mode requires a clean, committed worktree and authenticated GitHub access. It publishes component repositories as subtree splits and never force-updates an existing non-fast-forward history.
-
-## Contributing
-
-Bug reports, focused improvements, documentation, translations, tests, and new social capabilities are welcome. Keep changes scoped, follow existing module boundaries, and include tests for user-visible behaviour. Search existing issues before opening a new one.
-
-Do not report security vulnerabilities in public issues. Email `security@liberusoftware.com` with reproduction details and the affected version.
-
-## License
-
-Liberu Social Network is open-source software released under the [MIT License](LICENSE.md).
-
-
-### Automatic module and theme publishing
-
-`.github/workflows/sync-packages.yml` publishes packages changed under `modules/`
-or `themes/` on pushes to `main`. A manual run reconciles all tracked packages.
-Each package needs a `composer.json` with a `liberusoftware/*` name. Files are
-copied from Git into the root of `liberusoftware/module-<directory>` or
-`liberusoftware/theme-<directory>`. Where `.liberu-meta.json` defines a
-`repositoryPrefix`, that design is authoritative (for example,
-`modules/module-manager` becomes `module-module-manager`). Without a configured
-prefix, an existing `module-` or `theme-` directory prefix is kept. Destination
-history is preserved, deleted files are removed, and unchanged packages do not
-receive another commit or release. Removing an entire package leaves its public
-repository intact. This workflow makes tracked package edits publishable; install
-checks still require the project's Composer dependencies to resolve to those
-published package contents.
-
-Configure these secrets in the `packagist` GitHub environment (or as repository
-or organization secrets available to this repository):
-
-- `MODULE_SYNC_TOKEN`: organization-authorized GitHub token able to create public
-  repositories and read/write package contents and releases across the target
-  repositories. Because package snapshots include `.github/workflows`, allow
-  workflow writes too. A classic PAT needs `repo` and `workflow` scopes and an
-  organization role permitted to create repositories. The default `GITHUB_TOKEN`
-  cannot publish across these repositories.
-- `PACKAGIST_USERNAME`: Packagist account that owns or maintains these packages.
-- `PACKAGIST_API_TOKEN`: that account's **main** API token, required to submit
-  new packages as well as update existing packages.
-
-New packages start at their declared stable Composer version, or `v1.0.0`.
-Existing packages use the highest stable repository tag: a higher declared
-Composer version wins, `BREAKING CHANGE:` or `type!:` commits bump major,
-`feat:` commits bump minor, and other changes bump patch. Only commits touching
-the package since the last successful sync affect this decision. The first
-automated run and manual runs reconcile all packages, so canceled or failed
-runs cannot silently drop package changes. Tags and commits are
-pushed atomically, then a GitHub release is created and the package is submitted
-to or refreshed on Packagist. Rerunning a failed job completes publication
-without issuing another release for the same contents. Concurrent pushes from
-other projects are rejected instead of force-pushed; rerun the failed job.
-
-The source project and its lockfile are not rewritten by publication. Different
-projects publishing the same directory name share a destination repository;
-coordinate their package contents. Run the publisher's local tests with
-`python3 -m unittest discover -s .github/scripts -p 'test_sync_packages.py'`.
-
-<!-- presentation-family:begin -->
-## Project family and presentation options
-
-This repository hosts **Social Network with Laravel and Filament**. Profiles, feeds, communities and moderation. Its existing installation instructions and manifests govern this application. The other presentations are independent skeletons derived from their matching Boilerplate foundation; repository availability does not establish product feature parity.
-
-### Other Laravel and Filament projects
-
-| Project | Scope |
-| --- | --- |
-| [Boilerplate](https://github.com/liberusoftware/project-boilerplate-laravel-filament) | Shared application foundation and module composition |
-| [Accounting ERP](https://github.com/liberusoftware/project-accounting-erp-laravel-filament) | Ledgers, tax, reporting and finance workflows |
-| [Automation](https://github.com/liberusoftware/project-automation-laravel-filament) | AI gateways, approvals, rules and integrations |
-| [Billing](https://github.com/liberusoftware/project-billing-laravel-filament) | Subscriptions, pricing, payments and provisioning |
-| [Browser Game](https://github.com/liberusoftware/project-browser-game-laravel-filament) | Game worlds, players and community workflows |
-| [CMS](https://github.com/liberusoftware/project-cms-laravel-filament) | Content authoring, publishing and delivery |
-| [Control Panel](https://github.com/liberusoftware/project-control-panel-laravel-filament) | Infrastructure and hosting operations |
-| [CRM](https://github.com/liberusoftware/project-crm-laravel-filament) | Relationships, sales pipelines and customer service |
-| [Ecommerce](https://github.com/liberusoftware/project-ecommerce-laravel-filament) | Catalogs, checkout, orders and fulfillment |
-| [Enterprise SAP](https://github.com/liberusoftware/project-enterprise-sap-laravel-filament) | Enterprise workspace and cross-product orchestration |
-| [Genealogy](https://github.com/liberusoftware/project-genealogy-laravel-filament) | Family trees, research, evidence and collaboration |
-| [Liberu Platform](https://github.com/liberusoftware/project-liberu-official-laravel-filament) | Official sites, staff applications and platform composition |
-| [Maintenance](https://github.com/liberusoftware/project-maintenance-laravel-filament) | Assets, work orders, schedules and field operations |
-| [Music DAW](https://github.com/liberusoftware/project-music-daw-laravel-filament) | Composition, recording, sequencing and audio production |
-| [Real Estate](https://github.com/liberusoftware/project-real-estate-laravel-filament) | Listings, sales, lettings and agency operations |
-
-### Other presentations for Social Network
-
-- [Laravel · Inertia · Vue](https://github.com/liberusoftware/project-social-network-laravel-inertia-vue): Laravel routes and sessions with Vue pages over the Inertia protocol.
-- [Laravel · Inertia · React](https://github.com/liberusoftware/project-social-network-laravel-inertia-react): Laravel routes and sessions with React pages over the Inertia protocol.
-- [Nuxt · Vue](https://github.com/liberusoftware/project-social-network-nuxt-vue): Independent Vue application with Nuxt server rendering and reviewed API integration.
-- [Next.js · React](https://github.com/liberusoftware/project-social-network-next-react): Independent React application with explicit Next.js server/client boundaries.
-- [React Native · Expo](https://github.com/liberusoftware/project-social-network-mobile-react): Native iOS/Android application using React Native and Expo.
-- [Flutter · Mobile](https://github.com/liberusoftware/project-social-network-mobile-flutter): Flutter iOS/Android application using Dart and mobile widgets.
-- [Dart · Desktop](https://github.com/liberusoftware/project-social-network-dart-desktop): Dedicated Dart desktop application with a Flutter host for Linux, macOS and Windows.
-- [Dart · Mobile](https://github.com/liberusoftware/project-social-network-dart-mobile): Separate Dart mobile application with a Flutter host for iOS and Android.
-
-Use the [presentation implementation guides](https://github.com/liberusoftware/documentation/blob/main/guides/presentation/README.md) and [product documentation](https://github.com/liberusoftware/documentation/blob/main/projects/social-network/README.md) to select compatible modules, reviewed contracts and the correct deployment boundary. Laravel remains authoritative for domain rules and tenant authorization across all clients.
-<!-- presentation-family:end -->
+BU Social is built on the open-source Liberu Social Network project. This repository retains the upstream [MIT license](LICENSE.md) and its copyright notice. BU Social's product direction and member interface are specific to this fork; upstream Liberu links and badges should not be read as BU Social service or deployment status.
