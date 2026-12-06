@@ -9,6 +9,9 @@
  */
 @import 'tailwindcss';
 
+/* Dark mode follows the .dark class the colour-scheme script sets, never the device directly. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../views';
 @source '../../src';
 /* Jetstream's account pages (profile, teams, API tokens) render inside the Coven shell. */
@@ -66,6 +69,43 @@
     --shadow-lift: 0 2px 4px rgb(20 18 22 / 0.06), 0 16px 36px -16px rgb(48 35 52 / 0.32);
 
     --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Dark theme: the site's ink and plum as surfaces, cream as text. Only semantic tokens
+ * change, so every component follows without dark: variants. Text tokens stay >= 4.5:1
+ * on canvas and surface; raw pink is used only as fills and borders here too.
+ */
+@layer base {
+    :root { color-scheme: light; }
+
+    .dark {
+        color-scheme: dark;
+
+        --color-canvas: #141216;
+        --color-surface: #1d1920;
+        --color-surface-sunken: #251f28;
+        --color-line: #352c38;
+        --color-line-strong: #6b5d6d;
+
+        --color-ink: #f8f1e9;
+        --color-ink-muted: #c6b9c4;
+        --color-ink-faint: #a597a3;
+        --color-on-ink: #141216;
+
+        --color-calm: #f52787;
+        --color-calm-text: #ff6fae;
+        --color-calm-soft: #3d1529;
+        --color-warm: #d6b37a;
+        --color-warm-text: #e2c48f;
+        --color-warm-soft: #33291a;
+
+        --color-action: #ecdfe8;
+        --color-action-hover: #ffffff;
+
+        --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px -12px rgb(0 0 0 / 0.6);
+        --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 36px -16px rgb(0 0 0 / 0.7);
+    }
 }
 
 @layer base {

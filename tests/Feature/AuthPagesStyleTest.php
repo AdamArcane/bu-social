@@ -31,10 +31,11 @@ it('renders the reset-password page', function () {
         ->assertSee('cs-card', false);
 });
 
-it('keeps the sign-in pages on the dark brand side whatever the device asks for', function () {
+it('starts the sign-in pages light, with a switch to dark', function () {
     $this->get('/login')
         ->assertOk()
-        ->assertSee('<meta name="color-scheme" content="dark">', false)
+        ->assertSee("localStorage.getItem('filament:theme:mode') || 'light'", false)
+        ->assertSee('class="cs-theme"', false)
         ->assertSee('images/bu-lighthouse.webp', false)
         ->assertSee('cs-btn--primary', false)
         ->assertSee(__('New to :brand?', ['brand' => config('coven.brand.name')]))

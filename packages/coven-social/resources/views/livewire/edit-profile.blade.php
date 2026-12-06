@@ -126,6 +126,9 @@
                         </a>
                     </li>
                 @endif
+                <li class="px-5 py-4 sm:px-7">
+                    <x-coven::theme-switch />
+                </li>
             </ul>
         </nav>
     </div>

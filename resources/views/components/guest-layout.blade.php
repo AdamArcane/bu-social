@@ -4,9 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    {{-- The sign-in pages are always the dark side of the brand, whatever the device's setting. --}}
-    <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#141216">
+    @include('coven::partials.color-scheme')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
 
     @if (config('coven.brand.mark'))
@@ -24,6 +22,11 @@
     <link rel="stylesheet" href="{{ asset('css/coven-public.css') }}?v={{ filemtime(public_path('css/coven-public.css')) }}">
 </head>
 <body class="coven-public coven-auth">
+    <button type="button" class="cs-theme" aria-label="{{ __('Switch between light and dark') }}"
+            onclick="window.covenSetTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')">
+        <x-coven::icon name="moon" class="cs-theme-moon" />
+        <x-coven::icon name="sun" class="cs-theme-sun" />
+    </button>
     <main class="cs-auth">
         <div class="cs-auth-content">
             {{ $slot }}

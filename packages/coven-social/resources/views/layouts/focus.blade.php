@@ -6,7 +6,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f1eee6">
+    @include('coven::partials.color-scheme')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/coven-mark.svg') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">

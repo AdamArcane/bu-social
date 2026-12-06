@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\ModulePlugins;
 use App\Support\PanelNavigation;
 use Coven\Social\Http\Middleware\RedirectOldFeed;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -30,6 +31,7 @@ class AppPanelProvider extends PanelProvider
     {
         return $panel
             ->id('app')
+            ->defaultThemeMode(ThemeMode::Light)
             ->path('app')
             ->brandName('Coven Social')
             ->favicon(asset('images/coven-mark.svg'))

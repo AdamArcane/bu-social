@@ -108,3 +108,9 @@ it('keeps guests out', function () {
 
     $this->get(route('coven.settings.profile'))->assertRedirect(route('login'));
 });
+
+it('offers the appearance switch, starting light', function () {
+    $this->get(route('coven.settings.profile'))
+        ->assertSee('role="radiogroup"', false)
+        ->assertSee("localStorage.getItem('filament:theme:mode') || 'light'", false);
+});

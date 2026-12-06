@@ -56,17 +56,26 @@
 }
 
 /*
- * Sign-in pages take the dark side of beautifullyuncensored.com: ink, a plum and pink glow,
- * the lighthouse photo, and a light card for the form itself, as the site's sign-up card.
- * They stay this way whatever the device's light or dark setting.
+ * Sign-in pages. Light by default: cream page, the lighthouse photo framed beside the form.
+ * In the dark theme they take the site's dark side, and the photo melts into the page.
  */
-.coven-auth { color-scheme: dark; min-height: 100svh; background: radial-gradient(ellipse at 20% 110%, #6a143b66 0, transparent 55%), linear-gradient(160deg, #141216 0%, #1b111d 60%, #2a0f20 100%) fixed var(--bu-ink); color: var(--bu-cream); }
+.coven-auth { min-height: 100svh; background: radial-gradient(ellipse at 15% 0%, #fce4ef 0, transparent 50%), radial-gradient(ellipse at 90% 100%, #f6ebd6 0, transparent 45%) fixed var(--coven-canvas); color: var(--coven-ink); }
+.dark .coven-auth { background: radial-gradient(ellipse at 20% 110%, #6a143b66 0, transparent 55%), linear-gradient(160deg, #141216 0%, #1b111d 60%, #2a0f20 100%) fixed var(--bu-ink); }
 .coven-auth [x-cloak] { display: none !important; }
 .cs-auth { display: grid; min-height: 100svh; grid-template-rows: auto 1fr; }
 .cs-auth-content { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 1rem 2rem; }
-.cs-art { position: relative; order: -1; height: clamp(9rem, 26svh, 13rem); overflow: hidden; background: var(--bu-ink); }
+.cs-art { position: relative; order: -1; height: clamp(9rem, 26svh, 13rem); margin: .75rem .75rem 0; overflow: hidden; border-radius: 1rem; background: var(--bu-ink); }
 .cs-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
-.cs-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #14121600 30%, #141216 100%); pointer-events: none; }
+.dark .cs-art { margin: 0; border-radius: 0; }
+.dark .cs-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #14121600 30%, #141216 100%); pointer-events: none; }
+
+/* The appearance toggle, top corner of the sign-in pages. */
+.cs-theme { position: fixed; top: max(.75rem, env(safe-area-inset-top)); right: .75rem; z-index: 5; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--coven-border); border-radius: 999px; background: color-mix(in srgb, var(--coven-paper) 85%, transparent); color: var(--coven-ink); cursor: pointer; backdrop-filter: blur(8px); }
+.cs-theme:hover { background: var(--coven-paper); }
+.cs-theme svg { width: 1.15rem; height: 1.15rem; }
+.cs-theme .cs-theme-sun { display: none; }
+.dark .cs-theme .cs-theme-sun { display: block; }
+.dark .cs-theme .cs-theme-moon { display: none; }
 
 /* The Island scene's swells drift slowly, only for people who have not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
@@ -76,18 +85,20 @@
 
 @keyframes coven-swell { from { transform: translateX(0); } to { transform: translateX(-60px); } }
 
-.cs-logo { position: relative; z-index: 1; margin-block: -1.75rem 1.25rem; }
-.cs-logo .coven-brand { color: var(--bu-cream); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
-.cs-logo .coven-brand-mark { width: 2.6rem; height: 2.6rem; filter: drop-shadow(0 2px 6px #00000066); }
-.cs-card { width: 100%; max-width: 27rem; padding: clamp(1.5rem, 5vw, 2.4rem); background: var(--coven-paper); color: var(--coven-ink); border-top: 3px solid var(--bu-pink); border-radius: .5rem; box-shadow: 0 24px 60px -20px #000000aa, 0 2px 6px #0000004d; color-scheme: light; }
+.cs-logo { position: relative; z-index: 1; margin-block: 1.25rem; }
+.dark .cs-logo { margin-block: -1.75rem 1.25rem; }
+.cs-logo .coven-brand { color: var(--coven-ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
+.cs-logo .coven-brand-mark { width: 2.6rem; height: 2.6rem; }
+.dark .cs-logo .coven-brand-mark { filter: drop-shadow(0 2px 6px #00000066); }
+.cs-card { width: 100%; max-width: 27rem; padding: clamp(1.5rem, 5vw, 2.4rem); background: var(--coven-paper); color: var(--coven-ink); border: 1px solid var(--coven-border); border-top: 3px solid var(--bu-pink); border-radius: .5rem; box-shadow: 0 24px 60px -28px #30233455, 0 2px 6px #1412160d; }
+.dark .cs-card { border-color: #2c2430; border-top-color: var(--bu-pink); box-shadow: 0 24px 60px -20px #000000aa, 0 2px 6px #0000004d; }
 .cs-heading { margin: 0; font: 700 clamp(2rem, 7vw, 2.5rem)/1.05 var(--coven-display); letter-spacing: -.045em; text-wrap: balance; }
 .cs-heading em { color: var(--coven-link); font-style: italic; font-weight: 400; }
 .cs-lede { margin: .5rem 0 0; color: var(--coven-muted); font-size: .975rem; line-height: 1.5; }
 .cs-card-body { margin-top: 1.6rem; }
 .cs-home, .cs-auth-switch { margin: 1.25rem 0 0; color: var(--coven-muted); font-size: .9rem; text-align: center; }
-.cs-home { color: #c6b9c4; }
 .cs-home a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding-inline: .5rem; color: inherit; text-decoration: none; border-radius: var(--coven-radius-control); }
-.cs-home a:hover { color: var(--bu-cream); }
+.cs-home a:hover { color: var(--coven-ink); }
 .cs-auth-switch { padding-top: 1.25rem; border-top: 1px solid var(--coven-border); }
 .cs-auth-switch a { font-weight: 600; }
 .cs-card a, .cs-link { color: var(--coven-link); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: .2em; }
@@ -102,8 +113,9 @@
 .cs-field-head a { font-size: .85rem; }
 .cs-hint { margin: 0; color: var(--coven-muted); font-size: .825rem; }
 .cs-label { display: block; margin: 0; color: var(--coven-ink); font-size: .875rem; font-weight: 600; }
-.cs-input { width: 100%; min-height: 3rem; padding: .7rem .875rem; background: #fff; border: 1px solid var(--coven-border-strong); border-radius: var(--coven-radius-control); color: var(--coven-ink); font: inherit; font-size: 1rem; transition: border-color .15s ease, box-shadow .15s ease; }
+.cs-input { width: 100%; min-height: 3rem; padding: .7rem .875rem; background: color-mix(in srgb, var(--coven-paper) 70%, #fff); border: 1px solid var(--coven-border-strong); border-radius: var(--coven-radius-control); color: var(--coven-ink); font: inherit; font-size: 1rem; transition: border-color .15s ease, box-shadow .15s ease; }
 .cs-input:hover { border-color: var(--coven-muted); }
+.dark .cs-input { background: #141216; }
 .coven-public .cs-input:focus, .coven-public .cs-input:focus-visible { outline: none; border-color: var(--coven-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bu-pink) 26%, transparent); }
 .cs-input[aria-invalid="true"] { border-color: var(--coven-danger); }
 .cs-input::placeholder { color: var(--coven-muted); }
@@ -122,6 +134,7 @@
 .cs-btn:active { transform: scale(.985); }
 .cs-btn--primary { background: var(--coven-primary); color: var(--coven-on-primary); box-shadow: 0 1px 2px #14121626; }
 .cs-btn--primary:hover { background: var(--coven-primary-hover); }
+.dark .cs-btn--primary { box-shadow: none; }
 .cs-btn--ghost { background: var(--coven-paper); color: var(--coven-ink); border-color: var(--coven-border); }
 .cs-btn--ghost:hover { background: var(--coven-selection); }
 .cs-btn--block { width: 100%; min-height: 3rem; }
@@ -158,14 +171,17 @@
 @media (min-width: 58rem) {
     .cs-auth { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); grid-template-rows: none; }
     .cs-auth-content { padding: clamp(2rem, 4vw, 3rem); }
-    .cs-art { order: 0; height: auto; background: transparent; }
-    .cs-art img { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%); mask-image: linear-gradient(90deg, transparent 0%, #000 42%); }
-    .cs-art::after { display: none; }
-    .cs-logo { margin-block: 0 1.75rem; }
+    .cs-art { order: 0; height: auto; margin: 1rem; border-radius: 1.25rem; box-shadow: 0 30px 60px -30px #30233466; }
+    .dark .cs-art { margin: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .dark .cs-art img { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%); mask-image: linear-gradient(90deg, transparent 0%, #000 42%); }
+    .dark .cs-art::after { display: none; }
+    .cs-logo, .dark .cs-logo { margin-block: 0 1.75rem; }
+    .cs-theme { top: 1.75rem; right: 1.75rem; }
 }
 
-/* Focus on the dark page itself is gold, as on the site; inside the light card it is pink-deep. */
-.coven-auth :focus-visible { outline: 3px solid var(--bu-gold); outline-offset: 3px; }
+/* Focus on the dark page itself is gold, as on the site; elsewhere the deep pink. */
+.coven-auth :focus-visible { outline: 2px solid var(--coven-focus); outline-offset: 3px; }
+.dark .cs-home :focus-visible, .dark .cs-logo :focus-visible, .dark .cs-theme:focus-visible { outline: 3px solid var(--bu-gold); }
 .coven-auth .cs-card :focus-visible { outline: 2px solid var(--coven-focus); outline-offset: 2px; }
 /* Fields show focus with their own border and halo, never an outline as well. */
 .coven-auth .cs-card .cs-input:focus-visible { outline: none; }
