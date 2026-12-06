@@ -89,7 +89,7 @@ it('shows a friends-only bio once a friend request is accepted, and honors block
 it('lets members view their private profile and update the bio with their existing handle', function () {
     $this->actingAs($this->author->user);
     $this->author->update(['visibility' => 'circle']);
-    $this->get($this->url)->assertOk()->assertSee(route('filament.app.pages.edit-profile'));
+    $this->get($this->url)->assertOk()->assertSee(route('coven.settings.profile'));
 
     Livewire::test(EditProfile::class)->set('data.bio', 'A new introduction.')->call('save')->assertHasNoErrors();
     $this->get($this->url)->assertSee('A new introduction.');

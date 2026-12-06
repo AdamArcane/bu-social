@@ -9,7 +9,7 @@
     <div class="space-y-3 px-3 pt-3 sm:px-0">
         <article class="animate-settle overflow-hidden rounded-card border border-line/80 bg-surface" aria-labelledby="profile-name">
             {{-- A soft band of the palette in place of a cover photo. --}}
-            <div class="h-24 bg-gradient-to-br from-calm-soft via-shell to-warm-soft sm:h-28" aria-hidden="true"></div>
+            <div class="h-24 bg-gradient-to-br from-calm-soft via-canvas to-warm-soft sm:h-28" aria-hidden="true"></div>
 
             <div class="px-5 pb-6 sm:px-7">
                 <div class="-mt-10 flex flex-wrap items-end justify-between gap-3">

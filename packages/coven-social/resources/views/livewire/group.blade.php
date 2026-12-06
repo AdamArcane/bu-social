@@ -44,7 +44,7 @@
             {{-- Pinned welcome thread. --}}
             <details class="group/welcome rounded-card border border-line/80 bg-surface" @if ($replies->isEmpty()) open @endif>
                 <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
-                    <span class="inline-flex size-8 items-center justify-center rounded-full bg-sand/30 text-ink-muted"><x-coven::icon name="pin" class="size-4" /></span>
+                    <span class="inline-flex size-8 items-center justify-center rounded-full bg-warm-soft text-ink-muted"><x-coven::icon name="pin" class="size-4" /></span>
                     <span class="min-w-0 flex-1">
                         <span class="block text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{{ __('Welcome thread') }}</span>
                         <span class="block truncate text-[0.95rem] text-ink">{{ $welcome }}</span>
@@ -167,7 +167,7 @@
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Only members can see what is said in this group.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('You can edit or delete your own discussions.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('Blocked people never appear to you, and you never appear to them.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span>{{ __('Blocked people never appear to you, and you never appear to them.') }}</li>
         </ul>
     </section>
 </x-slot:aside>

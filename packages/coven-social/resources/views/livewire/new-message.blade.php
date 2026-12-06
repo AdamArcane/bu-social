@@ -78,7 +78,7 @@
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Everyone chooses who can write to them. Only people you can message appear here.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Depending on their settings, your message goes straight to them or arrives as a request.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('Be gentle. Everyone here is carrying something.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span>{{ __('Be gentle. Everyone here is carrying something.') }}</li>
         </ul>
     </section>
 </x-slot:aside>

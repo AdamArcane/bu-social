@@ -125,7 +125,7 @@
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Results are in alphabetical order, not by popularity.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('People who have blocked you, or whom you have blocked, never appear.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('Private profiles stay private.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span>{{ __('Private profiles stay private.') }}</li>
         </ul>
     </section>
 </x-slot:aside>

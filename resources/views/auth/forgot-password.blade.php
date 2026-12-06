@@ -1,34 +1,29 @@
 <x-guest-layout :title="__('Forgot your password?')">
-    <x-authentication-card :heading="__('Forgot your password?')">
+    <x-authentication-card :heading="__('Forgot your password?')" :lede="__('It happens. Enter your email and we will send you a link to choose a new one.')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
-        <div class="mb-4 text-sm cs-muted">
-            {{ __('Enter your email address and we’ll send you a link to reset your password.') }}
-        </div>
-
         @session('status')
-            <div class="cs-status mb-4">
-                {{ $value }}
-            </div>
+            <div class="cs-status" role="status">{{ $value }}</div>
         @endsession
 
-        <x-validation-errors class="mb-4" />
+        <x-validation-errors />
 
-        <form method="POST" action="{{ route('password.email') }}">
+        <form method="POST" action="{{ route('password.email') }}" class="cs-form">
             @csrf
 
-            <div class="block">
+            <div class="cs-field">
                 <x-label for="email" value="{{ __('Email') }}" />
-                <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+                <x-input id="email" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" inputmode="email"
+                         :aria-invalid="$errors->has('email') ? 'true' : null" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <x-button>
-                    {{ __('Email Password Reset Link') }}
-                </x-button>
+            <div class="cs-actions">
+                <x-button class="cs-btn--block">{{ __('Send reset link') }}</x-button>
             </div>
         </form>
+
+        <p class="cs-auth-switch">{{ __('Remembered it?') }} <a href="{{ route('login') }}">{{ __('Log in') }}</a></p>
     </x-authentication-card>
 </x-guest-layout>

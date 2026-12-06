@@ -1,65 +1,61 @@
+@php($brand = config('coven.brand.name', 'Coven Social'))
 <x-guest-layout :title="__('Create your account')">
-    <x-authentication-card :heading="__('Create your account')">
+    <x-authentication-card :heading="__('Come')" :accent="__('on in.')" :lede="__('Create your account. It takes about a minute.')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
-        <x-validation-errors class="mb-4" />
+        <x-validation-errors />
 
-        <form method="POST" action="{{ route('register') }}">
+        <form method="POST" action="{{ route('register') }}" class="cs-form">
             @csrf
 
-            <div>
+            <div class="cs-field">
                 <x-label for="name" value="{{ __('Display name') }}" />
-                <x-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="nickname" aria-describedby="display-name-hint" />
-                <p id="display-name-hint" class="mt-1 text-sm">{{ __('You can use a magical name or a nickname.') }}</p>
+                <x-input id="name" type="text" name="name" :value="old('name')" required autofocus autocomplete="nickname" aria-describedby="display-name-hint"
+                         :aria-invalid="$errors->has('name') ? 'true' : null" />
+                <p id="display-name-hint" class="cs-hint">{{ __('Your name or a nickname. You can change it later.') }}</p>
             </div>
 
-            <div class="mt-4">
+            <div class="cs-field">
                 <x-label for="email" value="{{ __('Email') }}" />
-                <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
+                <x-input id="email" type="email" name="email" :value="old('email')" required autocomplete="username" inputmode="email"
+                         :aria-invalid="$errors->has('email') ? 'true' : null" />
             </div>
 
-            <div class="mt-4">
+            <div class="cs-field">
                 <x-label for="password" value="{{ __('Password') }}" />
-                <x-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
+                <x-password-input id="password" name="password" required autocomplete="new-password" aria-describedby="password-hint"
+                                  :aria-invalid="$errors->has('password') ? 'true' : null" />
+                <p id="password-hint" class="cs-hint">{{ __('At least 8 characters.') }}</p>
             </div>
 
-            <div class="mt-4">
-                <x-label for="password_confirmation" value="{{ __('Confirm Password') }}" />
-                <x-input id="password_confirmation" class="block mt-1 w-full" type="password" name="password_confirmation" required autocomplete="new-password" />
+            <div class="cs-field">
+                <x-label for="password_confirmation" value="{{ __('Confirm password') }}" />
+                <x-password-input id="password_confirmation" name="password_confirmation" required autocomplete="new-password" />
             </div>
 
             @if (Laravel\Jetstream\Jetstream::hasTermsAndPrivacyPolicyFeature())
-                <div class="mt-4">
-                    <x-label for="terms">
-                        <div class="flex items-center">
-                            <x-checkbox name="terms" id="terms" required />
-
-                            <div class="ml-2">
-                                {!! __('I agree to the :terms_of_service and :privacy_policy', [
-                                        'terms_of_service' => '<a target="_blank" href="'.route('terms.show').'" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">'.__('Terms of Service').'</a>',
-                                        'privacy_policy' => '<a target="_blank" href="'.route('policy.show').'" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">'.__('Privacy Policy').'</a>',
-                                ]) !!}
-                            </div>
-                        </div>
-                    </x-label>
-                </div>
+                <label for="terms" class="cs-choice">
+                    <x-checkbox name="terms" id="terms" required />
+                    <span>
+                        {!! __('I agree to the :terms_of_service and :privacy_policy', [
+                            'terms_of_service' => '<a target="_blank" href="'.route('terms.show').'" class="cs-link">'.__('Terms of Service').'</a>',
+                            'privacy_policy' => '<a target="_blank" href="'.route('policy.show').'" class="cs-link">'.__('Privacy Policy').'</a>',
+                        ]) !!}
+                    </span>
+                </label>
             @endif
 
-            <div class="flex items-center justify-end mt-4">
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                    {{ __('Already registered?') }}
-                </a>
-
-                <x-button class="ml-4">
-                    {{ __('Create account') }}
-                </x-button>
+            <div class="cs-actions">
+                <x-button class="cs-btn--block">{{ __('Create account') }}</x-button>
             </div>
         </form>
 
         @if (JoelButcher\Socialstream\Socialstream::show())
             <x-socialstream />
         @endif
+
+        <p class="cs-auth-switch">{{ __('Already have an account?') }} <a href="{{ route('login') }}">{{ __('Log in') }}</a></p>
     </x-authentication-card>
 </x-guest-layout>

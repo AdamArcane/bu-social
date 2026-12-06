@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\PanelNavigation;
 use App\Support\ThemeColors;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -37,6 +38,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
+            ->defaultThemeMode(ThemeMode::Light)
             ->path('admin')
             ->login()
             ->colors(app(ThemeColors::class)->forSite())

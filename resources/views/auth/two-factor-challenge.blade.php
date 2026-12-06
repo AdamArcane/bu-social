@@ -1,58 +1,31 @@
+{{-- No Alpine on guest pages, so the recovery-code path is a native disclosure. Fortify accepts either field. --}}
 <x-guest-layout :title="__('Two-factor authentication')">
-    <x-authentication-card :heading="__('Two-factor authentication')">
+    <x-authentication-card :heading="__('One more step')" :lede="__('Enter the 6-digit code from your authenticator app.')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
-        <div x-data="{ recovery: false }">
-            <div class="mb-4 text-sm cs-muted" x-show="! recovery">
-                {{ __('Please confirm access to your account by entering the authentication code provided by your authenticator application.') }}
+        <x-validation-errors />
+
+        <form method="POST" action="{{ route('two-factor.login') }}" class="cs-form">
+            @csrf
+
+            <div class="cs-field">
+                <x-label for="code" value="{{ __('Authentication code') }}" />
+                <x-input id="code" type="text" inputmode="numeric" pattern="[0-9 ]*" name="code" autofocus autocomplete="one-time-code" />
             </div>
 
-            <div class="mb-4 text-sm cs-muted" x-cloak x-show="recovery">
-                {{ __('Please confirm access to your account by entering one of your emergency recovery codes.') }}
+            <details class="cs-disclosure" @if ($errors->has('recovery_code') || old('recovery_code')) open @endif>
+                <summary>{{ __('Lost your device? Use a recovery code') }}</summary>
+                <div class="cs-field">
+                    <x-label for="recovery_code" value="{{ __('Recovery code') }}" />
+                    <x-input id="recovery_code" type="text" name="recovery_code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" />
+                </div>
+            </details>
+
+            <div class="cs-actions">
+                <x-button class="cs-btn--block">{{ __('Log in') }}</x-button>
             </div>
-
-            <x-validation-errors class="mb-4" />
-
-            <form method="POST" action="{{ route('two-factor.login') }}">
-                @csrf
-
-                <div class="mt-4" x-show="! recovery">
-                    <x-label for="code" value="{{ __('Code') }}" />
-                    <x-input id="code" class="block mt-1 w-full" type="text" inputmode="numeric" name="code" autofocus x-ref="code" autocomplete="one-time-code" />
-                </div>
-
-                <div class="mt-4" x-cloak x-show="recovery">
-                    <x-label for="recovery_code" value="{{ __('Recovery Code') }}" />
-                    <x-input id="recovery_code" class="block mt-1 w-full" type="text" name="recovery_code" x-ref="recovery_code" autocomplete="one-time-code" />
-                </div>
-
-                <div class="flex items-center justify-end mt-4">
-                    <button type="button" class="text-sm cs-muted hover:text-gray-900 underline cursor-pointer"
-                                    x-show="! recovery"
-                                    x-on:click="
-                                        recovery = true;
-                                        $nextTick(() => { $refs.recovery_code.focus() })
-                                    ">
-                        {{ __('Use a recovery code') }}
-                    </button>
-
-                    <button type="button" class="text-sm cs-muted hover:text-gray-900 underline cursor-pointer"
-                                    x-cloak
-                                    x-show="recovery"
-                                    x-on:click="
-                                        recovery = false;
-                                        $nextTick(() => { $refs.code.focus() })
-                                    ">
-                        {{ __('Use an authentication code') }}
-                    </button>
-
-                    <x-button class="ms-4">
-                        {{ __('Log in') }}
-                    </x-button>
-                </div>
-            </form>
-        </div>
+        </form>
     </x-authentication-card>
 </x-guest-layout>
