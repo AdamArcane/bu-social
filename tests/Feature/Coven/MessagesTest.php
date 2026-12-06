@@ -1,0 +1,389 @@
+<?php
+
+use App\Models\User;
+use Coven\Social\Livewire\Conversation;
+use Coven\Social\Livewire\Messages;
+use Coven\Social\Livewire\NewMessage;
+use Coven\Social\Messaging\Inbox;
+use Coven\Social\Messaging\Messenger;
+use Coven\Social\Messaging\MessagingRefused;
+use Coven\Social\Messaging\Presenter;
+use Database\Seeders\StarterGroupsSeeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Liberu\SocialNetwork\Communities\Models\Community;
+use Liberu\SocialNetwork\Communities\Models\Membership;
+use Liberu\SocialNetwork\Messaging\Actions\SendMessage;
+use Liberu\SocialNetwork\Messaging\Models\Message;
+use Liberu\SocialNetwork\Moderation\Models\ModerationReport;
+use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
+use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Liberu\SocialNetwork\SocialGraph\Models\Block;
+use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
+use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+function messagingMember(string $name, string $handle): Profile
+{
+    $profile = app(ProfileRepository::class)->forUser(covenMember($name)->getKey());
+    $profile->update(['handle' => $handle]);
+
+    return $profile->fresh(['user']);
+}
+
+function messagingFollow(Profile $source, Profile $target): void
+{
+    Relationship::query()->create([
+        'id' => (string) Str::uuid(),
+        'source_profile_id' => $source->getKey(),
+        'target_profile_id' => $target->getKey(),
+        'relationship_type' => 'follow',
+        'status' => 'accepted',
+    ]);
+}
+
+function messagingBlock(Profile $source, Profile $target): void
+{
+    Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $source->getKey(), 'target_profile_id' => $target->getKey()]);
+}
+
+/** Send as someone, the way the pages do. */
+function messagingSend(Profile $from, Profile $to, string $body): Message
+{
+    test()->actingAs($from->user);
+
+    return app(Messenger::class)->startWith($from, $to, $body);
+}
+
+beforeEach(function () {
+    $this->ash = messagingMember('Ash Reed', 'ash');
+    $this->rowan = messagingMember('Rowan Moon', 'rowan');
+    $this->wren = messagingMember('Wren Hale', 'wren');
+});
+
+it('shows a calm empty inbox', function () {
+    $this->actingAs($this->ash->user)
+        ->get('/messages')
+        ->assertOk()
+        ->assertSee('No conversations yet')
+        ->assertSee('Start a conversation');
+});
+
+it('delivers a message from someone in your circle straight to your inbox', function () {
+    messagingFollow($this->rowan, $this->ash);
+
+    messagingSend($this->ash, $this->rowan, 'Thinking of you today.');
+
+    $this->actingAs($this->rowan->user);
+    $inbox = app(Inbox::class)->for($this->rowan);
+
+    expect($inbox)->toHaveCount(1)
+        ->and($inbox->first()->isRequest)->toBeFalse()
+        ->and($inbox->first()->unread)->toBe(1)
+        ->and(app(Inbox::class)->unreadCount($this->rowan))->toBe(1);
+
+    Livewire::test(Messages::class)
+        ->assertSee('Ash Reed')
+        ->assertSee('Thinking of you today.')
+        ->assertDontSee('Requests');
+});
+
+it('counts sharing a group as being in someone’s circle', function () {
+    $this->seed(StarterGroupsSeeder::class);
+    $group = Community::query()->firstOrFail();
+    foreach ([$this->ash, $this->rowan] as $profile) {
+        Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $profile->getKey(), 'status' => 'active']);
+    }
+
+    messagingSend($this->ash, $this->rowan, 'Saw your post in the group.');
+
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+});
+
+it('holds a message from outside your circle as a request', function () {
+    messagingSend($this->ash, $this->rowan, 'Hi, we have not met.');
+
+    $this->actingAs($this->rowan->user);
+
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeTrue()
+        ->and(app(Inbox::class)->unreadCount($this->rowan))->toBe(0);
+
+    Livewire::test(Messages::class)
+        ->assertSee('Requests')
+        ->assertDontSee('Hi, we have not met.')
+        ->call('show', 'requests')
+        ->assertSee('Hi, we have not met.')
+        ->assertSee('outside your circle');
+
+    // The sender's own side is an ordinary conversation.
+    expect(app(Inbox::class)->for($this->ash)->first()->isRequest)->toBeFalse();
+});
+
+it('moves a request into conversations when accepted', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello there.')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->assertSee('A message request')
+        ->call('accept')
+        ->assertDontSee('A message request');
+
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+});
+
+it('accepts a request when you reply', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello there.')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->set('body', 'Hi! Nice to meet you.')
+        ->call('send')
+        ->assertHasNoErrors()
+        ->assertSet('body', '');
+
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+});
+
+it('removes a request without telling the sender', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Buy my course.')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->call('ignore')
+        ->assertRedirect(route('coven.messages', ['box' => 'requests']));
+
+    expect(app(Inbox::class)->for($this->rowan))->toBeEmpty()
+        ->and(app(Inbox::class)->for($this->ash))->toHaveCount(1);
+
+    $this->get('/messages/'.$conversation)->assertNotFound();
+});
+
+it('starts a first message from a profile and reuses the conversation after', function () {
+    $this->actingAs($this->ash->user)
+        ->get('/@rowan')
+        ->assertSee(route('coven.messages.new.to', ['handle' => 'rowan']));
+
+    $this->get('/messages/new/rowan')->assertOk()->assertSee('Say hello to Rowan');
+
+    Livewire::test(Conversation::class, ['handle' => 'rowan'])
+        ->set('body', 'First message')
+        ->call('send')
+        ->assertHasNoErrors();
+
+    $conversation = Message::query()->sole()->conversation_id;
+
+    Livewire::test(Conversation::class, ['handle' => 'rowan'])
+        ->assertRedirect(route('coven.messages.show', ['conversation' => $conversation]));
+
+    app(Messenger::class)->startWith($this->ash, $this->rowan, 'Second message');
+
+    expect(DB::table('social_conversations')->count())->toBe(1)
+        ->and(Message::query()->count())->toBe(2);
+});
+
+it('does not offer a message button on your own profile', function () {
+    $this->actingAs($this->ash->user)
+        ->get('/@ash')
+        ->assertDontSee(route('coven.messages.new.to', ['handle' => 'ash']));
+});
+
+it('shows the conversation with its messages and marks it read', function () {
+    messagingFollow($this->rowan, $this->ash);
+    $conversation = messagingSend($this->ash, $this->rowan, "Line one\nhttps://example.org/help <b>bold</b>")->conversation_id;
+
+    $this->actingAs($this->rowan->user)
+        ->get('/messages/'.$conversation)
+        ->assertOk()
+        ->assertSee('Ash Reed')
+        ->assertSee('Line one')
+        ->assertSee('href="https://example.org/help"', false)
+        ->assertSee('&lt;b&gt;bold&lt;/b&gt;', false)
+        ->assertDontSee('<b>bold</b>', false);
+
+    expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0);
+});
+
+it('stores message text encrypted', function () {
+    messagingSend($this->ash, $this->rowan, 'Something private');
+
+    $row = DB::table('social_messages')->sole();
+
+    expect($row->body)->toBeNull()
+        ->and($row->encrypted_body)->not->toBeNull()
+        ->and(Message::query()->sole()->displayBody())->toBe('Something private');
+});
+
+it('keeps other people’s conversations private', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Just us')->conversation_id;
+
+    $this->actingAs($this->wren->user)->get('/messages/'.$conversation)->assertNotFound();
+
+    $this->actingAs($this->wren->user);
+    expect(fn () => app(Messenger::class)->send($this->wren, $conversation, 'Let me in'))
+        ->toThrow(HttpException::class);
+});
+
+it('closes conversations across a block, in both directions', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello')->conversation_id;
+    messagingBlock($this->rowan, $this->ash);
+
+    expect(app(Inbox::class)->for($this->ash))->toBeEmpty()
+        ->and(app(Inbox::class)->for($this->rowan))->toBeEmpty();
+
+    $this->actingAs($this->ash->user)->get('/messages/'.$conversation)->assertNotFound();
+    $this->get('/messages/new/rowan')->assertNotFound();
+
+    expect(fn () => app(Messenger::class)->send($this->ash, $conversation, 'Why?'))
+        ->toThrow(MessagingRefused::class);
+
+    // Even the messaging module's own action, as its API uses it, is refused.
+    expect(fn () => app(SendMessage::class)->handle($this->ash, $conversation, 'Around the side'))
+        ->toThrow(HttpException::class);
+    expect(Message::query()->count())->toBe(1);
+});
+
+it('lets you block from a conversation', function () {
+    $conversation = messagingSend($this->ash, $this->rowan, 'Hello')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->call('block')
+        ->assertRedirect(route('coven.messages'));
+
+    expect(Block::query()->where('source_profile_id', $this->rowan->getKey())->exists())->toBeTrue();
+});
+
+it('mutes a conversation out of the unread count', function () {
+    messagingFollow($this->rowan, $this->ash);
+    $conversation = messagingSend($this->ash, $this->rowan, 'Ping')->conversation_id;
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->call('toggleMute')
+        ->assertSee('Muted');
+
+    messagingSend($this->ash, $this->rowan, 'Ping again');
+
+    expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0)
+        ->and(app(Inbox::class)->for($this->rowan)->first()->muted)->toBeTrue();
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->call('toggleMute')
+        ->assertSee('Conversation unmuted.');
+});
+
+it('lets you delete your own messages but not anyone else’s', function () {
+    $message = messagingSend($this->ash, $this->rowan, 'Oops, wrong person');
+
+    $this->actingAs($this->rowan->user);
+    expect(fn () => app(Messenger::class)->delete($this->rowan, $message->conversation_id, $message->getKey()))
+        ->toThrow(HttpException::class);
+
+    $this->actingAs($this->ash->user);
+    Livewire::test(Conversation::class, ['conversation' => $message->conversation_id])
+        ->call('deleteMessage', $message->getKey())
+        ->assertSee('Message removed')
+        ->assertDontSee('Oops, wrong person');
+});
+
+it('reports a message to the moderators once', function () {
+    $message = messagingSend($this->ash, $this->rowan, 'Something worrying');
+
+    $this->actingAs($this->rowan->user);
+    Livewire::test(Conversation::class, ['conversation' => $message->conversation_id])
+        ->call('report', $message->getKey(), 'worried')
+        ->assertSee('A moderator will look at this message.')
+        ->call('report', $message->getKey(), 'worried')
+        ->assertSee('You have already reported this message.');
+
+    $report = ModerationReport::query()->sole();
+    expect($report->target_type)->toBe('social_message')
+        ->and($report->target_id)->toBe($message->getKey())
+        ->and($report->reason)->toBe('worried');
+
+    // Your own messages are not yours to report.
+    $this->actingAs($this->ash->user);
+    expect(fn () => app(Messenger::class)->report($this->ash, $message->conversation_id, $message->getKey(), 'spam'))
+        ->toThrow(HttpException::class);
+});
+
+it('paces message requests to people outside your circle', function () {
+    config(['coven.messages.requests_per_day' => 1]);
+
+    messagingSend($this->ash, $this->rowan, 'Hello Rowan');
+
+    expect(fn () => messagingSend($this->ash, $this->wren, 'Hello Wren'))
+        ->toThrow(MessagingRefused::class, 'message requests today');
+});
+
+it('paces fast sending with a gentle message', function () {
+    config(['coven.messages.per_minute' => 1]);
+    messagingFollow($this->rowan, $this->ash);
+    $conversation = messagingSend($this->ash, $this->rowan, 'One')->conversation_id;
+
+    Livewire::test(Conversation::class, ['conversation' => $conversation])
+        ->set('body', 'Two')
+        ->call('send')
+        ->assertHasErrors('body')
+        ->assertSee('very quickly');
+});
+
+it('refuses empty and overlong messages', function () {
+    config(['coven.messages.max_length' => 10]);
+    $this->actingAs($this->ash->user);
+
+    Livewire::test(Conversation::class, ['handle' => 'rowan'])
+        ->set('body', '   ')
+        ->call('send')
+        ->assertHasErrors('body')
+        ->set('body', 'This is far too long')
+        ->call('send')
+        ->assertSee('a little long');
+
+    expect(Message::query()->count())->toBe(0);
+});
+
+it('suggests your circle when starting a new message and searches everyone else', function () {
+    messagingFollow($this->ash, $this->rowan);
+
+    $this->actingAs($this->ash->user);
+
+    Livewire::test(NewMessage::class)
+        ->assertSee('Your circle')
+        ->assertSee('Rowan Moon')
+        ->assertDontSee('Wren Hale')
+        ->set('query', 'wren')
+        ->assertSee('Wren Hale')
+        ->assertSee(route('coven.messages.new.to', ['handle' => 'wren']));
+});
+
+it('puts the unread count on the Messages icon', function () {
+    messagingFollow($this->rowan, $this->ash);
+    messagingSend($this->ash, $this->rowan, 'Hi');
+
+    $this->actingAs($this->rowan->user)
+        ->get('/home')
+        ->assertSee(route('coven.messages'))
+        ->assertSee('Messages, 1 new');
+});
+
+it('sends the old conversations page to messages', function () {
+    $this->actingAs($this->ash->user)
+        ->get('/app/conversations')
+        ->assertRedirect(route('coven.messages'));
+});
+
+it('shows times the way people say them', function () {
+    Carbon::setTestNow('2026-12-10 15:00:00');
+
+    expect(Presenter::shortTime(now()->setTime(9, 5)))->toBe('9:05 AM')
+        ->and(Presenter::shortTime(now()->subDays(2)))->toBe('Tue')
+        ->and(Presenter::shortTime(now()->subMonths(2)))->toBe('Oct 10')
+        ->and(Presenter::shortTime(now()->subYear()))->toBe('Dec 10, 2025')
+        ->and(Presenter::day(now()))->toBe('Today')
+        ->and(Presenter::day(now()->subDay()))->toBe('Yesterday');
+
+    Carbon::setTestNow();
+});
