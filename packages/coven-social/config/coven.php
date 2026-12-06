@@ -18,6 +18,14 @@ return [
         'fan_out_chunk' => 500,
     ],
 
+    'privacy' => [
+        // The audience a new member's posts start with, until they choose their own default.
+        'post_default' => 'friends',
+
+        // How many people a Circle can hold. Small on purpose: it is for your closest people.
+        'circle_limit' => 25,
+    ],
+
     'onboarding' => [
         // Days after finishing the welcome flow that the "first week" card stays on Home.
         'first_week_days' => 14,
@@ -91,7 +99,7 @@ return [
         'per_minute' => 30,
         'new_conversations_per_day' => 20,
 
-        // First messages to people outside your circle (no follow, no shared group).
+        // First messages that land as requests (from outside your Circle and friends, by default).
         'requests_per_day' => 5,
 
         // Store message text encrypted with the app key. Protects backups and database dumps;

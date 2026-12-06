@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberProfileAccess;
 use Coven\Social\Feed\MixedTimeline;
+use Coven\Social\Feed\PostInteractions;
 use Coven\Social\Feed\PostView;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
@@ -36,7 +37,7 @@ final class Post extends Component
         abort_if($this->view() === null, 404);
     }
 
-    public function toggleLike(string $postId, bool $like, InteractWithFollowingPost $interact): void
+    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
     {
         abort_unless($postId === $this->post, 404);
 
@@ -62,7 +63,7 @@ final class Post extends Component
         $this->replyTo = null;
     }
 
-    public function postReply(InteractWithFollowingPost $interact): void
+    public function postReply(PostInteractions $interact): void
     {
         $viewer = $this->viewer();
         Gate::authorize('social-network.engagement.create', [$viewer]);
@@ -127,6 +128,6 @@ final class Post extends Component
     /** @return Collection<string, string> */
     private function viewable(Profile $viewer, Collection $profileIds): Collection
     {
-        return $profileIds->isEmpty() ? collect() : MemberProfileAccess::visibleProfiles($viewer)->whereKey($profileIds->all())->pluck('id', 'id');
+        return $profileIds->isEmpty() ? collect() : app(Directory::class)->findable($viewer)->whereKey($profileIds->all())->pluck('id', 'id');
     }
 }

@@ -1,11 +1,8 @@
 @props(['post', 'canLike' => false, 'linked' => true, 'eager' => false])
 @php
     /** @var \Coven\Social\Feed\PostView $post */
-    $audience = [
-        'public' => ['icon' => 'globe', 'label' => __('Everyone')],
-        'followers' => ['icon' => 'users', 'label' => __('Followers')],
-        'private' => ['icon' => 'lock', 'label' => __('Just you')],
-    ][$post->audience] ?? null;
+    $level = \Coven\Social\Privacy\Level::tryFrom($post->audience);
+    $audience = $level ? ['icon' => $level->icon(), 'label' => $level->label()] : null;
     $published = $post->publishedAt;
     $relative = $published->diffInHours(now()) < 24
         ? $published->diffForHumans(short: true)

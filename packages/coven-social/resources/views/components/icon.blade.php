@@ -95,6 +95,21 @@
         @case('sprout')
             <path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>
             @break
+        @case('circle-dot')
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
+            @break
+        @case('network')
+            <circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.7 7.1 6.3 15.9"/><path d="m13.3 7.1 4.4 8.8"/><path d="M7.5 18h9"/>
+            @break
+        @case('user-plus')
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
+            @break
+        @case('user-check')
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>
+            @break
+        @case('check')
+            <path d="M20 6 9 17l-5-5"/>
+            @break
         @case('arrow-down')
             <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
             @break

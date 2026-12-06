@@ -5,6 +5,37 @@
     </div>
 
     <div class="space-y-3 px-3 sm:px-0">
+        @if ($requests->isNotEmpty())
+            <section aria-labelledby="friend-requests" class="animate-settle rounded-card border border-calm/30 bg-calm-soft/40 p-4 sm:p-5">
+                <h2 id="friend-requests" class="flex items-center gap-2 font-display text-lg font-medium text-ink">
+                    <x-coven::icon name="user-plus" class="size-5 text-calm-text" />
+                    {{ trans_choice('{1} Someone would like to be friends|[2,*] :count people would like to be friends', $requests->count(), ['count' => $requests->count()]) }}
+                </h2>
+                <ul class="mt-3 space-y-2">
+                    @foreach ($requests as $person)
+                        <li wire:key="request-{{ $person['id'] }}" class="flex items-center gap-3 rounded-2xl bg-surface px-3 py-3 shadow-soft">
+                            <a href="{{ $person['url'] }}" wire:navigate class="flex min-w-0 flex-1 items-center gap-3">
+                                <x-coven::avatar :name="$person['name']" :url="$person['avatar']" />
+                                <span class="min-w-0 leading-tight">
+                                    <span class="block truncate text-[0.95rem] font-medium text-ink">{{ $person['name'] }}</span>
+                                    <span class="block truncate text-sm text-ink-muted">{{ '@'.$person['handle'] }}</span>
+                                </span>
+                            </a>
+                            <button type="button" wire:click="acceptFriend('{{ $person['id'] }}')" wire:loading.attr="disabled"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-action px-3.5 py-1.5 text-sm font-medium text-on-ink transition-colors hover:bg-action/90 disabled:opacity-60">
+                                {{ __('Accept') }}
+                            </button>
+                            <button type="button" wire:click="declineFriend('{{ $person['id'] }}')" wire:loading.attr="disabled"
+                                    class="rounded-full px-2.5 py-1.5 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                                {{ __('Not now') }}
+                            </button>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-3 text-xs text-ink-muted">{{ __('"Not now" is quiet: they are not told.') }}</p>
+            </section>
+        @endif
+
         <form role="search" x-data x-on:submit.prevent class="relative" aria-label="{{ __('Find people') }}">
             <label for="people-query" class="sr-only">{{ __('Name or @handle') }}</label>
             <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-ink-faint">
@@ -33,7 +64,7 @@
                     </span>
                     <h2 class="mt-5 font-display text-xl font-medium text-ink">{{ __('Looking for someone?') }}</h2>
                     <p class="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-ink-muted">
-                        {{ __('Search for a friend by name, or start with @ to look up a handle. You will only see people whose profiles are open to you.') }}
+                        {{ __('Search for someone by name, or start with @ to look up a handle. What you see of each person depends on what they choose to share.') }}
                     </p>
                 </div>
             @elseif ($searched && $people->isEmpty())
@@ -43,7 +74,7 @@
                     </span>
                     <h2 class="mt-5 font-display text-xl font-medium text-ink">{{ __('No one by that name yet') }}</h2>
                     <p class="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-ink-muted">
-                        {{ __('Check the spelling, or try part of their name or handle. Some people keep their profiles private.') }}
+                        {{ __('Check the spelling, or try part of their name or handle.') }}
                     </p>
                 </div>
             @elseif ($searched)

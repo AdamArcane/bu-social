@@ -38,8 +38,8 @@ final class MessageSettings extends Component
     {
         return view('coven::livewire.message-settings', [
             'tiers' => [
-                Closeness::FRIENDS => [__('Friends'), __('You follow each other, or you are friends.')],
-                Closeness::CIRCLE => [__('Your circle'), __('People you follow, and people in groups you have joined.')],
+                Closeness::CIRCLE => [__('Your Circle'), __('The few people you picked in Privacy.')],
+                Closeness::FRIENDS => [__('Friends'), __('People you are friends with.')],
                 Closeness::FRIENDS_OF_FRIENDS => [__('Friends of friends'), __('Someone who is friends with one of your friends.')],
                 Closeness::OTHERS => [__('Everyone else'), __('Anyone else who can see your profile.')],
             ],

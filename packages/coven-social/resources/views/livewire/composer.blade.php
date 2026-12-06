@@ -78,7 +78,7 @@
                     <div x-cloak x-show="open"
                          x-transition:enter="transition ease-[var(--ease-calm)] duration-200" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
                          role="listbox" aria-label="{{ __('Who can see this') }}"
-                         class="absolute top-full left-0 z-40 mt-2 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-lift">
+                         class="absolute top-full left-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-surface p-1.5 shadow-lift">
                         @foreach ($audiences as $key => $option)
                             <button type="button" role="option"
                                     x-bind:aria-selected="$wire.audience === '{{ $key }}'"
@@ -86,12 +86,20 @@
                                     class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70"
                                     x-bind:class="$wire.audience === '{{ $key }}' && 'bg-calm-soft/60'">
                                 <x-coven::icon :name="$option['icon']" class="mt-0.5 size-4 text-calm-text" />
-                                <span>
+                                <span class="min-w-0 flex-1">
                                     <span class="block text-sm font-medium text-ink">{{ $option['label'] }}</span>
                                     <span class="block text-xs text-ink-muted">{{ $option['hint'] }}</span>
                                 </span>
+                                <x-coven::icon name="check" class="mt-0.5 size-4 text-calm-text" x-show="$wire.audience === '{{ $key }}'" x-cloak />
                             </button>
                         @endforeach
+                        @if ($privacyUrl)
+                            <div class="mx-1.5 mt-1 border-t border-line/70 pt-1.5 pb-0.5">
+                                <a href="{{ $privacyUrl }}" wire:navigate class="block rounded-lg px-1.5 py-1.5 text-xs text-ink-muted transition-colors hover:text-calm-text">
+                                    {{ __('Change your default and your Circle') }}
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
