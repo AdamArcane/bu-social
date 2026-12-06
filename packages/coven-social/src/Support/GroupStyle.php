@@ -17,9 +17,11 @@ final class GroupStyle
             'the-front-porch' => ['home', 'calm'],
             'small-wins' => ['sprout', 'warm'],
             'work-in-progress' => ['pen', 'sand'],
-            'the-making-table' => ['pen', 'warm'],
+            'the-making-table' => ['hammer', 'warm'],
             'after-hours' => ['moon', 'deep'],
             'outside-for-a-minute' => ['sun', 'calm'],
+            'pass-the-plate' => ['utensils', 'sand'],
+            'good-company' => ['heart', 'calm'],
             default => ['users', 'sand'],
         };
 

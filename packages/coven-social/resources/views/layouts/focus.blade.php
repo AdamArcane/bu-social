@@ -21,10 +21,11 @@
     <a href="#main" class="sr-only z-50 rounded-full bg-action px-4 py-2 text-sm text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{{ __('Skip to content') }}</a>
 
     <div class="relative isolate">
-        {{-- A thin strip of the Island scene, so this feels like the same place as sign-in. --}}
-        <div class="absolute inset-x-0 top-0 -z-10 h-44 overflow-hidden sm:h-56" aria-hidden="true">
-            <x-coven-island-scene class="size-full opacity-90" />
-            <div class="absolute inset-0 bg-gradient-to-b from-canvas/10 via-canvas/55 to-canvas"></div>
+        {{-- A soft wash of sea glass and sand that fades out well before the content. --}}
+        <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 overflow-hidden" aria-hidden="true">
+            <div class="absolute -top-32 -left-24 size-[26rem] rounded-full bg-calm-soft opacity-80 blur-3xl"></div>
+            <div class="absolute -top-40 right-[-6rem] size-[24rem] rounded-full bg-warm-soft opacity-70 blur-3xl"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-transparent via-canvas/40 to-canvas"></div>
         </div>
 
         <header class="pt-safe mx-auto flex h-16 max-w-2xl items-center justify-between px-5 sm:h-20 sm:px-6">

@@ -76,7 +76,7 @@ final class Welcome extends Component
 
         $this->step = max(1, min(self::STEPS, $state->current_step));
         $this->name = (string) $user->getAttribute('name');
-        $this->handle = (string) $profile->handle;
+        $this->handle = $this->suggestedHandle($profile, (string) $user->getAttribute('name'));
         $this->bio = is_string($profile->bio) ? $profile->bio : '';
         $this->agreed = $state->hasAcceptedCurrentGuidelines();
 
@@ -254,6 +254,30 @@ final class Welcome extends Component
 
         return view('coven::livewire.welcome', $data)
             ->layout('coven::layouts.focus', ['title' => __('Welcome')]);
+    }
+
+    /**
+     * Registration gives every profile a placeholder handle ("user-12") that the handle rules
+     * reject, so offer one made from the member's name instead, free and valid.
+     */
+    private function suggestedHandle(Profile $profile, string $name): string
+    {
+        $current = (string) $profile->handle;
+
+        if (preg_match('/^[a-z0-9_]{3,32}$/', $current) === 1 && preg_match('/^user[-_]\d+$/', $current) !== 1) {
+            return $current;
+        }
+
+        $base = trim((string) preg_replace('/[^a-z0-9]+/', '_', Str::lower(Str::ascii($name))), '_');
+        $base = Str::limit($base !== '' ? $base : 'friend', 26, '');
+        $base = str_pad($base, 3, '_');
+        $candidate = $base;
+
+        for ($suffix = 2; Profile::query()->whereKeyNot($profile->getKey())->where('handle', $candidate)->exists(); $suffix++) {
+            $candidate = $base.$suffix;
+        }
+
+        return $candidate;
     }
 
     private function suggestPeople(): void
