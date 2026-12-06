@@ -6,6 +6,7 @@ namespace Coven\Social\Livewire;
 
 use Coven\Social\Feed\MixedTimeline;
 use Coven\Social\Feed\PostInteractions;
+use Coven\Social\Messaging\Messenger;
 use Coven\Social\Privacy\Circle;
 use Coven\Social\Privacy\Directory;
 use Coven\Social\Privacy\Friendships;
@@ -144,6 +145,9 @@ final class MemberProfile extends Component
             'posts' => $posts['items'],
             'hasMore' => $posts['hasMore'],
             'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
+            'messageUrl' => ! $isOwn && Route::has('coven.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
+                ? route('coven.messages.new.to', ['handle' => $profile->handle])
+                : null,
             'editUrl' => $isOwn && Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null,
             'privacyUrl' => $isOwn && Route::has('coven.privacy') ? route('coven.privacy') : null,
         ])->layout('coven::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);

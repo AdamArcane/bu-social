@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Coven\Social;
 
 use Coven\Social\Feed\FanOutPublication;
+use Coven\Social\Messaging\MessageGuard;
 use Coven\Social\Privacy\Closeness;
 use Coven\Social\Privacy\Level;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Liberu\SocialNetwork\Messaging\Models\Message;
 use Liberu\SocialNetwork\Publishing\Events\PublicationPublished;
 use Livewire\Livewire;
 
@@ -31,10 +33,10 @@ final class CovenServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'coven');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'coven');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         $this->acceptPrivacyLevels();
 
@@ -42,6 +44,9 @@ final class CovenServiceProvider extends ServiceProvider
         Livewire::addNamespace('coven', classNamespace: 'Coven\\Social\\Livewire');
 
         Event::listen(PublicationPublished::class, FanOutPublication::class);
+
+        // No message crosses a block, whichever route it arrives by.
+        Message::creating(fn (Message $message) => app(MessageGuard::class)->creating($message));
 
         $this->publishes([__DIR__.'/../config/coven.php' => config_path('coven.php')], 'coven-config');
     }
