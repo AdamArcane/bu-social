@@ -22,6 +22,8 @@ final class EnsureNotSuspended
 
         if ($user !== null && $this->isSuspended((int) $user->getAuthIdentifier())) {
             Auth::guard('web')->logout();
+            // auth:sanctum makes a request guard the default and it keeps the user it resolved.
+            Auth::forgetGuards();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

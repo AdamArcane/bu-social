@@ -8,6 +8,7 @@ use Coven\Social\Livewire\Home;
 use Coven\Social\Livewire\ReportsQueue;
 use Coven\Social\Livewire\SafetySettings;
 use Coven\Social\Livewire\SafetySheet;
+use Coven\Social\Privacy\Friendships;
 use Coven\Social\Safety\Mute;
 use Coven\Social\Safety\Mutes;
 use Coven\Social\Safety\Report;
@@ -59,6 +60,33 @@ function safetyJoin(Profile $profile, Community $group): void
     Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $profile->getKey(), 'status' => 'active']);
 }
 
+/** Friends both ways: posts default to the Friends level, so this is who sees them. */
+function safetyFriends(Profile $a, Profile $b): void
+{
+    test()->actingAs($a->user);
+    app(CreateRelationship::class)->follow($a, $b);
+    app(Friendships::class)->request($a, $b);
+    test()->actingAs($b->user);
+    app(Friendships::class)->accept($b, $a);
+}
+
+/**
+ * Livewire turns an abort() in a test call into an error response rather than throwing it,
+ * except while mounting; accept either, but insist on the status.
+ */
+function safetyRefused(Closure $call, int $status): void
+{
+    try {
+        $response = $call();
+    } catch (HttpException $exception) {
+        expect($exception->getStatusCode())->toBe($status);
+
+        return;
+    }
+
+    $response->assertStatus($status);
+}
+
 function safetySheet(Profile $viewer)
 {
     return Livewire::actingAs($viewer->user)->test(SafetySheet::class);
@@ -73,8 +101,7 @@ beforeEach(function () {
     $this->ash = safetyMember('Ash Reed', 'ash');
     $this->rowan = safetyMember('Rowan Moon', 'rowan');
 
-    $this->actingAs($this->ash->user);
-    app(CreateRelationship::class)->follow($this->ash, $this->rowan);
+    safetyFriends($this->ash, $this->rowan);
     safetyJoin($this->ash, $this->group);
     safetyJoin($this->rowan, $this->group);
 });
@@ -273,10 +300,12 @@ it('mutes a group’s talk without leaving it, and unmutes it', function () {
 });
 
 it('refuses to act on yourself, unknown people and unknown actions', function () {
-    expect(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'mute', handle: 'ash'))->toThrow(HttpException::class)
-        ->and(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'block', handle: 'nobody'))->toThrow(HttpException::class)
-        ->and(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'explode', handle: 'rowan'))->toThrow(HttpException::class)
-        ->and(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'mute-group', id: '999999'))->toThrow(HttpException::class);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'mute', handle: 'ash'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'block', handle: 'nobody'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'explode', handle: 'rowan'), 404);
+    safetyRefused(fn () => safetySheet($this->ash)->dispatch('coven-safety', action: 'mute-group', id: '999999'), 404);
+
+    expect(Mute::query()->count())->toBe(0)->and(Block::query()->count())->toBe(0);
 });
 
 it('blocks after confirming, ending follows both ways', function () {
@@ -349,9 +378,10 @@ it('lists muted and blocked people and groups, each with an undo', function () {
 it('does not let you lift a block someone else made', function () {
     Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->rowan->getKey(), 'target_profile_id' => $this->ash->getKey()]);
 
-    expect(fn () => Livewire::actingAs($this->ash->user)->test(SafetySettings::class)->call('unblock', $this->rowan->getKey()))->toThrow(HttpException::class)
-        ->and(fn () => Livewire::actingAs($this->ash->user)->test(SafetySettings::class)->call('unmute', 'planet', '1'))->toThrow(HttpException::class)
-        ->and(Block::query()->count())->toBe(1);
+    safetyRefused(fn () => Livewire::actingAs($this->ash->user)->test(SafetySettings::class)->call('unblock', $this->rowan->getKey()), 404);
+    safetyRefused(fn () => Livewire::actingAs($this->ash->user)->test(SafetySettings::class)->call('unmute', 'planet', '1'), 404);
+
+    expect(Block::query()->count())->toBe(1);
 });
 
 it('keeps the reports queue to moderators', function () {
@@ -375,15 +405,15 @@ it('links moderators to the queue with a waiting count, and everyone to muted an
 });
 
 it('lists urgent reports first, then oldest first', function () {
+    $this->travelTo(now()->subHour());
     $first = safetyPost($this->rowan, 'First thing');
+    $this->actingAs($this->ash->user);
+    app(Reports::class)->report($this->ash, 'post', $first->id, 'spam');
+    $this->travelBack();
+
     $second = safetyPost($this->rowan, 'Second thing');
     $this->actingAs($this->ash->user);
-    $reports = app(Reports::class);
-
-    $this->travelTo(now()->subHour());
-    $reports->report($this->ash, 'post', $first->id, 'spam');
-    $this->travelBack();
-    $reports->report($this->ash, 'post', $second->id, 'worried');
+    app(Reports::class)->report($this->ash, 'post', $second->id, 'worried');
 
     Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)
         ->assertSeeInOrder(['Urgent', 'Second thing', 'Spam or a scam', 'First thing'])
@@ -394,8 +424,8 @@ it('lists urgent reports first, then oldest first', function () {
 it('dismisses a report and settles every open report about the same thing', function () {
     $post = safetyPost($this->rowan, 'Contested');
     $wren = safetyMember('Wren Hale', 'wren');
+    safetyFriends($wren, $this->rowan);
     $this->actingAs($wren->user);
-    app(CreateRelationship::class)->follow($wren, $this->rowan);
     app(Reports::class)->report($wren, 'post', $post->id, 'unkind');
     $this->actingAs($this->ash->user);
     $report = app(Reports::class)->report($this->ash, 'post', $post->id, 'spam');
@@ -412,7 +442,7 @@ it('dismisses a report and settles every open report about the same thing', func
         ->and(ReportAction::query()->where('note', 'Disagreement, not abuse.')->count())->toBe(2)
         ->and(Publication::query()->whereKey($post->id)->exists())->toBeTrue();
 
-    expect(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'dismiss'))->toThrow(HttpException::class);
+    safetyRefused(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'dismiss'), 409);
 });
 
 it('removes a reported post, discussion and reply', function () {
@@ -449,8 +479,10 @@ it('cannot remove a profile, only suspend its owner', function () {
     $this->actingAs($this->ash->user);
     $report = app(Reports::class)->report($this->ash, 'profile', $this->rowan->getKey(), 'spam');
 
-    expect(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'remove'))->toThrow(HttpException::class)
-        ->and(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'ban-forever'))->toThrow(HttpException::class);
+    safetyRefused(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'remove'), 422);
+    safetyRefused(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'ban-forever'), 422);
+
+    expect($report->fresh()->state)->toBe('open');
 
     Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)
         ->assertSee(route('coven.profile', ['handle' => 'rowan']), false)
@@ -468,6 +500,7 @@ it('signs a suspended member out and tells them why', function () {
         ->assertRedirect(route('login'))
         ->assertSessionHas('status', fn (string $status) => str_contains($status, 'paused'));
 
+    $this->assertGuest('web');
     $this->assertGuest();
 });
 
