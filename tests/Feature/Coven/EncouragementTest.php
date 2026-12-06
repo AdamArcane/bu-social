@@ -37,6 +37,8 @@ function encouragementMember(string $name): array
 {
     $user = covenMember($name);
 
+    test()->actingAs($user);
+
     return [$user, app(GetProfile::class)->forUser($user->getKey())];
 }
 
@@ -46,7 +48,8 @@ function encouragementPost(User $author, string $body, ?string $wish = null, str
         ->set('body', $body)->set('audience', $audience)->set('wish', $wish)
         ->call('publish')->assertHasNoErrors();
 
-    return Publication::query()->latest('created_at')->latest('id')->firstOrFail();
+    // Posts made in the same second share created_at and ids are not sequential, so find this one by its words.
+    return Publication::query()->where('body', $body)->latest('created_at')->firstOrFail();
 }
 
 beforeEach(function () {
