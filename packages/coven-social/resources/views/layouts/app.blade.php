@@ -2,6 +2,8 @@
     use Coven\Social\Support\Navigation;
     $nav = Navigation::primary();
     $more = Navigation::secondary();
+    $directory = Navigation::directory();
+    $directoryActive = collect($directory)->flatMap(fn ($group) => $group['items'])->contains('active', true);
     $brand = config('coven.brand.name');
 @endphp
 <!DOCTYPE html>
@@ -39,6 +41,17 @@
                         <span class="sr-only">{{ $item['count'] > 0 ? trans_choice(':label, :count new|:label, :count new', $item['count'], ['label' => $item['label'], 'count' => $item['count']]) : $item['label'] }}</span>
                     </a>
                 @endforeach
+                @if ($directory !== [])
+                    <button type="button" x-data x-on:click="$dispatch('coven-more')" aria-haspopup="dialog"
+                            @class([
+                                'inline-flex size-10 items-center justify-center rounded-full transition-colors duration-200',
+                                'bg-surface text-ink shadow-soft' => $directoryActive,
+                                'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $directoryActive,
+                            ])>
+                        <x-coven::icon name="grid" class="size-[1.3rem]" />
+                        <span class="sr-only">{{ __('More') }}</span>
+                    </button>
+                @endif
                 <x-coven::account-menu placement="down" class="ml-1" />
             </div>
         </div>
@@ -83,6 +96,18 @@
                         </a>
                     @endforeach
                 @endif
+
+                @if ($directory !== [])
+                    <button type="button" x-data x-on:click="$dispatch('coven-more')" aria-haspopup="dialog"
+                            @class([
+                                'group flex items-center gap-3.5 rounded-full px-4 py-2.5 text-left text-[0.95rem] transition-colors duration-200',
+                                'bg-surface font-medium text-ink shadow-soft' => $directoryActive,
+                                'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $directoryActive,
+                            ])>
+                        <x-coven::icon name="grid" @class(['size-5', 'text-calm-text' => $directoryActive]) />
+                        {{ __('More') }}
+                    </button>
+                @endif
             </nav>
 
             <x-coven::compose-trigger variant="rail" />
@@ -123,5 +148,8 @@
             @endif
         </div>
     </nav>
+    @if ($directory !== [])
+        <x-coven::more-menu :groups="$directory" />
+    @endif
 </body>
 </html>
