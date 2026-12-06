@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace bu\Social\Profile;
 
+use bu\Social\Support\ImageStore;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\UpdateProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -21,7 +22,7 @@ final class ProfileDetails
 {
     public const BIO_LIMIT = 280;
 
-    public function __construct(private readonly UpdateProfile $update) {}
+    public function __construct(private readonly UpdateProfile $update, private readonly ImageStore $images) {}
 
     /**
      * @return array<string, list<mixed>>
@@ -74,7 +75,14 @@ final class ProfileDetails
             $attributes = ['handle' => $handle, 'bio' => $bio !== '' ? $bio : null];
 
             if ($photo instanceof TemporaryUploadedFile) {
-                $attributes['avatar_path'] = $photo->store('avatars', 'public');
+                // Resized and re-encoded; the upload itself is never kept.
+                $stored = $this->images->store($photo, 'avatars', 'avatar');
+
+                if ($stored === null) {
+                    throw ValidationException::withMessages(['photo' => __('That photo could not be saved. Try another one.')]);
+                }
+
+                $attributes['avatar_path'] = $stored;
             } elseif ($removePhoto) {
                 $attributes['avatar_path'] = null;
             }
@@ -85,7 +93,7 @@ final class ProfileDetails
 
         // A replaced or removed upload is no longer anyone's photo.
         if ($previous !== null && ($photo instanceof TemporaryUploadedFile || $removePhoto)) {
-            Storage::disk('public')->delete($previous);
+            $this->images->disk()->delete($previous);
         }
     }
 }

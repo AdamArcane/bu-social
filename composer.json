@@ -25,6 +25,7 @@
         "laravel/sanctum": "^4.3.3",
         "laravel/socialite": "^5.31.0",
         "laravel/tinker": "^3.0.2",
+        "league/flysystem-aws-s3-v3": "^3.0",
         "liberusoftware/activity-comments": "^1.0",
         "liberusoftware/analytics-contracts": "^1.0",
         "liberusoftware/analytics-core": "^1.0",

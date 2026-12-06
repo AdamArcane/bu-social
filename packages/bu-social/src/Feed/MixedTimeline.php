@@ -144,7 +144,7 @@ final readonly class MixedTimeline
                 audience: (string) $post->audience,
                 publishedAt: $post->published_at ?? $post->created_at,
                 isOwn: $author->is($viewer),
-                photoUrl: $post->photo_path ? route('filament.app.following.photo', ['postId' => $id]) : null,
+                photoUrl: $post->photo_path ? route('bu.post.photo', ['post' => $id]) : null,
                 photoAlt: $post->photo_alt,
                 likeCount: (int) ($likes[$id] ?? 0),
                 liked: isset($liked[$id]),

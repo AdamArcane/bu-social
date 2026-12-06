@@ -161,7 +161,7 @@ it('shares a photo with alt text from the composer', function () {
 
     Livewire::actingAs($this->viewerUser)->test(Home::class)
         ->assertSeeHtml('alt="A mug of tea on a windowsill"')
-        ->assertSeeHtml(route('filament.app.following.photo', ['postId' => $post->getKey()]));
+        ->assertSeeHtml(route('bu.post.photo', ['post' => $post->getKey()]));
 });
 
 it('sends the old Publications page to the home composer', function () {

@@ -9,11 +9,11 @@ use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
+use bu\Social\Support\ImageStore;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -47,7 +47,7 @@ final class Composer extends Component
     /** How the writer would like people to respond: a ReplyWish value, or null for no preference. */
     public ?string $wish = null;
 
-    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes): void
+    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images): void
     {
         $this->body = trim($this->body);
         $this->photoAlt = trim($this->photoAlt);
@@ -70,11 +70,12 @@ final class Composer extends Component
         $author = $profiles->forUser((int) auth()->id());
         $attributes = ['kind' => 'post', 'audience' => $this->audience, 'body' => $this->body];
 
-        // Photos are stored the way the following feed stores them, so its photo route serves them.
+        // Resized and re-encoded, then kept on the private disk: the photo route serves it
+        // only to people the post is for. The upload itself is never kept.
         $path = null;
         if ($this->photo !== null) {
-            $path = $this->photo->store('following-photos', ['disk' => 'local', 'visibility' => 'private']);
-            if ($path === false) {
+            $path = $images->store($this->photo, 'following-photos', 'photo', private: true);
+            if ($path === null) {
                 throw ValidationException::withMessages(['photo' => __('The photo could not be saved. Try again.')]);
             }
         }
@@ -92,7 +93,7 @@ final class Composer extends Component
             });
         } catch (Throwable $exception) {
             if ($path !== null) {
-                Storage::disk('local')->delete($path);
+                $images->disk(private: true)->delete($path);
             }
 
             throw $exception;
