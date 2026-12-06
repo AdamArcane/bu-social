@@ -184,6 +184,7 @@ final class Welcome extends Component
     public function back(): void
     {
         $this->step = max(1, $this->step - 1);
+        $this->dispatch('welcome-step');
 
         if ($this->step === self::STEPS) {
             $this->suggestPeople();
@@ -295,6 +296,7 @@ final class Welcome extends Component
     private function advanceTo(int $step): void
     {
         $this->step = $step;
+        $this->dispatch('welcome-step');
         $state = $this->state();
 
         if ($state->current_step < $step) {

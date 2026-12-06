@@ -268,3 +268,14 @@ it('finishes on Home, keeping the browser timezone only when none is set', funct
 
     $this->get(route('coven.home'))->assertOk();
 });
+
+it('asks the page to return to the top whenever the step changes', function () {
+    $user = welcomeNewcomer();
+    MemberOnboarding::for($user->id)->update(['current_step' => 3]);
+
+    Livewire::test(Welcome::class)
+        ->call('continueFromGroups')
+        ->assertDispatched('welcome-step')
+        ->call('back')
+        ->assertDispatched('welcome-step');
+});

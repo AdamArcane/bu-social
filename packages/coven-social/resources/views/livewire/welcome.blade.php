@@ -1,7 +1,13 @@
 @php
     $labels = [1 => __('Hello'), 2 => __('How it works'), 3 => __('Groups'), 4 => __('People')];
 @endphp
-<div x-data x-init="$wire.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''">
+{{-- A new step starts at the top, with focus on its content for keyboard and screen-reader users. --}}
+<div x-data x-init="$wire.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''"
+     x-on:welcome-step.window="$nextTick(() => {
+         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+         window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+         document.getElementById('welcome-step')?.focus({ preventScroll: true });
+     })">
     {{-- Progress: four quiet segments, the current one named. --}}
     <nav aria-label="{{ __('Welcome steps') }}" class="mb-8 sm:mb-10">
         <p class="sr-only" aria-live="polite">{{ __('Step :step of :total: :label', ['step' => $step, 'total' => $steps, 'label' => $labels[$step]]) }}</p>
@@ -24,7 +30,7 @@
         </ol>
     </nav>
 
-    <div wire:key="welcome-step-{{ $step }}" class="animate-settle">
+    <div id="welcome-step" tabindex="-1" wire:key="welcome-step-{{ $step }}" class="animate-settle focus:outline-none">
         @if ($step === 1)
             {{-- 1. Hello --}}
             <header>
