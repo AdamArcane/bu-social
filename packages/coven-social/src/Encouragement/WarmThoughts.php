@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Coven\Social\Encouragement;
 
-use App\Support\MemberProfileAccess;
 use Coven\Social\Encouragement\Models\WarmThought;
+use Coven\Social\Privacy\Blocks;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
@@ -17,11 +18,15 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
  *
  * Callers check the sender can see the post or discussion it is about; this checks the
  * people: never yourself, never across a block, at most once per post, and once a day
- * on a profile.
+ * on a profile, which the sender must be able to see in full (its privacy level).
  */
 final readonly class WarmThoughts
 {
-    public function __construct(private GentleNotifications $notifications) {}
+    public function __construct(
+        private GentleNotifications $notifications,
+        private Blocks $blocks,
+        private Directory $directory,
+    ) {}
 
     /** @return bool false when the thought was already sent, so nothing new happened. */
     public function send(Profile $sender, Profile $recipient, ?string $subjectType = null, ?string $subjectId = null): bool
@@ -30,9 +35,9 @@ final readonly class WarmThoughts
             throw new InvalidArgumentException(__('You cannot send this to yourself.'));
         }
 
-        $reachable = Profile::query()->whereKey($recipient->getKey());
-        MemberProfileAccess::withoutBlocks($reachable, $sender);
-        if (! $reachable->exists()) {
+        $reachable = ! $this->blocks->between((string) $sender->getKey(), (string) $recipient->getKey())
+            && ($subjectType !== null || $this->directory->canSeeDetails($sender, $recipient));
+        if (! $reachable) {
             throw new InvalidArgumentException(__('This person cannot receive that right now.'));
         }
 
@@ -97,12 +102,9 @@ final readonly class WarmThoughts
             return [];
         }
 
-        $senders = Profile::query();
-        MemberProfileAccess::withoutBlocks($senders, $recipient);
-
         return WarmThought::query()->where('recipient_profile_id', $recipient->getKey())
             ->where('subject_type', $subjectType)->whereIn('subject_id', array_map('strval', $ids))
-            ->whereIn('sender_profile_id', $senders->select('social_profiles.id'))
+            ->whereNotIn('sender_profile_id', $this->blocks->involving((string) $recipient->getKey()))
             ->with('sender.user')->oldest()->oldest('id')->get()
             ->groupBy('subject_id')
             ->map(fn ($thoughts): array => $thoughts

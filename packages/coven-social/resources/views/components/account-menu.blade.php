@@ -1,6 +1,7 @@
 @props(['placement' => 'up'])
 @php
     use Coven\Social\Support\Navigation;
+    use Illuminate\Support\Facades\Route;
     $user = auth()->user();
     $profileUrl = Navigation::ownProfileUrl();
     $settingsUrl = Navigation::settingsUrl();
@@ -45,6 +46,11 @@
         @if ($settingsUrl)
             <a href="{{ $settingsUrl }}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
                 <x-coven::icon name="pen" class="size-4 text-ink-muted" /> {{ __('Edit profile') }}
+            </a>
+        @endif
+        @if (Route::has('coven.privacy'))
+            <a href="{{ route('coven.privacy') }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                <x-coven::icon name="circle-dot" class="size-4 text-ink-muted" /> {{ __('Privacy and your Circle') }}
             </a>
         @endif
         @if ($accountUrl)

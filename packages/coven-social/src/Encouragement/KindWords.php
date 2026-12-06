@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Coven\Social\Encouragement;
 
-use App\Support\MemberProfileAccess;
 use Coven\Social\Encouragement\Models\KindWord;
+use Coven\Social\Privacy\Blocks;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,7 +19,11 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
  */
 final readonly class KindWords
 {
-    public function __construct(private GentleNotifications $notifications) {}
+    public function __construct(
+        private GentleNotifications $notifications,
+        private Blocks $blocks,
+        private Directory $directory,
+    ) {}
 
     public function send(Profile $sender, Profile $recipient, string $body): KindWord
     {
@@ -34,7 +39,8 @@ final readonly class KindWords
         if (mb_strlen($body) > $max) {
             throw new InvalidArgumentException(__('Kind words are short notes. Try keeping it under :max characters.', ['max' => $max]));
         }
-        if (! MemberProfileAccess::visibleProfiles($sender)->whereKey($recipient->getKey())->exists()) {
+        // Whoever can see their profile in full, under its privacy level, and never across a block.
+        if ($this->blocks->between((string) $sender->getKey(), (string) $recipient->getKey()) || ! $this->directory->canSeeDetails($sender, $recipient)) {
             throw new InvalidArgumentException(__('This person cannot receive kind words right now.'));
         }
 
@@ -65,11 +71,8 @@ final readonly class KindWords
      */
     public function keptFor(Profile $recipient): Builder
     {
-        $senders = Profile::query();
-        MemberProfileAccess::withoutBlocks($senders, $recipient);
-
         return KindWord::query()->where('recipient_profile_id', $recipient->getKey())
-            ->whereIn('sender_profile_id', $senders->select('social_profiles.id'))
+            ->whereNotIn('sender_profile_id', $this->blocks->involving((string) $recipient->getKey()))
             ->latest()->latest('id');
     }
 

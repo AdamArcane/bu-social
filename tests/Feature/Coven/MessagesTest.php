@@ -45,6 +45,25 @@ function messagingFollow(Profile $source, Profile $target): void
     ]);
 }
 
+function messagingFriends(Profile $a, Profile $b): void
+{
+    Relationship::query()->create([
+        'id' => (string) Str::uuid(),
+        'source_profile_id' => $a->getKey(),
+        'target_profile_id' => $b->getKey(),
+        'relationship_type' => 'friend',
+        'status' => 'accepted',
+    ]);
+}
+
+function messagingCircle(Profile $owner, Profile $member): void
+{
+    DB::table('coven_circle_members')->insert([
+        'owner_profile_id' => $owner->getKey(), 'member_profile_id' => $member->getKey(),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
 function messagingBlock(Profile $source, Profile $target): void
 {
     Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $source->getKey(), 'target_profile_id' => $target->getKey()]);
@@ -72,8 +91,8 @@ it('shows a calm empty inbox', function () {
         ->assertSee('Start a conversation');
 });
 
-it('delivers a message from someone in your circle straight to your inbox', function () {
-    messagingFollow($this->rowan, $this->ash);
+it('delivers a message from a friend straight to your inbox', function () {
+    messagingFriends($this->rowan, $this->ash);
 
     messagingSend($this->ash, $this->rowan, 'Thinking of you today.');
 
@@ -91,7 +110,15 @@ it('delivers a message from someone in your circle straight to your inbox', func
         ->assertDontSee('Requests');
 });
 
-it('counts sharing a group as being in someone’s circle', function () {
+it('delivers a message from someone in your Circle straight to your inbox', function () {
+    messagingCircle($this->rowan, $this->ash);
+
+    messagingSend($this->ash, $this->rowan, 'Thinking of you.');
+
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+});
+
+it('holds a message from someone who only shares a group as a request', function () {
     $this->seed(StarterGroupsSeeder::class);
     $group = Community::query()->firstOrFail();
     foreach ([$this->ash, $this->rowan] as $profile) {
@@ -100,7 +127,7 @@ it('counts sharing a group as being in someone’s circle', function () {
 
     messagingSend($this->ash, $this->rowan, 'Saw your post in the group.');
 
-    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeFalse();
+    expect(app(Inbox::class)->for($this->rowan)->first()->isRequest)->toBeTrue();
 });
 
 it('holds a message from outside your circle as a request', function () {
@@ -375,7 +402,7 @@ it('suggests your circle when starting a new message and searches everyone else'
 });
 
 it('puts the unread count on the Messages icon', function () {
-    messagingFollow($this->rowan, $this->ash);
+    messagingFriends($this->rowan, $this->ash);
     messagingSend($this->ash, $this->rowan, 'Hi');
 
     $this->actingAs($this->rowan->user)
@@ -407,13 +434,10 @@ it('places people in the four privacy levels', function () {
     $sage = messagingMember('Sage Park', 'sage');
     $fern = messagingMember('Fern Day', 'fern');
 
-    // Ash and Rowan follow each other: friends. Rowan and Wren are friends too.
-    messagingFollow($this->ash, $this->rowan);
-    messagingFollow($this->rowan, $this->ash);
-    messagingFollow($this->rowan, $this->wren);
-    messagingFollow($this->wren, $this->rowan);
-    // Ash follows Sage, who does not follow back: circle.
-    messagingFollow($this->ash, $sage);
+    // Ash and Rowan are friends, and so are Rowan and Wren. Sage is in Ash's Circle.
+    messagingFriends($this->ash, $this->rowan);
+    messagingFriends($this->wren, $this->rowan);
+    messagingCircle($this->ash, $sage);
 
     $tiers = app(Closeness::class)->among((string) $this->ash->getKey(), [
         (string) $this->rowan->getKey(), (string) $sage->getKey(), (string) $this->wren->getKey(), (string) $fern->getKey(),
@@ -423,10 +447,8 @@ it('places people in the four privacy levels', function () {
 });
 
 it('holds friends of friends as requests by default', function () {
-    messagingFollow($this->ash, $this->rowan);
-    messagingFollow($this->rowan, $this->ash);
-    messagingFollow($this->rowan, $this->wren);
-    messagingFollow($this->wren, $this->rowan);
+    messagingFriends($this->ash, $this->rowan);
+    messagingFriends($this->rowan, $this->wren);
 
     messagingSend($this->wren, $this->ash, 'Rowan said I should say hi.');
 

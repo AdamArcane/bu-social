@@ -6,6 +6,7 @@ namespace Coven\Social\Encouragement;
 
 use Coven\Social\Encouragement\Models\CheckIn;
 use Coven\Social\Encouragement\Models\EncouragementSettings;
+use Coven\Social\Privacy\Level;
 use Illuminate\Support\Facades\DB;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Actions\CreatePublication;
@@ -41,8 +42,8 @@ final readonly class CheckIns
     }
 
     /**
-     * Posts "I could use some company today" to the member's followers, inviting listening
-     * rather than advice. The private note is never part of it.
+     * Posts "I could use some company today" to the member's friends (their Circle sees it too),
+     * inviting listening rather than advice. The private note is never part of it.
      */
     public function askForCompany(Profile $profile, CheckIn $checkIn): void
     {
@@ -55,7 +56,7 @@ final readonly class CheckIns
         DB::transaction(function () use ($profile, $checkIn): void {
             $post = $this->create->handle($profile, [
                 'kind' => 'post',
-                'audience' => 'followers',
+                'audience' => Level::Friends->value,
                 'body' => __((string) config('coven.encouragement.company_post', 'I could use some company today.')),
             ]);
             $this->publish->handle($profile, $post);

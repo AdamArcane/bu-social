@@ -21,6 +21,7 @@ use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\Notifications;
 use Coven\Social\Livewire\Post;
 use Coven\Social\Livewire\ReflectionCard;
+use Coven\Social\Privacy\Friendships;
 use Coven\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -60,6 +61,8 @@ beforeEach(function () {
     foreach ([[$this->friendUser, $this->friend], [$this->otherUser, $this->other]] as [$user, $reader]) {
         $this->actingAs($user);
         app(CreateRelationship::class)->follow($reader, $this->writer);
+        app(Friendships::class)->request($reader, $this->writer);
+        app(Friendships::class)->accept($this->writer, $reader);
     }
 });
 
@@ -183,12 +186,12 @@ describe('thinking of you', function () {
 
     it('can be sent from a profile once a day', function () {
         Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])
-            ->assertSee('Thinking of you')->call('thinkingOfYou')->call('thinkingOfYou');
+            ->assertSee('Thinking of you')->call('warmThought')->call('warmThought');
 
         expect(WarmThought::query()->whereNull('subject_type')->count())->toBe(1);
 
         $this->travel(25)->hours();
-        Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])->call('thinkingOfYou');
+        Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => $this->writer->handle])->call('warmThought');
         expect(WarmThought::query()->whereNull('subject_type')->count())->toBe(2);
     });
 });

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberProfileAccess;
 use Coven\Social\Encouragement\KindWords as KindWordsBox;
 use Coven\Social\Encouragement\Models\KindWord;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Contracts\View\View;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -35,7 +35,7 @@ final class KindWords extends Component
         return view('coven::livewire.kind-words', [
             'notes' => $notes,
             'new' => array_flip($new),
-            'viewableSenders' => $notes->isEmpty() ? collect() : MemberProfileAccess::visibleProfiles($viewer)
+            'viewableSenders' => $notes->isEmpty() ? collect() : app(Directory::class)->findable($viewer)
                 ->whereKey($notes->pluck('sender_profile_id')->unique()->all())->pluck('id', 'id'),
         ])->layout('coven::layouts.app', ['title' => __('Kind words')]);
     }

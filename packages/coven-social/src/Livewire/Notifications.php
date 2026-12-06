@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
-use App\Support\MemberProfileAccess;
 use Carbon\CarbonInterface;
 use Coven\Social\Encouragement\GentleNotifications;
 use Coven\Social\Encouragement\People;
+use Coven\Social\Privacy\Blocks;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -51,8 +51,8 @@ final class Notifications extends Component
         $senderIds = $notifications->flatMap(fn (SocialNotification $notification): array => array_filter(
             (array) ($notification->payload['senders'] ?? []), 'is_string'))->unique()->values();
 
-        $senders = $senderIds->isEmpty() ? collect() : MemberProfileAccess::visibleProfiles($viewer)
-            ->whereKey($senderIds->all())->with('user')->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
+        $senders = $senderIds->isEmpty() ? collect() : Profile::query()
+            ->whereKey($senderIds->all())->whereNotIn('id', app(Blocks::class)->involving((string) $viewer->getKey()))->with('user')->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
 
         $rows = [];
 

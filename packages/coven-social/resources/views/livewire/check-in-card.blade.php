@@ -21,7 +21,7 @@
                         @else
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                                 <p class="min-w-0 flex-1 text-sm leading-snug text-ink-muted">
-                                    {{ __('Want some company? You could let your followers know, without saying why.') }}
+                                    {{ __('Want some company? You could let your friends know, without saying why.') }}
                                 </p>
                                 <button type="button" wire:click="askForCompany" wire:loading.attr="disabled" wire:target="askForCompany"
                                         class="inline-flex shrink-0 items-center gap-2 rounded-full border border-line-strong px-4 py-1.5 text-sm font-medium text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60 disabled:opacity-60">
@@ -30,7 +30,7 @@
                                     {{ __('Ask for company') }}
                                 </button>
                             </div>
-                            <p class="mt-1.5 text-xs text-ink-faint">{{ __('Posts “:text” to your followers, marked “Just listening”. Your check-in stays private.', ['text' => __((string) config('coven.encouragement.company_post'))]) }}</p>
+                            <p class="mt-1.5 text-xs text-ink-faint">{{ __('Posts “:text” to your friends, marked “Just listening”. Your check-in stays private.', ['text' => __((string) config('coven.encouragement.company_post'))]) }}</p>
                         @endif
 
                         @if ($supportUrl && $today->feeling === \Coven\Social\Encouragement\Feeling::Heavy)
