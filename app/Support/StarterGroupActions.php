@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,7 +39,7 @@ final readonly class StarterGroupActions
     {
         DB::transaction(function () use ($profile, $slug): void {
             [$group, $membership] = $this->lockMembership($profile, $slug);
-            abort_if($membership->role === 'owner', 403);
+            abort_if($membership->getAttribute('role') === 'owner', 403);
             $this->leaveCommunity->handle($profile, $group);
         });
     }
@@ -107,14 +108,17 @@ final readonly class StarterGroupActions
         });
     }
 
-    /** @return Collection<int, Community> */
-    public function groups(): Collection
+    /** @return EloquentCollection<int, Community> */
+    public function groups(): EloquentCollection
     {
         return StarterGroupAccess::groups()->orderBy('name')->get();
     }
 
-    /** @return Collection<string|int, Membership> keyed by community id */
-    public function memberships(Profile $profile, Collection $groups): Collection
+    /**
+     * @param  EloquentCollection<int, Community>  $groups
+     * @return Collection<string|int, Membership> keyed by community id
+     */
+    public function memberships(Profile $profile, EloquentCollection $groups): Collection
     {
         return StarterGroupAccess::memberships($profile)->whereIn('community_id', $groups->modelKeys())->get()->keyBy('community_id');
     }
@@ -170,7 +174,7 @@ final readonly class StarterGroupActions
 
     public function welcome(Community $group): ?string
     {
-        return config('starter-groups.'.$group->slug.'.welcome');
+        return config('starter-groups.'.$group->getAttribute('slug').'.welcome');
     }
 
     /** @return array{Community, Membership} */
