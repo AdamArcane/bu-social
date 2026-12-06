@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sends a user who has not finished account setup to the host's setup page first,
- * mirroring the host's /dashboard redirect so the two entry points agree.
+ * Sends a member who has not finished the welcome flow to /welcome first, mirroring the
+ * host's /dashboard redirect so the two entry points agree.
  */
 final class EnsureOnboarded
 {
@@ -22,8 +22,8 @@ final class EnsureOnboarded
         if ($user !== null
             && array_key_exists('onboarding_completed_at', $user->getAttributes())
             && $user->getAttribute('onboarding_completed_at') === null
-            && Route::has('filament.app.pages.setup-account')) {
-            return redirect()->route('filament.app.pages.setup-account');
+            && Route::has('coven.welcome')) {
+            return redirect()->route('coven.welcome');
         }
 
         return $next($request);

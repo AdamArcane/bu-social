@@ -8,6 +8,7 @@ use Coven\Social\Livewire\Home;
 use Coven\Social\Livewire\MemberProfile;
 use Coven\Social\Livewire\People;
 use Coven\Social\Livewire\Post;
+use Coven\Social\Livewire\Welcome;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureOnboarded::class])
@@ -21,3 +22,15 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
             ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('coven.groups.discussion');
         Route::livewire('/@{handle}', MemberProfile::class)->where('handle', '[A-Za-z0-9_.-]{1,64}')->name('coven.profile');
     });
+
+// First arrival: outside EnsureOnboarded, since this is where that middleware sends people.
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session')])
+    ->group(function (): void {
+        Route::livewire('/welcome', Welcome::class)->name('coven.welcome');
+    });
+
+// Public: readable before joining, and by anyone who needs help without signing in.
+Route::middleware('web')->group(function (): void {
+    Route::view('/guidelines', 'coven::pages.guidelines')->name('coven.guidelines');
+    Route::view('/support', 'coven::pages.support')->name('coven.support');
+});

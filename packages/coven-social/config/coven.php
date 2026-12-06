@@ -18,6 +18,67 @@ return [
         'fan_out_chunk' => 500,
     ],
 
+    'onboarding' => [
+        // Days after finishing the welcome flow that the "first week" card stays on Home.
+        'first_week_days' => 14,
+
+        // How many people to suggest in the welcome flow.
+        'people_suggestions' => 6,
+
+        // The group a new member is nudged to say hello in. Must be a starter-group slug.
+        'introductions_group' => env('COVEN_INTRODUCTIONS_GROUP', 'the-front-porch'),
+    ],
+
+    /*
+     * Bump the version when the guidelines change in substance. Members who agreed to an
+     * earlier version see a short "we updated our guidelines" note rather than a re-agreement.
+     */
+    'guidelines' => [
+        'version' => '2026-12-06',
+    ],
+
+    /*
+     * Support and crisis resources, shown on /support without signing in. Defaults are for the
+     * United States plus an international directory; replace or localise them here.
+     * Check every number and link before launch: they are lifelines, not decoration.
+     */
+    'support' => [
+        'emergency' => [
+            'label' => 'If you or someone else is in immediate danger',
+            'detail' => 'Call your local emergency number. In the United States, that is 911.',
+            'phone' => '911',
+        ],
+        'resources' => [
+            [
+                'name' => '988 Suicide & Crisis Lifeline',
+                'region' => 'United States',
+                'detail' => 'Free and confidential, 24 hours a day. For any kind of emotional distress, not only thoughts of suicide.',
+                'actions' => [
+                    ['label' => 'Call 988', 'href' => 'tel:988', 'icon' => 'phone'],
+                    ['label' => 'Text 988', 'href' => 'sms:988', 'icon' => 'message'],
+                    ['label' => 'Chat online', 'href' => 'https://988lifeline.org/chat/', 'icon' => 'globe'],
+                ],
+            ],
+            [
+                'name' => 'Crisis Text Line',
+                'region' => 'United States',
+                'detail' => 'Text with a trained volunteer crisis counselor, 24 hours a day.',
+                'actions' => [
+                    ['label' => 'Text HOME to 741741', 'href' => 'sms:741741?&body=HOME', 'icon' => 'message'],
+                    ['label' => 'Website', 'href' => 'https://www.crisistextline.org/', 'icon' => 'globe'],
+                ],
+            ],
+            [
+                'name' => 'Find a Helpline',
+                'region' => 'Everywhere else',
+                'detail' => 'A directory of free, confidential helplines in many countries, searchable by what you are going through.',
+                'actions' => [
+                    ['label' => 'Find a helpline', 'href' => 'https://findahelpline.com/', 'icon' => 'globe'],
+                ],
+            ],
+        ],
+    ],
+
     'compose' => [
         'max_length' => 5000,
     ],

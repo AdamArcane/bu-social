@@ -103,7 +103,7 @@ final class Navigation
         try {
             $panel = Filament::getPanel('app');
         } catch (Throwable) {
-            return [];
+            return self::help(url()->current());
         }
 
         $previous = Filament::getCurrentPanel();
@@ -118,7 +118,7 @@ final class Navigation
 
             $groups = $panel->getNavigation();
         } catch (Throwable) {
-            return [];
+            return self::help(url()->current());
         } finally {
             Filament::setCurrentPanel($previous);
         }
@@ -156,7 +156,26 @@ final class Navigation
             }
         }
 
-        return $directory;
+        return [...$directory, ...self::help($current)];
+    }
+
+    /**
+     * The community guidelines and support pages, always last in "More".
+     *
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
+     */
+    private static function help(string $current): array
+    {
+        $items = [];
+
+        foreach ([['coven.guidelines', __('Community guidelines'), 'heroicon-o-book-open'], ['coven.support', __('Support and crisis help'), 'heroicon-o-lifebuoy']] as [$route, $label, $icon]) {
+            if (Route::has($route)) {
+                $url = route($route);
+                $items[] = ['label' => $label, 'url' => $url, 'icon' => $icon, 'active' => $current === $url];
+            }
+        }
+
+        return $items === [] ? [] : [['label' => __('Help'), 'items' => $items]];
     }
 
     /** Checks a page makes in mount() rather than canAccess(), so the panel still lists it. */

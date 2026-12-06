@@ -26,6 +26,7 @@ final class CovenServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'coven');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'coven');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
