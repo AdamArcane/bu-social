@@ -23,6 +23,14 @@ final class MemberSearch extends Page
     #[Url(as: 'q')]
     public string $query = '';
 
+    /** People search now lives in the Coven shell; old links keep working. */
+    public function mount(): void
+    {
+        $query = trim($this->query);
+
+        $this->redirectRoute('coven.people', $query === '' ? [] : ['q' => $query]);
+    }
+
     public function search(): void
     {
         $this->query = trim($this->query);
