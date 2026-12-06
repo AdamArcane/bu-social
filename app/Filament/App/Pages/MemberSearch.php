@@ -2,10 +2,8 @@
 
 namespace App\Filament\App\Pages;
 
-use App\Support\MemberProfileAccess;
+use App\Support\MemberDirectory;
 use Filament\Pages\Page;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
@@ -35,26 +33,11 @@ final class MemberSearch extends Page
     {
         abort_unless(auth()->check(), 403);
 
-        $query = trim($this->query);
-        $handleOnly = str_starts_with($query, '@');
-        $term = $handleOnly ? substr($query, 1) : $query;
-
-        if ($term === '' || Str::length($term) > 100) {
-            return ['members' => null, 'queryTooLong' => Str::length($term) > 100];
-        }
-
         $viewer = app(GetProfile::class)->forUser(auth()->id());
-        $pattern = '%'.strtr(Str::lower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-        $members = MemberProfileAccess::visibleProfiles($viewer)
-            ->where(function (Builder $profiles) use ($pattern, $handleOnly): void {
-                $profiles->whereRaw("lower(handle) like ? escape '!'", [$pattern]);
 
-                if (! $handleOnly) {
-                    $profiles->orWhereHas('user', fn (Builder $users) => $users->whereRaw("lower(name) like ? escape '!'", [$pattern]));
-                }
-            })
-            ->with('user')->orderBy('handle')->simplePaginate(15);
-
-        return ['members' => $members, 'queryTooLong' => false];
+        return [
+            'members' => MemberDirectory::search($viewer, $this->query),
+            'queryTooLong' => MemberDirectory::isTooLong($this->query),
+        ];
     }
 }

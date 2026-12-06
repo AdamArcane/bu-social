@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Coven\Social\Feed;
 
+use Coven\Social\Support\Avatar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Liberu\SocialNetwork\Feed\Models\FeedEntry;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
@@ -56,7 +56,7 @@ final class HomeTimeline
                     id: (string) $publication->getKey(),
                     authorName: (string) ($user?->getAttribute('name') ?: $author->handle),
                     authorHandle: (string) $author->handle,
-                    authorAvatarUrl: $this->avatarUrl($author, $user),
+                    authorAvatarUrl: Avatar::url($author, $user),
                     title: $publication->title,
                     body: (string) $publication->body,
                     audience: (string) $publication->audience,
@@ -78,20 +78,5 @@ final class HomeTimeline
         }
 
         return $model::query()->whereIn('id', $ids)->get()->keyBy('id');
-    }
-
-    private function avatarUrl(Profile $profile, ?Model $user): ?string
-    {
-        if (is_string($profile->avatar_path) && $profile->avatar_path !== '') {
-            return str_starts_with($profile->avatar_path, 'http') ? $profile->avatar_path : Storage::disk('public')->url($profile->avatar_path);
-        }
-
-        // Only an uploaded photo: Jetstream's fallback is a third-party initials service,
-        // and the card draws its own initials instead.
-        if ($user !== null && $user->getAttribute('profile_photo_path')) {
-            return $user->getAttribute('profile_photo_url');
-        }
-
-        return null;
     }
 }

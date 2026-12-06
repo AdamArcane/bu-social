@@ -68,7 +68,7 @@ it('links the shell to the community pages that already exist', function () {
         ->assertOk()
         ->assertSee(route('filament.app.pages.home-feed'), false)
         ->assertSee(route('filament.app.pages.starter-groups'), false)
-        ->assertSee(route('filament.app.pages.member-search'), false);
+        ->assertSee(route('coven.people'), false);
 });
 
 it('renders the shell with the configured brand name', function () {
