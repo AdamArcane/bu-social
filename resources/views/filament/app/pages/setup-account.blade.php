@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <div class="coven-member-page coven-member-page-narrow">
         <div class="coven-card">
-            <h2 class="text-2xl font-semibold tracking-tight wrap-break-word">Get ready to join Coven Social</h2>
+            <h2 class="text-2xl font-semibold tracking-tight wrap-break-word">{{ __('Get ready to join :brand', ['brand' => config('coven.brand.name')]) }}</h2>
             <p class="coven-muted mt-2 text-sm">Finish setting up your account, then choose a starter group and introduce yourself in its welcome thread.</p>
         </div>
 
