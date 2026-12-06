@@ -282,7 +282,7 @@ describe('check-ins', function () {
         $posts = Publication::query()->where('author_profile_id', $this->writer->getKey())->get();
         expect($posts)->toHaveCount(1)
             ->and($posts->first()->body)->toBe('I could use some company today.')
-            ->and($posts->first()->audience)->toBe('followers')
+            ->and($posts->first()->audience)->toBe('friends')
             ->and(app(ReplyWishes::class)->of(ReplyWishes::POST, $posts->first()->getKey()))->toBe(ReplyWish::Listening);
 
         Livewire::actingAs($this->friendUser)->test(Home::class)
