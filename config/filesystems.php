@@ -60,9 +60,9 @@ return [
             'report' => false,
         ],
 
-        // Cloudflare R2, through the S3 driver. Use it with BU_MEDIA_DISK=r2 for public files (the
-        // public URL is the bucket's custom domain, so files come from Cloudflare's CDN) and
-        // optionally BU_MEDIA_PRIVATE_DISK=r2 on a second, private bucket.
+        // Cloudflare R2, through the S3 driver, for public files such as avatars (BU_MEDIA_DISK=r2).
+        // The public URL is the bucket's custom domain, so files come from Cloudflare's CDN.
+        // Never use this disk for photos inside posts: they must not have a public URL (see r2-private).
         'r2' => [
             'driver' => 's3',
             'key' => env('R2_ACCESS_KEY_ID'),
@@ -74,6 +74,25 @@ return [
             'use_path_style_endpoint' => true,
             // Stored names are random and never rewritten, so a CDN may keep them for good.
             'options' => ['CacheControl' => 'public, max-age=31536000, immutable'],
+            // R2 does not support the SDK's newer default checksum headers.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        // A second R2 bucket for photos inside posts (BU_MEDIA_PRIVATE_DISK=r2-private). It has no
+        // public URL and no custom domain: the only way to a file is the app's permission-checked
+        // route, which streams it, so the privacy levels cannot be bypassed with a link.
+        'r2-private' => [
+            'driver' => 's3',
+            'key' => env('R2_PRIVATE_ACCESS_KEY_ID'),
+            'secret' => env('R2_PRIVATE_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_PRIVATE_BUCKET'),
+            'endpoint' => env('R2_PRIVATE_ENDPOINT'),
+            'visibility' => 'private',
+            'use_path_style_endpoint' => true,
             // R2 does not support the SDK's newer default checksum headers.
             'request_checksum_calculation' => 'when_required',
             'response_checksum_validation' => 'when_required',

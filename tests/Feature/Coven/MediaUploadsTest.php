@@ -163,3 +163,23 @@ it('fails loudly when a media disk is not configured', function () {
 
     expect(fn () => ImageStore::diskName())->toThrow(RuntimeException::class, 'BU_MEDIA_DISK');
 });
+
+it('defines the private R2 disk as its own bucket with no public url, and serves post photos from it', function () {
+    $disk = config('filesystems.disks.r2-private');
+    expect($disk['driver'])->toBe('s3')
+        ->and($disk)->not->toHaveKey('url')
+        ->and($disk['visibility'])->toBe('private');
+
+    Storage::fake('r2-private');
+    config(['bu.media.private_disk' => 'r2-private']);
+    $user = buMember();
+    $profile = app(ProfileRepository::class)->forUser($user->getKey());
+    $path = app(ImageStore::class)->store(bu_upload('a.jpg', bu_jpeg_with_metadata(800, 600)), 'following-photos', 'photo', private: true);
+    $post = Publication::query()->create([
+        'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'state' => 'published',
+        'audience' => 'private', 'body' => 'hi', 'published_at' => now()->subMinute(), 'photo_path' => $path,
+    ]);
+
+    Storage::disk('r2-private')->assertExists($path);
+    $this->actingAs($user)->get(route('bu.post.photo', ['post' => $post->getKey()]))->assertOk();
+});
