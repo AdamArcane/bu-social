@@ -101,6 +101,12 @@ final class Navigation
         return Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null;
     }
 
+    /** Sign-in details, password, two-factor and sessions: Jetstream's profile page, inside the shell. */
+    public static function accountUrl(): ?string
+    {
+        return Route::has('profile.show') ? route('profile.show') : null;
+    }
+
     public static function ownProfileUrl(): ?string
     {
         if (! auth()->check() || ! Route::has('coven.profile')) {

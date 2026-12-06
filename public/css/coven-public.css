@@ -113,3 +113,4 @@
 .cs-social .coven-button { color: var(--coven-ink); }
 .cs-social .coven-button:hover { text-decoration: none; }
 .cs-social svg { width: 1.25rem; height: 1.25rem; }
+.cs-btn--danger { background: var(--coven-danger); color: var(--coven-on-action); }
