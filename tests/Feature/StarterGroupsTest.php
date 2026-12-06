@@ -33,7 +33,7 @@ it('takes a new member from registration through their first group reply', funct
         'password_confirmation' => 'CovenSocial-Test-Password-59!',
     ])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
 
-    $this->get(route('dashboard'))->assertRedirect(route('filament.app.pages.setup-account'));
+    $this->get(route('dashboard'))->assertRedirect(route('coven.welcome'));
 
     Livewire::test(SetupAccount::class)->call('completeSetup')->assertRedirect($url);
 

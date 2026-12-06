@@ -9,7 +9,7 @@ Route::get('/', function () {
 });
 
 // Authenticated home — super admins land in the "admin" panel, members who have not
-// finished onboarding go to setup, and everyone else lands on Coven's social home.
+// finished onboarding go to the welcome flow, and everyone else lands on Coven's social home.
 Route::get('/dashboard', function () {
     $user = auth()->user();
 
@@ -21,7 +21,7 @@ Route::get('/dashboard', function () {
     }
 
     if ($user instanceof User && $user->onboarding_completed_at === null) {
-        return redirect()->route('filament.app.pages.setup-account');
+        return redirect()->route(Route::has('coven.welcome') ? 'coven.welcome' : 'filament.app.pages.setup-account');
     }
 
     return redirect()->route('coven.home');
