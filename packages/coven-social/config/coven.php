@@ -11,6 +11,15 @@ return [
         'tagline' => env('COVEN_BRAND_TAGLINE', 'A place to be you'),
 
         // The sentence search results and link previews show after the tagline.
+        // The landing's "why the name" heading. Words between *stars* take the accent. Blank hides the story.
+        'meaning' => env('COVEN_BRAND_MEANING', 'BU means *be you.*'),
+
+        // The site this community belongs to, linked from the landing. Blank either value to drop the link.
+        'parent' => [
+            'name' => env('COVEN_BRAND_PARENT_NAME', 'Beautifully Uncensored'),
+            'url' => env('COVEN_BRAND_PARENT_URL', 'https://beautifullyuncensored.com'),
+        ],
+
         'description' => env('COVEN_BRAND_DESCRIPTION', 'You don’t have to fit in to belong. Find groups, have real conversations, and get to know people at your own pace.'),
 
         // Public paths. The mark is the lighthouse alone, sized for 32px; the logo adds the wordmark.

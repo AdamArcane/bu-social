@@ -33,7 +33,8 @@ it('falls through to the site theme when the user preference names a nonexistent
 
     $user = User::factory()->create(['theme_preference' => 'no-such-theme']);
 
-    $this->actingAs($user)->get('/');
+    // `/` redirects signed-in members to their Home, so render a page they can still see.
+    $this->actingAs($user)->get('/guidelines');
 
     expect(app(ThemeManager::class)->getActiveTheme())->toBe('dark');
 });
@@ -45,7 +46,8 @@ it('lets a valid user preference win over the site theme', function () {
 
     $user = User::factory()->create(['theme_preference' => 'dark']);
 
-    $this->actingAs($user)->get('/');
+    // `/` redirects signed-in members to their Home, so render a page they can still see.
+    $this->actingAs($user)->get('/guidelines');
 
     expect(app(ThemeManager::class)->getActiveTheme())->toBe('dark');
 });
