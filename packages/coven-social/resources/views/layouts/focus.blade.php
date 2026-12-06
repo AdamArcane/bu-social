@@ -21,7 +21,7 @@
     <a href="#main" class="sr-only z-50 rounded-full bg-action px-4 py-2 text-sm text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{{ __('Skip to content') }}</a>
 
     <div class="relative isolate">
-        {{-- A soft wash of sea glass and sand that fades out well before the content. --}}
+        {{-- A soft wash of pink and gold that fades out well before the content. --}}
         <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 overflow-hidden" aria-hidden="true">
             <div class="absolute -top-32 -left-24 size-[26rem] rounded-full bg-calm-soft opacity-80 blur-3xl"></div>
             <div class="absolute -top-40 right-[-6rem] size-[24rem] rounded-full bg-warm-soft opacity-70 blur-3xl"></div>

@@ -62,7 +62,7 @@
         <ul class="mt-4 space-y-2.5 text-sm leading-relaxed text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Only members can read and reply in a group.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Each group has a welcome thread to say hello in.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('Leaving is quiet. Nobody is told.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span>{{ __('Leaving is quiet. Nobody is told.') }}</li>
         </ul>
     </section>
 </x-slot:aside>

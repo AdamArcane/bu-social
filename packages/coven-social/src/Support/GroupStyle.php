@@ -36,10 +36,10 @@ final class GroupStyle
                 default => 'bg-surface-sunken text-ink-muted',
             },
             'band' => match ($tone) {
-                'calm' => 'from-calm-soft to-shell',
-                'warm' => 'from-warm-soft to-shell',
-                'deep' => 'from-ink/90 to-calm-text/80',
-                default => 'from-surface-sunken to-shell',
+                'calm' => 'from-calm-soft to-canvas',
+                'warm' => 'from-warm-soft to-canvas',
+                'deep' => 'from-bu-ink to-bu-plum',
+                default => 'from-surface-sunken to-canvas',
             },
         ];
     }

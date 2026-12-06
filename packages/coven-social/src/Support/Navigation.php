@@ -274,16 +274,30 @@ final class Navigation
         }
     }
 
-    /** Profile settings (bio, visibility), which stay in the /app panel for now. */
+    /** Edit profile (photo, name, handle, bio), inside the shell. */
     public static function settingsUrl(): ?string
     {
-        return Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null;
+        return Route::has('coven.settings.profile') ? route('coven.settings.profile') : null;
     }
 
     /** Sign-in details, password, two-factor and sessions: Jetstream's profile page, inside the shell. */
     public static function accountUrl(): ?string
     {
         return Route::has('profile.show') ? route('profile.show') : null;
+    }
+
+    /** The signed-in member's photo as the shell shows it everywhere else, or null for initials. */
+    public static function ownAvatarUrl(): ?string
+    {
+        if (! auth()->check()) {
+            return null;
+        }
+
+        try {
+            return Avatar::url(app(GetProfile::class)->forUser((int) auth()->id()), auth()->user());
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     public static function ownProfileUrl(): ?string

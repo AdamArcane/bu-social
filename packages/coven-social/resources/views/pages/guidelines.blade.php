@@ -74,7 +74,7 @@
                     <ul class="mt-4 space-y-2.5 sm:pl-[3.375rem]">
                         @foreach ($section['points'] as $point)
                             <li class="flex gap-3 text-[0.98rem] leading-relaxed text-ink">
-                                <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-sand" aria-hidden="true"></span>
+                                <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-bu-gold" aria-hidden="true"></span>
                                 <span>{{ $point }}</span>
                             </li>
                         @endforeach

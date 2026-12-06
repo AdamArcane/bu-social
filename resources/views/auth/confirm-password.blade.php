@@ -1,27 +1,21 @@
 <x-guest-layout :title="__('Confirm your password')">
-    <x-authentication-card :heading="__('Confirm your password')">
+    <x-authentication-card :heading="__('Confirm it is you')" :lede="__('This part of your account is protected. Please enter your password to continue.')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
-        <div class="mb-4 text-sm cs-muted">
-            {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
-        </div>
+        <x-validation-errors />
 
-        <x-validation-errors class="mb-4" />
-
-        <form method="POST" action="{{ route('password.confirm') }}">
+        <form method="POST" action="{{ route('password.confirm') }}" class="cs-form">
             @csrf
 
-            <div>
+            <div class="cs-field">
                 <x-label for="password" value="{{ __('Password') }}" />
-                <x-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="current-password" autofocus />
+                <x-password-input id="password" name="password" required autocomplete="current-password" autofocus />
             </div>
 
-            <div class="flex justify-end mt-4">
-                <x-button class="ms-4">
-                    {{ __('Confirm') }}
-                </x-button>
+            <div class="cs-actions">
+                <x-button class="cs-btn--block">{{ __('Continue') }}</x-button>
             </div>
         </form>
     </x-authentication-card>

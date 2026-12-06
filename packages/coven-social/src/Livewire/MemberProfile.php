@@ -17,6 +17,7 @@ use Coven\Social\Privacy\Friendships;
 use Coven\Social\Privacy\PrivacyRefused;
 use Coven\Social\Privacy\PrivacySettings;
 use Coven\Social\Support\Avatar;
+use Coven\Social\Support\Navigation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
@@ -202,7 +203,7 @@ final class MemberProfile extends Component
             'messageUrl' => ! $isOwn && Route::has('coven.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
                 ? route('coven.messages.new.to', ['handle' => $profile->handle])
                 : null,
-            'editUrl' => $isOwn && Route::has('filament.app.pages.edit-profile') ? route('filament.app.pages.edit-profile') : null,
+            'editUrl' => $isOwn ? Navigation::settingsUrl() : null,
             'privacyUrl' => $isOwn && Route::has('coven.privacy') ? route('coven.privacy') : null,
         ])->layout('coven::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);
     }

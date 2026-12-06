@@ -104,7 +104,7 @@
         <ul class="mt-4 space-y-2.5 text-sm text-ink">
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Likes say thank you. Nothing is sorted by them.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Your feed is in order, never ranked.') }}</li>
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('You choose who sees each post.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span>{{ __('You choose who sees each post.') }}</li>
         </ul>
     </section>
 

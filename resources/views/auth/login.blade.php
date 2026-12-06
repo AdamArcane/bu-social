@@ -1,55 +1,51 @@
+@php($brand = config('coven.brand.name', 'Coven Social'))
 <x-guest-layout :title="__('Log in')">
-    <x-authentication-card :heading="__('Log in')">
+    <x-authentication-card :heading="__('Welcome')" :accent="__('back.')" :lede="__('Log in to pick up where you left off.')">
         <x-slot name="logo">
             <x-authentication-card-logo />
         </x-slot>
 
-        <x-validation-errors class="mb-4" />
+        <x-validation-errors />
 
-        @if (session('status'))
-            <div class="cs-status mb-4">
-                {{ session('status') }}
-            </div>
-        @endif
+        @session('status')
+            <div class="cs-status" role="status">{{ $value }}</div>
+        @endsession
 
-        <form method="POST" action="{{ route('login') }}">
+        <form method="POST" action="{{ route('login') }}" class="cs-form">
             @csrf
 
-            <div>
+            <div class="cs-field">
                 <x-label for="email" value="{{ __('Email') }}" />
-                <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+                <x-input id="email" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" inputmode="email"
+                         :aria-invalid="$errors->has('email') ? 'true' : null" />
             </div>
 
-            <div class="mt-4">
-                <x-label for="password" value="{{ __('Password') }}" />
-                <x-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="current-password" />
+            <div class="cs-field">
+                <div class="cs-field-head">
+                    <x-label for="password" value="{{ __('Password') }}" />
+                    @if (Route::has('password.request'))
+                        <a href="{{ route('password.request') }}">{{ __('Forgot it?') }}</a>
+                    @endif
+                </div>
+                <x-password-input id="password" name="password" required autocomplete="current-password" />
             </div>
 
-            <div class="block mt-4">
-                <label for="remember_me" class="flex items-center">
-                    <x-checkbox id="remember_me" name="remember" />
-                    <span class="ml-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-                </label>
-            </div>
+            <label for="remember_me" class="cs-choice">
+                <x-checkbox id="remember_me" name="remember" />
+                <span>{{ __('Keep me logged in on this device') }}</span>
+            </label>
 
-            <div class="flex items-center justify-end mt-4">
-                @if (Route::has('password.request'))
-                    <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                        {{ __('Forgot your password?') }}
-                    </a>
-                @endif
-
-                <x-button class="ml-4">
-                    {{ __('Log in') }}
-                </x-button>
+            <div class="cs-actions">
+                <x-button class="cs-btn--block">{{ __('Log in') }}</x-button>
             </div>
         </form>
 
         @if (JoelButcher\Socialstream\Socialstream::show())
             <x-socialstream />
         @endif
+
         @if (Route::has('register'))
-            <p class="cs-auth-switch">{{ __('New to Coven Social?') }} <a href="{{ route('register') }}">{{ __('Create an account') }}</a></p>
+            <p class="cs-auth-switch">{{ __('New to :brand?', ['brand' => $brand]) }} <a href="{{ route('register') }}">{{ __('Create an account') }}</a></p>
         @endif
     </x-authentication-card>
 </x-guest-layout>

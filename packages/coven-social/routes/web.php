@@ -4,6 +4,7 @@ use Coven\Social\Http\Controllers\LiveController;
 use Coven\Social\Http\Middleware\EnsureOnboarded;
 use Coven\Social\Livewire\Conversation;
 use Coven\Social\Livewire\Discussion;
+use Coven\Social\Livewire\EditProfile;
 use Coven\Social\Livewire\Group;
 use Coven\Social\Livewire\Groups;
 use Coven\Social\Livewire\Home;
@@ -26,6 +27,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('coven.post');
         Route::livewire('/people', People::class)->name('coven.people');
         Route::livewire('/privacy', Privacy::class)->name('coven.privacy');
+        Route::livewire('/settings/profile', EditProfile::class)->name('coven.settings.profile');
         Route::livewire('/groups', Groups::class)->name('coven.groups');
         Route::livewire('/groups/{group}', Group::class)->where('group', '[a-z0-9-]+')->name('coven.groups.show');
         Route::livewire('/groups/{group}/{discussion}', Discussion::class)
