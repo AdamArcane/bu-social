@@ -23,10 +23,10 @@
                     </p>
                     <p class="mt-0.5 text-sm leading-relaxed text-ink-muted">{{ $detail }}</p>
                 </div>
-                <div class="mt-3 inline-flex shrink-0 rounded-full border border-line bg-surface-sunken/60 p-1 sm:mt-0">
+                <div class="mt-3 flex w-full shrink-0 rounded-full border border-line bg-surface-sunken/60 p-1 sm:mt-0 sm:inline-flex sm:w-auto">
                     @foreach ($options as $option => $optionLabel)
                         <label @class([
-                            'relative cursor-pointer rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-calm',
+                            'relative flex-1 cursor-pointer rounded-full px-3.5 py-1.5 text-center text-sm sm:flex-none transition-colors duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-calm',
                             'bg-surface font-medium text-ink shadow-soft' => $choices[$tier] === $option,
                             'text-ink-muted hover:text-ink' => $choices[$tier] !== $option,
                         ])>
@@ -40,13 +40,13 @@
             </fieldset>
         @endforeach
 
-        <dl class="grid gap-x-6 gap-y-2 px-1 pt-3 text-sm leading-relaxed text-ink-muted sm:grid-cols-3">
+        <dl class="grid gap-x-6 gap-y-2 px-1 pt-3 sm:px-0 text-sm leading-relaxed text-ink-muted sm:grid-cols-3">
             <div><dt class="font-medium text-ink">{{ __('Inbox') }}</dt><dd>{{ __('Their message goes straight to your conversations.') }}</dd></div>
             <div><dt class="font-medium text-ink">{{ __('Request') }}</dt><dd>{{ __('It waits in Requests until you accept or reply.') }}</dd></div>
             <div><dt class="font-medium text-ink">{{ __('Off') }}</dt><dd>{{ __('They can’t start a conversation with you.') }}</dd></div>
         </dl>
 
-        <p class="px-1 pt-2 text-sm leading-relaxed text-ink-muted">
+        <p class="px-1 pt-2 pb-6 text-sm leading-relaxed text-ink-muted sm:px-0">
             {{ __('Conversations you have already accepted stay open. People you have blocked can never message you, and nobody is told which setting you use.') }}
         </p>
     </div>

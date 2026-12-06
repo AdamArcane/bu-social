@@ -1,8 +1,8 @@
 <?php
 
 use Coven\Social\Livewire\Conversation;
-use Coven\Social\Livewire\MessageSettings;
 use Coven\Social\Livewire\Messages;
+use Coven\Social\Livewire\MessageSettings;
 use Coven\Social\Livewire\NewMessage;
 use Coven\Social\Messaging\Closeness;
 use Coven\Social\Messaging\Inbox;
