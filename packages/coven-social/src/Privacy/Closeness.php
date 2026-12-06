@@ -19,8 +19,10 @@ use Illuminate\Support\Facades\DB;
  *  - Friends of friends: someone is a friend of both. Circle does not bridge.
  *  - Everyone: any other signed-in member.
  *
- * Sets are read once per request and kept until flush(), which anything that changes the
- * graph calls. The binding is scoped, so nothing survives into the next Octane request.
+ * Friend and Circle sets are read once per request and kept until flush(), which anything that
+ * changes them calls. Blocks are never kept: they are read fresh on every question, so a block
+ * takes effect at once however it was made. The binding is scoped, so nothing survives into the
+ * next Octane request.
  */
 final class Closeness
 {
@@ -51,9 +53,33 @@ final class Closeness
      */
     public function rank(string $viewerId, string $ownerId): ?int
     {
+        return $this->rankWith($viewerId, $ownerId, $this->blockedIds($ownerId));
+    }
+
+    /**
+     * The level each viewer reaches with one owner, reading the owner's blocks once.
+     *
+     * @param  list<string>  $viewerIds
+     * @return array<string, Level|null> null when blocked or the owner themselves
+     */
+    public function levelsOf(array $viewerIds, string $ownerId): array
+    {
+        $blocked = $this->blockedIds($ownerId);
+        $levels = [];
+
+        foreach (array_unique($viewerIds) as $viewerId) {
+            $levels[$viewerId] = $this->levelFor($this->rankWith($viewerId, $ownerId, $blocked));
+        }
+
+        return $levels;
+    }
+
+    /** @param list<string> $ownerBlocks everyone the owner has blocked or been blocked by */
+    private function rankWith(string $viewerId, string $ownerId, array $ownerBlocks): ?int
+    {
         return match (true) {
             $viewerId === $ownerId => 0,
-            in_array($ownerId, $this->blockedIds($viewerId), true) => null,
+            in_array($viewerId, $ownerBlocks, true) => null,
             in_array($ownerId, $this->circleOwnerIds($viewerId), true) => Level::Circle->rank(),
             in_array($ownerId, $this->friendIds($viewerId), true) => Level::Friends->rank(),
             in_array($ownerId, $this->friendsOfFriendsIds($viewerId), true) => Level::FriendsOfFriends->rank(),
@@ -64,7 +90,12 @@ final class Closeness
     /** The level a viewer reaches, for labels such as "Friend". Null when blocked or themselves. */
     public function levelOf(string $viewerId, string $ownerId): ?Level
     {
-        return match ($this->rank($viewerId, $ownerId)) {
+        return $this->levelFor($this->rank($viewerId, $ownerId));
+    }
+
+    private function levelFor(?int $rank): ?Level
+    {
+        return match ($rank) {
             1 => Level::Circle,
             2 => Level::Friends,
             3 => Level::FriendsOfFriends,
@@ -152,10 +183,10 @@ final class Closeness
             ->map(fn (mixed $id): string => (string) $id)->all());
     }
 
-    /** @return list<string> */
+    /** @return list<string> read fresh every time, never remembered */
     public function blockedIds(string $profileId): array
     {
-        return $this->remember('blocked', $profileId, fn (): array => $this->blocks->involving($profileId));
+        return $this->blocks->involving($profileId);
     }
 
     /**

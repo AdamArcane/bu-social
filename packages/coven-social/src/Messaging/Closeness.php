@@ -43,9 +43,10 @@ final readonly class Closeness
     public function among(string $owner, array $candidates): array
     {
         $tiers = [];
+        $levels = $this->privacy->levelsOf(array_values(array_diff($candidates, [$owner])), $owner);
 
-        foreach (array_diff(array_unique($candidates), [$owner]) as $candidate) {
-            $tiers[$candidate] = match ($this->privacy->levelOf($candidate, $owner)) {
+        foreach ($levels as $candidate => $level) {
+            $tiers[(string) $candidate] = match ($level) {
                 Level::Circle => self::CIRCLE,
                 Level::Friends => self::FRIENDS,
                 Level::FriendsOfFriends => self::FRIENDS_OF_FRIENDS,

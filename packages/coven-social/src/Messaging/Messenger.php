@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Coven\Social\Messaging;
 
-use Coven\Social\Privacy\Directory;
 use Coven\Social\Live\Nudger;
+use Coven\Social\Privacy\Directory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;

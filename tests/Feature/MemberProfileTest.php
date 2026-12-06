@@ -11,6 +11,7 @@ use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Feed\Filament\Pages\Entries;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Filament\Pages\EditProfile;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
@@ -55,24 +56,25 @@ it('links authors from the feed, discussion list, and replies to their member pr
     $this->get($this->url)->assertOk()->assertSee('Rowan Moon')->assertSee('@'.$this->author->handle)
         ->assertSee($this->author->bio)->assertDontSee($this->author->user->email);
 
-    $this->author->update(['visibility' => 'private']);
-    $this->get($feed)->assertSee('Rowan Moon')->assertDontSee($this->url);
-    $this->get($this->url)->assertNotFound();
+    // A Circle-only profile can still be found and opened, but keeps its bio to the Circle.
+    $this->author->update(['visibility' => 'circle']);
+    $this->get($feed)->assertSee('Rowan Moon')->assertSee($this->url);
+    $this->get($this->url)->assertOk()->assertSee('Rowan Moon')->assertDontSee($this->author->bio);
 });
 
-it('requires an accepted follow for follower profiles and honors blocks in either direction', function () {
+it('shows a friends-only bio once a friend request is accepted, and honors blocks in either direction', function () {
     $this->actingAs($this->viewer->user);
-    $this->author->update(['visibility' => 'followers']);
-    $follow = Relationship::query()->create([
+    $this->author->update(['visibility' => 'friends']);
+    $request = Relationship::query()->create([
         'id' => (string) Str::uuid(),
         'source_profile_id' => $this->viewer->getKey(),
         'target_profile_id' => $this->author->getKey(),
-        'relationship_type' => 'follow',
+        'relationship_type' => 'friend',
         'status' => 'pending',
     ]);
-    $this->get($this->url)->assertNotFound();
-    $follow->update(['status' => 'accepted']);
-    $this->get($this->url)->assertOk();
+    $this->get($this->url)->assertOk()->assertDontSee($this->author->bio);
+    $request->update(['status' => 'accepted']);
+    $this->get($this->url)->assertOk()->assertSee($this->author->bio);
     $this->author->blockedProfiles()->attach($this->viewer->getKey());
     $this->get($this->url)->assertNotFound();
     $this->author->blockedProfiles()->detach($this->viewer->getKey());
@@ -86,7 +88,7 @@ it('requires an accepted follow for follower profiles and honors blocks in eithe
 
 it('lets members view their private profile and update the bio with their existing handle', function () {
     $this->actingAs($this->author->user);
-    $this->author->update(['visibility' => 'private']);
+    $this->author->update(['visibility' => 'circle']);
     $this->get($this->url)->assertOk()->assertSee(route('filament.app.pages.edit-profile'));
 
     Livewire::test(EditProfile::class)->set('data.bio', 'A new introduction.')->call('save')->assertHasNoErrors();
@@ -101,6 +103,10 @@ it('follows and unfollows a member from their profile', function () {
     Livewire::test(Entries::class)
         ->set('body', 'A post for my followers')
         ->call('publish')->assertHasNoErrors();
+
+    // The module's composer shares with "followers", which Coven reads as Friends. This test is
+    // about following, so the post is opened up to everyone.
+    Publication::query()->where('body', 'A post for my followers')->update(['audience' => 'public']);
 
     $this->actingAs($this->viewer->user);
     $this->get($feedUrl)->assertDontSee('A post for my followers');

@@ -87,9 +87,10 @@ it('finds people whatever their profile level, without showing a bio they keep c
     Livewire::test(People::class)
         ->set('query', 'o')
         ->assertSee('Open Oak')
+        ->assertDontSee('Blocking Birch')
+        ->set('query', 'pine')
         ->assertSee('Private Pine')
-        ->assertDontSee('Only for my closest people.')
-        ->assertDontSee('Blocking Birch');
+        ->assertDontSee('Only for my closest people.');
 });
 
 it('shows more people on request', function () {

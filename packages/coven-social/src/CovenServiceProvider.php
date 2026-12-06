@@ -19,6 +19,7 @@ use Liberu\SocialNetwork\Messaging\Models\Message;
 use Liberu\SocialNetwork\Notifications\Events\NotificationCreated;
 use Liberu\SocialNetwork\Notifications\Events\NotificationStateChanged;
 use Liberu\SocialNetwork\Publishing\Events\PublicationPublished;
+use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 
 /**
@@ -53,6 +54,10 @@ final class CovenServiceProvider extends ServiceProvider
         Event::listen(PublicationPublished::class, FanOutPublication::class);
         Event::listen([NotificationCreated::class, NotificationStateChanged::class], NudgeNotificationOwner::class);
         GroupDiscussion::created(fn (GroupDiscussion $discussion) => app(NudgeGroupMembers::class)->handle($discussion));
+
+        // A friendship made or ended anywhere, even through a module, is seen at once.
+        Relationship::saved(fn () => $this->app->make(Closeness::class)->flush());
+        Relationship::deleted(fn () => $this->app->make(Closeness::class)->flush());
 
         // No message crosses a block, whichever route it arrives by.
         Message::creating(fn (Message $message) => app(MessageGuard::class)->creating($message));

@@ -6,7 +6,6 @@ use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
-use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 
 function createSearchProfile(string $name, string $handle, string $visibility = 'public'): Profile
@@ -36,10 +35,10 @@ it('finds members by partial display name or handle and links to their profiles'
         ->assertOk()->assertSee('No one by that name yet');
 });
 
-it('filters results by profile visibility, accepted follows, and blocks', function () {
+it('finds people whatever their profile level, but not blocked or suspended ones', function () {
     $viewer = createSearchProfile('Viewer', 'viewer');
-    $followerProfile = createSearchProfile('Rowan Followers', 'rowan_followers', 'followers');
-    createSearchProfile('Rowan Private', 'rowan_private', 'private');
+    createSearchProfile('Rowan Friends', 'rowan_friends', 'friends');
+    createSearchProfile('Rowan Private', 'rowan_private', 'circle');
     $blocked = createSearchProfile('Rowan Blocked', 'rowan_blocked');
     $suspended = createSearchProfile('Rowan Suspended', 'rowan_suspended');
     $suspended->update(['lifecycle_state' => 'suspended']);
@@ -49,18 +48,10 @@ it('filters results by profile visibility, accepted follows, and blocks', functi
         'source_profile_id' => $blocked->getKey(),
         'target_profile_id' => $viewer->getKey(),
     ]);
-    $follow = Relationship::query()->create([
-        'id' => (string) Str::uuid(),
-        'source_profile_id' => $viewer->getKey(),
-        'target_profile_id' => $followerProfile->getKey(),
-        'relationship_type' => 'follow',
-        'status' => 'pending',
-    ]);
 
     $url = route('coven.people', ['q' => 'Rowan']);
-    $this->actingAs($viewer->user)->get($url)->assertOk()->assertSee('No one by that name yet');
-    $follow->update(['status' => 'accepted']);
-    $this->get($url)->assertSee('Rowan Followers')->assertDontSee('Rowan Private')
+    $this->actingAs($viewer->user)->get($url)->assertOk()
+        ->assertSee('Rowan Friends')->assertSee('Rowan Private')
         ->assertDontSee('Rowan Blocked')->assertDontSee('Rowan Suspended');
 });
 

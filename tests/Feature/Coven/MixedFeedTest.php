@@ -8,6 +8,7 @@ use Coven\Social\Livewire\Post;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
@@ -15,6 +16,7 @@ use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
+use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 
 function mixedMember(string $name): array
@@ -26,9 +28,9 @@ function mixedMember(string $name): array
     return [$user, app(GetProfile::class)->forUser($user->getKey())];
 }
 
-function mixedPost(User $author, string $body): Publication
+function mixedPost(User $author, string $body, string $audience = 'public'): Publication
 {
-    Livewire::actingAs($author)->test(Composer::class)->set('body', $body)->set('audience', 'public')->call('publish')->assertHasNoErrors();
+    Livewire::actingAs($author)->test(Composer::class)->set('body', $body)->set('audience', $audience)->call('publish')->assertHasNoErrors();
 
     return Publication::query()->latest('created_at')->latest('id')->firstOrFail();
 }
@@ -51,6 +53,7 @@ beforeEach(function () {
 
     $this->actingAs($this->viewerUser);
     app(CreateRelationship::class)->follow($this->viewer, $this->author);
+    Relationship::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->viewer->getKey(), 'target_profile_id' => $this->author->getKey(), 'relationship_type' => 'friend', 'status' => 'accepted']);
     foreach ([$this->viewer, $this->stranger] as $profile) {
         Membership::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => $profile->getKey(), 'status' => 'active']);
     }
@@ -102,7 +105,7 @@ it('pages through the mixed feed without repeating items', function () {
 });
 
 it('shows like counts and lets members like from the feed', function () {
-    $post = mixedPost($this->authorUser, 'Something worth a thank-you');
+    $post = mixedPost($this->authorUser, 'Something worth a thank-you', 'friends');
 
     Livewire::actingAs($this->viewerUser)->test(Home::class)
         ->call('toggleLike', $post->getKey(), true)
@@ -118,7 +121,7 @@ it('shows like counts and lets members like from the feed', function () {
 });
 
 it('opens a post with threaded comments, and old feed links land there', function () {
-    $post = mixedPost($this->authorUser, 'Tell me about your week');
+    $post = mixedPost($this->authorUser, 'Tell me about your week', 'friends');
     $url = route('coven.post', ['post' => $post->getKey()]);
 
     $page = Livewire::actingAs($this->viewerUser)->test(Post::class, ['post' => $post->getKey()])

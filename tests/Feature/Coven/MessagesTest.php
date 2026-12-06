@@ -402,7 +402,7 @@ it('suggests your circle when starting a new message and searches everyone else'
 });
 
 it('puts the unread count on the Messages icon', function () {
-    messagingFollow($this->rowan, $this->ash);
+    messagingFriends($this->rowan, $this->ash);
     messagingSend($this->ash, $this->rowan, 'Hi');
 
     $this->actingAs($this->rowan->user)
