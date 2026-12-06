@@ -45,7 +45,7 @@ it('links authors from the feed, discussion list, and replies to their member pr
 
     $this->get($this->url)->assertRedirect(route('login'));
     $this->actingAs($this->viewer->user);
-    $feed = route('filament.app.pages.home-feed');
+    $feed = route('coven.home');
     $groupUrl = route('coven.groups.show', ['group' => $group->slug]);
     $threadUrl = route('coven.groups.discussion', ['group' => $group->slug, 'discussion' => $post->getKey()]);
     $this->get($feed)->assertOk()->assertSee($this->url);

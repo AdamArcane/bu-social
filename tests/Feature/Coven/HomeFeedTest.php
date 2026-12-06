@@ -58,17 +58,27 @@ it('sends an onboarded member from the dashboard to the Coven home', function ()
     $this->actingAs(covenMember())->get('/dashboard')->assertRedirect(route('coven.home'));
 });
 
-it('keeps the app panel home reachable', function () {
-    $this->actingAs(covenMember())->get(route('filament.app.pages.home-feed'))->assertOk();
+it('sends the old app panel home to the Coven home', function () {
+    $this->actingAs(covenMember())->get(route('filament.app.pages.home-feed'))->assertRedirect(route('coven.home'));
 });
 
-it('links the shell to the community pages that already exist', function () {
+it('offers one navigation: home, groups and people, plus notifications and messages', function () {
     $this->actingAs(covenMember())
         ->get(route('coven.home'))
         ->assertOk()
-        ->assertSee(route('filament.app.pages.home-feed'), false)
-        ->assertSee(route('coven.groups'), false)
-        ->assertSee(route('coven.people'), false);
+        ->assertSeeInOrder([route('coven.home'), route('coven.groups'), route('coven.people')], false)
+        ->assertSee(route('filament.app.pages.notifications'), false)
+        ->assertSee(route('filament.app.pages.conversations'), false)
+        ->assertDontSee('href="'.route('filament.app.pages.home-feed').'"', false)
+        ->assertDontSee('Community');
+});
+
+it('uses the same destinations on the remaining app pages', function () {
+    $this->actingAs(covenMember())
+        ->get(route('filament.app.pages.notifications'))
+        ->assertOk()
+        ->assertSeeInOrder([route('coven.home'), route('coven.groups'), route('coven.people')], false)
+        ->assertDontSee('href="'.route('filament.app.pages.home-feed').'"', false);
 });
 
 it('renders the shell with the configured brand name', function () {

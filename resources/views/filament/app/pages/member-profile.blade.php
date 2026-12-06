@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($name = $profile->user?->name ?? $profile->handle)
     <div class="coven-member-page coven-member-page-narrow">
-        <div><x-filament::link :href="route('filament.app.pages.home-feed')" icon="heroicon-o-arrow-left">Home Feed</x-filament::link></div>
+        <div><x-filament::link :href="route('coven.home')" icon="heroicon-o-arrow-left">Home</x-filament::link></div>
 
         <article class="coven-profile-card" aria-labelledby="profile-name">
             <div class="coven-profile-cover" aria-hidden="true"></div>

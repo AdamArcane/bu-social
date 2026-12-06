@@ -23,7 +23,7 @@
 
         @forelse ($items as $item)
             @if ($item instanceof \Coven\Social\Feed\PostView)
-                <x-coven::post-card :post="$item" :can-like="$canLike" wire:key="post-{{ $item->id }}" />
+                <x-coven::post-card :post="$item" :can-like="$canLike" :eager="$loop->index < 3" wire:key="post-{{ $item->id }}" />
             @else
                 <x-coven::discussion-card :item="$item" wire:key="discussion-{{ $item->id }}" />
             @endif
@@ -83,5 +83,28 @@
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Your feed is in order, never ranked.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sand"></span>{{ __('You choose who sees each post.') }}</li>
         </ul>
+    </section>
+
+    <section class="rounded-card border border-line bg-surface p-5 shadow-soft" aria-labelledby="your-groups-heading">
+        <h2 id="your-groups-heading" class="text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{{ __('Your groups') }}</h2>
+        @if ($joinedGroups->isEmpty())
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">{{ __('Join a group and its discussions will show up in your feed.') }}</p>
+        @else
+            <ul class="mt-3 space-y-1">
+                @foreach ($joinedGroups as $joined)
+                    @php($style = \Coven\Social\Support\GroupStyle::for($joined->slug))
+                    <li>
+                        <a href="{{ route('coven.groups.show', ['group' => $joined->slug]) }}" wire:navigate
+                           class="-mx-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                            <span class="inline-flex size-7 items-center justify-center rounded-full {{ $style['tint'] }}"><x-coven::icon :name="$style['icon']" class="size-3.5" /></span>
+                            <span class="truncate">{{ $joined->name }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        <a href="{{ route('coven.groups') }}" wire:navigate class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-calm-text hover:underline hover:underline-offset-4">
+            {{ __('Find a group') }} <span aria-hidden="true">&rarr;</span>
+        </a>
     </section>
 </x-slot:aside>

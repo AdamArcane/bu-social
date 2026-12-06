@@ -1,6 +1,7 @@
 @php
     use Coven\Social\Support\Navigation;
     $nav = Navigation::primary();
+    $more = Navigation::secondary();
     $brand = config('coven.brand.name');
 @endphp
 <!DOCTYPE html>
@@ -21,7 +22,24 @@
     <header class="pt-safe sticky top-0 z-30 border-b border-line/70 bg-canvas/85 backdrop-blur-md lg:hidden">
         <div class="mx-auto flex h-14 max-w-[600px] items-center justify-between px-4">
             <x-coven::brand />
-            <x-coven::account-menu placement="down" />
+            <div class="flex items-center gap-1">
+                @foreach ($more as $item)
+                    <a href="{{ route($item['route']) }}"
+                       @if ($item['active']) aria-current="page" @endif
+                       @class([
+                           'relative inline-flex size-10 items-center justify-center rounded-full transition-colors duration-200',
+                           'bg-surface text-ink shadow-soft' => $item['active'],
+                           'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $item['active'],
+                       ])>
+                        <x-coven::icon :name="$item['icon']" class="size-[1.3rem]" />
+                        @if ($item['count'] > 0)
+                            <span class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-warm ring-2 ring-canvas" aria-hidden="true"></span>
+                        @endif
+                        <span class="sr-only">{{ $item['count'] > 0 ? trans_choice(':label, :count new|:label, :count new', $item['count'], ['label' => $item['label'], 'count' => $item['count']]) : $item['label'] }}</span>
+                    </a>
+                @endforeach
+                <x-coven::account-menu placement="down" class="ml-1" />
+            </div>
         </div>
     </header>
 
@@ -43,6 +61,27 @@
                         {{ $item['label'] }}
                     </a>
                 @endforeach
+
+                @if ($more !== [])
+                    <span class="mx-4 my-2 h-px bg-line/80" aria-hidden="true"></span>
+                    @foreach ($more as $item)
+                        <a href="{{ route($item['route']) }}"
+                           @if ($item['active']) aria-current="page" @endif
+                           @class([
+                               'group flex items-center gap-3.5 rounded-full px-4 py-2.5 text-[0.95rem] transition-colors duration-200',
+                               'bg-surface font-medium text-ink shadow-soft' => $item['active'],
+                               'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $item['active'],
+                           ])>
+                            <x-coven::icon :name="$item['icon']" @class(['size-5', 'text-calm-text' => $item['active']]) />
+                            <span class="flex-1">{{ $item['label'] }}</span>
+                            @if ($item['count'] > 0)
+                                <span class="min-w-6 rounded-full bg-warm-soft px-2 py-0.5 text-center text-xs font-medium tabular-nums text-warm-text">
+                                    {{ $item['count'] > 99 ? '99+' : $item['count'] }}<span class="sr-only"> {{ __('new') }}</span>
+                                </span>
+                            @endif
+                        </a>
+                    @endforeach
+                @endif
             </nav>
 
             <x-coven::compose-trigger variant="rail" />

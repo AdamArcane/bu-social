@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coven\Social\Livewire;
 
+use App\Support\StarterGroupAccess;
 use Coven\Social\Feed\MixedTimeline;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -67,6 +68,9 @@ final class Home extends Component
             'hasMore' => $feed['hasMore'],
             'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
             'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],
+            'joinedGroups' => StarterGroupAccess::groups()
+                ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
+                ->orderBy('name')->get(['id', 'slug', 'name']),
         ])->layout('coven::layouts.app', ['title' => __('Home')]);
     }
 

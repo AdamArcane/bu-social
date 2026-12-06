@@ -29,7 +29,7 @@ it('seeds a browseable demo community without duplicating it on repeat runs', fu
         ->and(StarterGroupReply::query()->count())->toBe(64);
 
     $this->actingAs($demo)
-        ->get(route('filament.app.pages.home-feed'))
+        ->get(route('coven.home'))
         ->assertOk()
         ->assertSee('Introductions for people who hate introductions')
         ->assertDontSee('One good thing I heard on tonight’s bus');

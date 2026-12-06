@@ -1,26 +1,27 @@
 <?php
 
-use App\Filament\App\Pages\Dashboard;
 use App\Models\GroupDiscussion;
 use App\Models\User;
 use Coven\Social\Livewire\Group;
 use Coven\Social\Livewire\Groups;
+use Coven\Social\Livewire\Home;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Livewire\Livewire;
 
-it('opens the home feed for members who finished onboarding', function () {
-    $url = route('filament.app.pages.home-feed');
-    $this->get($url)->assertRedirect(route('login'));
+it('sends members from the old app home to the Coven home', function () {
+    $old = route('filament.app.pages.home-feed');
+    $this->get($old)->assertRedirect(route('login'));
 
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
     $this->get(route('dashboard'))->assertRedirect(route('coven.home'));
-    $this->get($url)
+    $this->get($old)->assertRedirect(route('coven.home'));
+    $this->get(route('coven.home'))
         ->assertOk()
-        ->assertSee('Latest from your groups')
-        ->assertSee('New discussions will appear here');
+        ->assertSee('A quiet start')
+        ->assertSee('Join a group and its discussions will show up in your feed.');
 });
 
 it('shows posts from active memberships in newest-first order and removes them after leaving', function () {
@@ -59,11 +60,12 @@ it('shows posts from active memberships in newest-first order and removes them a
         'status' => 'pending',
     ]);
 
-    $url = route('filament.app.pages.home-feed');
+    $url = route('coven.home');
     $discussionUrl = route('coven.groups.discussion', ['group' => 'small-wins', 'discussion' => $newest->getKey()]);
     $this->get($url)->assertOk()
         ->assertSeeInOrder(['Finally took a walk', 'A short check-in'])
         ->assertSeeInOrder(['Your groups', $groups->get('small-wins')->name, $groups->get('work-in-progress')->name, 'Find a group'])
+        ->assertDontSee($groups->get('the-front-porch')->name.'</span>', false)
         ->assertSee($discussionUrl)
         ->assertDontSee('Hidden porch post');
     $this->get($discussionUrl)->assertOk()->assertSee('Finally took a walk');
@@ -77,7 +79,8 @@ it('shows posts from active memberships in newest-first order and removes them a
     $this->get($url)->assertDontSee('A short check-in');
 });
 
-it('paginates older posts from the same group', function () {
+it('pages older posts from the same group', function () {
+    config(['coven.feed.page_size' => 15]);
     $this->seed(StarterGroupsSeeder::class);
     $this->actingAs(User::factory()->create());
     Livewire::test(Groups::class)->call('join', 'work-in-progress');
@@ -92,10 +95,9 @@ it('paginates older posts from the same group', function () {
         ]);
     }
 
-    Livewire::test(Dashboard::class)
+    Livewire::test(Home::class)
         ->assertSee('Discussion 16')
         ->assertDontSee('Discussion 01')
-        ->call('nextPage')
-        ->assertSee('Discussion 01')
-        ->assertDontSee('Discussion 16');
+        ->call('loadMore')
+        ->assertSeeInOrder(['Discussion 16', 'Discussion 01']);
 });

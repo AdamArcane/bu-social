@@ -1,4 +1,4 @@
-@props(['post', 'canLike' => false, 'linked' => true])
+@props(['post', 'canLike' => false, 'linked' => true, 'eager' => false])
 @php
     /** @var \Coven\Social\Feed\PostView $post */
     $audience = [
@@ -65,7 +65,7 @@
 
         @if ($post->photoUrl)
             <figure class="mt-3 overflow-hidden rounded-2xl border border-line/70 bg-surface-sunken/50">
-                <img src="{{ $post->photoUrl }}" alt="{{ $post->photoAlt }}" loading="{{ $linked ? 'lazy' : 'eager' }}" decoding="async"
+                <img src="{{ $post->photoUrl }}" alt="{{ $post->photoAlt }}" loading="{{ $eager || ! $linked ? 'eager' : 'lazy' }}" decoding="async"
                      class="max-h-[32rem] min-h-40 w-full object-cover">
             </figure>
         @endif

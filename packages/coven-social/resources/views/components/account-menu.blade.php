@@ -2,6 +2,7 @@
 @php
     use Coven\Social\Support\Navigation;
     $user = auth()->user();
+    $profileUrl = Navigation::ownProfileUrl();
     $settingsUrl = Navigation::settingsUrl();
     $adminUrl = Navigation::adminUrl($user);
 @endphp
@@ -35,9 +36,14 @@
             <p class="truncate text-xs text-ink-muted">{{ $user->email }}</p>
         </div>
         <div class="my-1 h-px bg-line"></div>
+        @if ($profileUrl)
+            <a href="{{ $profileUrl }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                <x-coven::icon name="user" class="size-4 text-ink-muted" /> {{ __('Your profile') }}
+            </a>
+        @endif
         @if ($settingsUrl)
             <a href="{{ $settingsUrl }}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
-                <x-coven::icon name="settings" class="size-4 text-ink-muted" /> {{ __('Settings') }}
+                <x-coven::icon name="pen" class="size-4 text-ink-muted" /> {{ __('Edit profile') }}
             </a>
         @endif
         @if ($adminUrl)
