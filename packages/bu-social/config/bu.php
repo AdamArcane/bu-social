@@ -59,6 +59,10 @@ return [
     'analytics' => [
         'url' => env('BU_ANALYTICS_URL'),
         'website_id' => env('BU_ANALYTICS_WEBSITE_ID'),
+        // Anonymous interaction recording (Umami recorder.js), the source of click maps and replays.
+        // Off by default and only ever loaded on the public landing page. Masking (set the Mask Level
+        // to strict) and the sample rate live in the Umami dashboard, not here.
+        'recorder' => (bool) env('BU_ANALYTICS_RECORDER', false),
     ],
 
     /*

@@ -11,6 +11,7 @@
             <li>{{ __('Your settings: privacy levels, notification and message preferences, who you have muted or blocked.') }}</li>
             <li>{{ __('Basic technical data needed to keep you signed in and the site safe, such as your session and your IP address in server logs.') }}</li>
             <li>{{ __('Page-view statistics, such as which pages are visited and from what kind of device, counted by analytics software we run ourselves. It sets no cookies, and it is not given your name or account.') }}</li>
+            <li>{{ __('On our public home page only, anonymous recordings of how visitors move, click and scroll, with all text and form fields masked. Nothing is recorded once you are signed in, and nothing is recorded if your browser sends Do Not Track.') }}</li>
             <li>{{ __('If you turn on push notifications: a device address from your phone or browser, so we can send them. It never contains what a notification says.') }}</li>
         </ul>
     </section>
