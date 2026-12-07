@@ -69,6 +69,8 @@ beforeEach(function () {
     test()->actingAs($this->rowan->user);
     app(Friendships::class)->accept($this->rowan, $this->ash);
     app(CreateRelationship::class)->follow($this->rowan, $this->ash);
+    // The friend request above notifies Rowan; these tests are about what removal adds to the list.
+    SocialNotification::query()->delete();
 });
 
 describe('an author deleting their own post', function () {
@@ -241,7 +243,7 @@ describe('an administrator taking a post down from the admin panel', function ()
 it('does not link a notification to a post that is gone', function () {
     $post = removalPost($this->ash, 'Comment on me');
     $notification = app(CreateNotification::class)
-        ->handle($this->ash->getKey(), 'post_comment', ['publication_id' => $post->id]);
+        ->handle($this->ash->getKey(), 'post_comment', ['senders' => [(string) $this->rowan->getKey()], 'publication_id' => $post->id]);
 
     Livewire::actingAs($this->ash->user)->test(Notifications::class)->assertSee(route('bu.post', ['post' => $post->id]), false);
 
@@ -249,5 +251,5 @@ it('does not link a notification to a post that is gone', function () {
     $post->delete();
 
     Livewire::actingAs($this->ash->user)->test(Notifications::class)
-        ->assertSee('New comment on your post')->assertDontSee(route('bu.post', ['post' => $post->id]), false);
+        ->assertSee('Rowan Moon commented on your post.')->assertDontSee(route('bu.post', ['post' => $post->id]), false);
 });
