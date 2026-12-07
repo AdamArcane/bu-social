@@ -48,7 +48,7 @@ Binary files are stored as base64 (`base64 -w0 file`).
 Copy and answers are drafted in `store-listing.md` (project files). You supply: screenshots, a high resolution app icon (1024x1024 for Apple, 512x512 for Google), a reviewer demo login, and the final age rating answers. The Terms and Privacy Policy pages must be deployed first.
 
 ## Not done yet
-- App icon and splash are still the Capacitor defaults. Needs the icon decision.
+- The icon and splash are the lighthouse on cream, scaled up from the 256px mark, so they are slightly soft. Replace the files under `ios/App/App/Assets.xcassets` and `android/app/src/main/res` if a sharper original turns up. The App Store and Play Console also want a 1024px / 512px copy uploaded by hand.
 - The website does not call the native features yet (share, push registration, status bar style). That is the next PR and needs a deployed site.
 - Push sending from Laravel (device tokens, FCM), once the notifications work lands its preferences.
 - The workflows have not run yet; expect a fix or two on the first run of each.
