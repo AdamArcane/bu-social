@@ -137,7 +137,7 @@ it('keeps a post photo on the private disk, resized, and serves it only to peopl
 
     $url = route('bu.post.photo', ['post' => $post->getKey()]);
     $response = $this->actingAs($authorUser)->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
-    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+    expect($response->headers->get('Cache-Control'))->toContain('private')->toContain('max-age=86400');
     $this->actingAs($strangerUser)->get($url)->assertNotFound();
     $this->actingAs($friendUser)->get($url)->assertNotFound();
 });

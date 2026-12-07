@@ -11,9 +11,9 @@
     @error('reply')
         <p id="reply-error" role="alert" class="px-1 pt-1 text-sm text-warm-text">{{ $message }}</p>
     @enderror
-    <div class="mt-2 flex items-center justify-between gap-3">
+    <div class="mt-2 flex items-center gap-3">
+        <x-bu::format-bar for="reply-body" class="min-w-0 flex-1" />
         <span class="text-xs text-ink-faint" x-show="body.length > 1800" x-cloak x-text="(2000 - body.length) + ' {{ __('characters left') }}'"></span>
-        <span x-show="body.length <= 1800"></span>
         <button type="submit" x-bind:disabled="body.trim() === ''" wire:loading.attr="disabled" wire:target="postReply"
                 class="inline-flex items-center gap-2 rounded-full bg-action px-4 py-1.5 text-sm font-medium text-on-ink transition-[background-color,opacity] duration-200 hover:bg-action/90 disabled:cursor-not-allowed disabled:opacity-40">
             <x-bu::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="postReply" />

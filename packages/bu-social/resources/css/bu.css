@@ -198,3 +198,20 @@
     .cs-btn--danger { background: var(--color-warm-text); color: var(--color-on-ink); }
     .cs-btn--danger:hover { background: color-mix(in srgb, var(--color-warm-text) 88%, black); }
 }
+
+/* Member writing: the restricted Markdown of posts, discussions and replies (see Markup). */
+@layer components {
+    .bu-prose { overflow-wrap: anywhere; }
+    .bu-prose > * + * { margin-top: 0.75em; }
+    .bu-prose h3 { font-family: var(--font-display); font-size: 1.2em; font-weight: 500; line-height: 1.3; }
+    .bu-prose h4 { font-weight: 650; line-height: 1.35; }
+    .bu-prose strong { font-weight: 650; }
+    .bu-prose ul, .bu-prose ol { padding-inline-start: 1.4em; }
+    .bu-prose ul { list-style: disc; }
+    .bu-prose ol { list-style: decimal; }
+    .bu-prose li + li { margin-top: 0.25em; }
+    .bu-prose li::marker { color: var(--color-ink-faint); }
+    .bu-prose blockquote { border-inline-start: 3px solid var(--color-warm); padding-inline-start: 1em; color: var(--color-ink-muted); }
+    .bu-prose a { color: var(--color-calm-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; transition: text-decoration-thickness 0.15s; }
+    .bu-prose a:hover { text-decoration-thickness: 2px; }
+}

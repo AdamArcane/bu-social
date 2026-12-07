@@ -24,6 +24,7 @@
                                   @error('draftBody') aria-invalid="true" aria-describedby="edit-body-error" @enderror
                                   class="w-full resize-y rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none"></textarea>
                         @error('draftBody') <p id="edit-body-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
+                        <x-bu::format-bar for="edit-body" class="mt-1.5 px-1" />
                     </div>
                     <x-bu::wish-picker model="draftWish" id="edit-wish" class="px-1" />
                     <div class="flex items-center justify-end gap-2">
@@ -56,7 +57,7 @@
                     @endif
                 </div>
                 <h1 id="discussion-title" class="mt-4 font-display text-[1.45rem] leading-snug font-medium tracking-[-0.01em] text-ink">{{ $post->title }}</h1>
-                <p class="mt-2 text-[1.0625rem] leading-relaxed break-words whitespace-pre-line text-ink">{{ $post->body }}</p>
+                <x-bu::prose :text="$post->body" class="mt-2 text-[1.0625rem] leading-relaxed text-ink" />
 
                 @if ($wish || $canWarm)
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -101,7 +102,7 @@
                                     @endif
                                 </div>
                             </div>
-                            <p class="mt-2 text-[0.98rem] leading-relaxed break-words whitespace-pre-line text-ink sm:pl-[2.6rem]">{{ $item->body }}</p>
+                            <x-bu::prose :text="$item->body" class="mt-2 text-[0.98rem] leading-relaxed text-ink sm:pl-[2.6rem]" />
                         </li>
                     @endforeach
                 </ol>

@@ -38,6 +38,8 @@
                 <p id="{{ $uid }}-error" role="alert" class="mt-1 text-sm text-warm-text">{{ $message }}</p>
             @enderror
 
+            <x-bu::format-bar :for="$uid.'-body'" class="mt-1.5" />
+
             {{-- Photo preview and its description. --}}
             <div wire:loading.flex wire:target="photo" class="mt-3 h-24 items-center justify-center gap-2 rounded-2xl bg-surface-sunken/60 text-sm text-ink-muted">
                 <x-bu::icon name="loader" class="size-4 animate-spin" /> {{ __('Adding your photo…') }}
@@ -110,11 +112,11 @@
                 </div>
 
                 <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-within:ring-2 focus-within:ring-calm/40"
-                       title="{{ __('Add a photo') }}">
+                       title="{{ __('Add a photo or GIF') }}">
                     <x-bu::icon name="image" class="size-4" />
                     <span class="hidden sm:inline">{{ __('Photo') }}</span>
-                    <span class="sr-only sm:hidden">{{ __('Add a photo') }}</span>
-                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                    <span class="sr-only sm:hidden">{{ __('Add a photo or GIF') }}</span>
+                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
                 </label>
 
                 <div class="ml-auto flex items-center gap-3">

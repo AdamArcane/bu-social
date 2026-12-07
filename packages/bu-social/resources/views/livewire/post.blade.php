@@ -40,7 +40,7 @@
                     @foreach ($comments as $comment)
                         <li wire:key="comment-{{ $comment->getKey() }}" class="animate-settle rounded-card border border-line/70 bg-surface px-4 py-3.5 sm:px-5">
                             <x-bu::author :profile="$comment->actor" :viewable="isset($viewableAuthors[$comment->actor_profile_id])" :time="$comment->created_at" :is-you="$comment->actor_profile_id === $viewerId" />
-                            <p class="mt-2 text-[0.98rem] leading-relaxed break-words whitespace-pre-line text-ink sm:pl-[2.6rem]">{{ $comment->body }}</p>
+                            <x-bu::prose :text="$comment->body" class="mt-2 text-[0.98rem] leading-relaxed text-ink sm:pl-[2.6rem]" />
                             @if ($canComment)
                                 <div class="mt-1.5 sm:pl-[2.1rem]">
                                     <button type="button" wire:click="replyToComment('{{ $comment->getKey() }}')"
@@ -55,7 +55,7 @@
                                     @foreach ($replies[$comment->getKey()] as $answer)
                                         <li wire:key="reply-{{ $answer->getKey() }}" class="animate-settle">
                                             <x-bu::author :profile="$answer->actor" :viewable="isset($viewableAuthors[$answer->actor_profile_id])" :time="$answer->created_at" :is-you="$answer->actor_profile_id === $viewerId" />
-                                            <p class="mt-1.5 text-[0.96rem] leading-relaxed break-words whitespace-pre-line text-ink sm:pl-[2.6rem]">{{ $answer->body }}</p>
+                                            <x-bu::prose :text="$answer->body" class="mt-1.5 text-[0.96rem] leading-relaxed text-ink sm:pl-[2.6rem]" />
                                         </li>
                                     @endforeach
                                 </ol>

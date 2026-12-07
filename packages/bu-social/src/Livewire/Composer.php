@@ -10,6 +10,7 @@ use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Support\ImageStore;
+use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,11 @@ final class Composer extends Component
     /** How the writer would like people to respond: a ReplyWish value, or null for no preference. */
     public ?string $wish = null;
 
+    /** The largest photo, in kilobytes; an animated GIF is kept as uploaded, so it gets more room. */
+    private const PHOTO_KB = 5120;
+
+    private const GIF_KB = 8192;
+
     public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images): void
     {
         $this->body = trim($this->body);
@@ -55,15 +61,15 @@ final class Composer extends Component
         $this->validate([
             'body' => [$this->photo === null ? 'required' : 'nullable', 'string', 'max:'.$this->maxLength()],
             'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
-            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
+            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
             // 'photoAlt' => ['required_with:photo', 'string', 'max:500'],
             'wish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [
             'body.required' => __('Write something first.'),
             'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
-            'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG or WebP.'),
-            'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG or WebP.'),
-            'photo.max' => __('That photo is over 5 MB. Try a smaller one.'),
+            'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
+            'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
+            'photo.max' => self::tooBig(),
             // 'photoAlt.required_with' => __('Describe the photo in a few words, so everyone can enjoy it.'),
         ]);
 
@@ -74,7 +80,7 @@ final class Composer extends Component
         // only to people the post is for. The upload itself is never kept.
         $path = null;
         if ($this->photo !== null) {
-            $path = $images->store($this->photo, 'following-photos', 'photo', private: true);
+            $path = $images->store($this->photo, 'following-photos', 'photo', private: true, keepAnimation: true);
             if ($path === null) {
                 throw ValidationException::withMessages(['photo' => __('The photo could not be saved. Try again.')]);
             }
@@ -102,6 +108,19 @@ final class Composer extends Component
         // The audience stays as chosen, so a run of posts to the same people needs one choice.
         $this->reset('body', 'photo', 'photoAlt', 'wish');
         $this->dispatch('bu-post-published');
+    }
+
+    /** Still photos are shrunk and re-encoded, so they stay at 5 MB; only a GIF may go up to 8. */
+    private function photoWithinItsLimit(string $attribute, mixed $photo, Closure $fail): void
+    {
+        if ($photo instanceof UploadedFile && $photo->getMimeType() !== 'image/gif' && $photo->getSize() > self::PHOTO_KB * 1024) {
+            $fail(self::tooBig());
+        }
+    }
+
+    private static function tooBig(): string
+    {
+        return __('That file is too big. Photos can be up to 5 MB, and GIFs up to 8 MB.');
     }
 
     public function removePhoto(): void

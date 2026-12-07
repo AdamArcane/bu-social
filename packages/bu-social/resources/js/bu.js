@@ -1,3 +1,5 @@
+import registerEditor from './editor.js';
+
 /**
  * Live updates for the bu shell.
  *
@@ -259,6 +261,7 @@ function boot() {
 }
 
 function register(Alpine) {
+    registerEditor(Alpine);
     Alpine.store('buCounts', {});
     Alpine.store('buLive', { available: false, enabled: false, connected: false, busy: false });
 
