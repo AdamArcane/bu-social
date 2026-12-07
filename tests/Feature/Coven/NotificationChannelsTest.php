@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use bu\Social\Groups\GroupModeration;
-use bu\Social\Livewire\EditProfile;
 use bu\Social\Livewire\NotificationSettings;
 use bu\Social\Notifications\ActivityMail;
 use bu\Social\Notifications\Alert;
