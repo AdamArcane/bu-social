@@ -28,7 +28,7 @@ final class PostPhotoController
 
         return $disk->response($publication->photo_path, headers: [
             'Content-Type' => $contentType,
-            'Cache-Control' => 'private, no-store',
+            'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
