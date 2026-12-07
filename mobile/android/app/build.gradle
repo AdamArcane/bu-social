@@ -6,6 +6,7 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def buildNumber = Integer.parseInt(System.getenv("BUILD_NUMBER") ?: "1")
 
 android {
     namespace = "net.busocial.app"
@@ -13,7 +14,7 @@ android {
     defaultConfig {
         applicationId "net.busocial.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
+        versionCode = buildNumber
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
