@@ -78,6 +78,7 @@
                 @endif
             </a>
         @endif
+        <x-bu::install-app />
         <div class="my-1 h-px bg-line"></div>
         <x-bu::theme-switch compact class="px-1.5 py-1" />
         <div class="my-1 h-px bg-line"></div>

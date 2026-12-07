@@ -20,6 +20,7 @@
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
     <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
     <link rel="apple-touch-icon" href="{{ asset(config('bu.brand.touch_icon')) }}">
+    @include('bu::partials.pwa')
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:400,500,600|instrument-sans:400,500,600&display=swap">
     @vite(['packages/bu-social/resources/css/bu.css', 'packages/bu-social/resources/js/bu.js'])

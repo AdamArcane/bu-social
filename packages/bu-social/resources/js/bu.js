@@ -7,6 +7,25 @@
  *
  * Nothing here pings, pops up or makes sound. Checks only run while the tab is visible.
  */
+// The installed app. Chrome and Edge offer install once, early, so the offer is kept here until the
+// account menu asks for it. Safari has no such event; the menu explains Add to Home Screen instead.
+let installOffer = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installOffer = event;
+    window.dispatchEvent(new CustomEvent('bu-install-changed'));
+});
+
+window.addEventListener('appinstalled', () => {
+    installOffer = null;
+    window.dispatchEvent(new CustomEvent('bu-install-changed'));
+});
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }));
+}
+
 const state = {
     config: null,
     echo: null,
@@ -296,6 +315,33 @@ function register(Alpine) {
             }
         },
     }));
+
+    /** "Install the app" row in the account menu. Hidden when already installed or not possible. */
+    Alpine.data('buInstall', () => {
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !standalone;
+
+        return {
+            offered: installOffer !== null,
+            ios,
+            hint: false,
+            sync() {
+                this.offered = installOffer !== null;
+            },
+            async install() {
+                if (!installOffer) {
+                    this.hint = !this.hint;
+
+                    return;
+                }
+
+                installOffer.prompt();
+                await installOffer.userChoice;
+                installOffer = null;
+                this.sync();
+            },
+        };
+    });
 
     /** Back to the top of the feed after showing new posts, gently unless motion is reduced. */
     Alpine.data('buFeedTop', () => ({

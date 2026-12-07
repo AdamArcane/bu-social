@@ -11,6 +11,7 @@
     @if (config('bu.brand.mark'))
         <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
         <link rel="apple-touch-icon" href="{{ asset(config('bu.brand.touch_icon', config('bu.brand.mark'))) }}">
+        @include('bu::partials.pwa')
     @else
         <link rel="icon" type="image/svg+xml" href="{{ asset('images/bu-mark.svg') }}">
     @endif
