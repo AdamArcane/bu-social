@@ -1,6 +1,6 @@
 @props(['for'])
 @php
-    // action => [label, shortcut key]. Bold, italic and link also answer to Ctrl/Cmd + the key, from inside the textarea.
+    // action => [label, shortcut key]. Bold, italic and link also answer to Ctrl/Cmd + the key, from inside the editor.
     $tools = [
         'bold' => [__('Bold'), 'B'],
         'italic' => [__('Italic'), 'I'],
@@ -18,7 +18,7 @@
     ];
     $button = 'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors duration-150 hover:bg-surface-sunken hover:text-ink focus-visible:outline-2 sm:size-8';
 @endphp
-{{-- Types the post's Markdown into the textarea named by `for`. mousedown is cancelled so the textarea keeps its focus and selection. --}}
+{{-- Types the post's Markdown into the editor named by `for`. mousedown is cancelled so the editor keeps its focus and selection. --}}
 <div {{ $attributes->class('relative flex items-center gap-1') }} x-data="buFormatBar(@js($for))" x-on:click.outside="open = false">
     <div role="toolbar" aria-label="{{ __('Formatting') }}" aria-controls="{{ $for }}"
          class="-ml-1 flex min-w-0 items-center gap-0.5 overflow-x-auto py-0.5 pl-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
