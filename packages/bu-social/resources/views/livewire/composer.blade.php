@@ -109,8 +109,7 @@
                 <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-within:ring-2 focus-within:ring-calm/40"
                        title="{{ __('Add a photo or GIF') }}">
                     <x-bu::icon name="image" class="size-4" />
-                    <span class="hidden sm:inline">{{ __('Photo') }}</span>
-                    <span class="sr-only sm:hidden">{{ __('Add a photo or GIF') }}</span>
+                    <span>{{ __('Photo or GIF') }}</span>
                     <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
                 </label>
 
