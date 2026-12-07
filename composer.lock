@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d76c644bbc082b34dc8970d8191b4456",
+    "content-hash": "d822f836bd6077357c214cc8f37151b7",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -9823,16 +9823,16 @@
         },
         {
             "name": "liberusoftware/module-webhooks-api",
-            "version": "0.1.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/liberusoftware/module-webhooks-api.git",
-                "reference": "84f92d21ec119f3a0fcaa7421ca5bf135ee64e1d"
+                "reference": "477fbd53137d397b4f7e73ffbd910b96056b5292"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/liberusoftware/module-webhooks-api/zipball/84f92d21ec119f3a0fcaa7421ca5bf135ee64e1d",
-                "reference": "84f92d21ec119f3a0fcaa7421ca5bf135ee64e1d",
+                "url": "https://api.github.com/repos/liberusoftware/module-webhooks-api/zipball/477fbd53137d397b4f7e73ffbd910b96056b5292",
+                "reference": "477fbd53137d397b4f7e73ffbd910b96056b5292",
                 "shasum": ""
             },
             "require": {
@@ -9859,9 +9859,9 @@
             "description": "Authenticated API adapter for webhook registration and delivery recovery.",
             "support": {
                 "issues": "https://github.com/liberusoftware/module-webhooks-api/issues",
-                "source": "https://github.com/liberusoftware/module-webhooks-api/tree/v0.1.0"
+                "source": "https://github.com/liberusoftware/module-webhooks-api/tree/v1.0.1"
             },
-            "time": "2026-11-13T06:34:53+00:00"
+            "time": "2026-10-26T23:19:00+00:00"
         },
         {
             "name": "liberusoftware/notifications",
