@@ -154,6 +154,7 @@
     @if ($directory !== [])
         <x-bu::more-menu :groups="$directory" />
     @endif
+    <x-bu::about />
     @auth
         @livewire('bu::safety-sheet')
     @endauth
