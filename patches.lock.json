@@ -150,7 +150,7 @@
                 "package": "liberusoftware/module-social-network-feed-filament",
                 "description": "Following feed page, comment threads and the private photo route; mark as a feature module",
                 "url": "patches/social-network-feed-filament.patch",
-                "sha256": "155cfb76f035aa8fae5286ccd99e530a5d6bd78004a3ce52fc8d9677f334c90f",
+                "sha256": "ad03d7b3113a741412a2994685a216987ed3b59929aa4a524448529e3bf61800",
                 "depth": 1,
                 "extra": {
                     "provenance": "root"
@@ -198,7 +198,7 @@
                 "package": "liberusoftware/module-social-network-messaging-filament",
                 "description": "Resolve the conversations page methods through the container when rendering",
                 "url": "patches/social-network-messaging-filament.patch",
-                "sha256": "dee0cef1389e141f7f7dd6c706b322eff8eadb80609dbbe1c1bffcc55582186c",
+                "sha256": "fa5748899ea53bb8b792625e4ba35da4a466080e956061878b535878161f12f1",
                 "depth": 1,
                 "extra": {
                     "provenance": "root"
@@ -234,7 +234,7 @@
                 "package": "liberusoftware/module-social-network-notifications-filament",
                 "description": "Readable notifications list that links comment notifications to their post",
                 "url": "patches/social-network-notifications-filament.patch",
-                "sha256": "c31bf4aa3ac6a549b7bd6818086a0b94f5c10cd97dd6092b1fc3580b18be09c3",
+                "sha256": "d7d363cc16d6bacc46eef4d3bfd6df5348d09dd0d820508c5a7da8d1539f41a7",
                 "depth": 1,
                 "extra": {
                     "provenance": "root"
