@@ -19,9 +19,14 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    if (event.request.mode !== 'navigate') {
+    if (event.request.mode === 'navigate') {
+        event.respondWith(fetch(event.request).catch(() => caches.match('/offline')));
+
         return;
     }
 
-    event.respondWith(fetch(event.request).catch(() => caches.match('/offline')));
+    // The offline page's own icon is a sub-request, so it has to come from the cache as well.
+    if (OFFLINE.includes(new URL(event.request.url).pathname)) {
+        event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+    }
 });
