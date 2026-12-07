@@ -295,7 +295,7 @@ describe('a restricted member', function () {
         $this->get(route('bu.account.status'))->assertOk()
             ->assertSee('Your account is paused')->assertSee('You were unkind to people in a group.')->assertSee('December 14, 2030')
             ->assertSee('Rowan')->assertDontSee('Harassed two members')
-            ->assertSee('mailto:contact@busocial.net', false)->assertSee('only an appeal sent here counts');
+            ->assertSee('mailto:contact@beusocial.com', false)->assertSee('only an appeal sent here counts');
     });
 
     it('cannot get into the admin panels or the dashboard either', function () {
