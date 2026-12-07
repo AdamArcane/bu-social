@@ -79,6 +79,7 @@
     @include('bu::partials.meta')
     <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
     <link rel="apple-touch-icon" href="{{ asset(config('bu.brand.touch_icon')) }}">
+    @include('bu::partials.pwa')
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:400,400i,500,600|instrument-sans:400,500,600&display=swap">
     <link rel="preload" as="image" href="{{ asset('images/bu-lighthouse.webp') }}" fetchpriority="high">

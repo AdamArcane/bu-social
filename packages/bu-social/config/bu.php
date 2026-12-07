@@ -27,6 +27,12 @@ return [
         'touch_icon' => env('BU_BRAND_TOUCH_ICON', 'images/brand/apple-touch-icon.png'),
         'logo' => env('BU_BRAND_LOGO', 'images/brand/bu-social-logo.png'),
 
+        // The installed app: square icons on the cream background. The maskable one keeps the mark
+        // inside the centre 60% so phones can crop it to a circle or squircle.
+        'app_icon' => env('BU_BRAND_APP_ICON', 'images/brand/icon-512.png'),
+        'app_icon_small' => env('BU_BRAND_APP_ICON_SMALL', 'images/brand/icon-192.png'),
+        'app_icon_maskable' => env('BU_BRAND_APP_ICON_MASKABLE', 'images/brand/icon-maskable-512.png'),
+
         // 1200×630 card that link previews (iMessage, Slack, Facebook) show for the site.
         'share_image' => env('BU_BRAND_SHARE_IMAGE', 'images/brand/bu-social-share.jpg'),
     ],

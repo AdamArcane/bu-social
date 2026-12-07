@@ -3,6 +3,7 @@
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
 use bu\Social\Http\Controllers\PostPhotoController;
+use bu\Social\Http\Controllers\ManifestController;
 use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Http\Middleware\EnsureOnboarded;
@@ -65,6 +66,10 @@ Route::middleware('web')->group(function (): void {
     Route::view('/guidelines', 'bu::pages.guidelines')->name('bu.guidelines');
     Route::view('/support', 'bu::pages.support')->name('bu.support');
     Route::get('/support-us', SupportUsController::class)->name('bu.support-us');
+
+    // The installed app: its manifest, and the page the service worker shows when there is no connection.
+    Route::get('/manifest.webmanifest', ManifestController::class)->name('bu.manifest');
+    Route::view('/offline', 'bu::pages.offline')->name('bu.offline');
 
     // An invite link. Throttled per visitor so codes cannot be guessed at speed.
     Route::get('/i/{code}', [InviteController::class, 'show'])->where('code', '[A-Za-z0-9]{1,32}')
