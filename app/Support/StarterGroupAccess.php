@@ -34,6 +34,9 @@ final class StarterGroupAccess
      */
     public static function visibleAuthors(Builder $query, Profile $profile): Builder
     {
-        return $query->whereHas('profile', fn (Builder $author) => MemberProfileAccess::withoutBlocks($author, $profile));
+        return $query->whereHas('profile', function (Builder $author) use ($profile): void {
+            $author->where('lifecycle_state', 'active');
+            MemberProfileAccess::withoutBlocks($author, $profile);
+        });
     }
 }

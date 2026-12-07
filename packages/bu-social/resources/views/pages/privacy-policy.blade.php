@@ -43,8 +43,15 @@
     </section>
 
     <section>
+        <h2>{{ __('If your account is paused or closed') }}</h2>
+        <p>{{ __('When a moderator pauses or closes an account, we keep a record of it: who it was, what the moderator saw and told you, the dates, and anything you write to us in an appeal and our written answer. Only administrators can read it. We keep it so we can be fair, answer your appeal, and show what we did.') }}</p>
+        <p>{{ __('For a closed account we also keep a one-way scramble (a hash) of your email address. Nobody can read your address from it. It only lets us recognise that address if it is used to sign up again, so the closure holds.') }}</p>
+        <p>{{ __('We delete the record of a pause, with its appeals, twelve months after the pause ends. Records of a closure, and the hash, are kept for as long as the closure stands, so that it can hold. If we lift a closure, the hash no longer blocks anything.') }}</p>
+    </section>
+
+    <section>
         <h2>{{ __('How long we keep it') }}</h2>
-        <p>{{ __('For as long as you have an account. When you delete your account, your profile, posts, photos and messages you sent are deleted. Conversations you started are removed for everyone in them. Server logs and backups are cleared on a rolling schedule.') }}</p>
+        <p>{{ __('For as long as you have an account. When you delete your account, your profile, posts, photos and messages you sent are deleted. Conversations you started are removed for everyone in them. Server logs and backups are cleared on a rolling schedule. The one thing that can remain is the record of a closure, as described above.') }}</p>
     </section>
 
     <section>

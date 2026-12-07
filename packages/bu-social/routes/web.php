@@ -1,12 +1,13 @@
 <?php
 
+use bu\Social\Http\Controllers\AccountStatusLinkController;
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
 use bu\Social\Http\Controllers\ManifestController;
 use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\SupportUsController;
-use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Http\Middleware\EnsureOnboarded;
+use bu\Social\Livewire\AccountStatus;
 use bu\Social\Livewire\Conversation;
 use bu\Social\Livewire\Discussion;
 use bu\Social\Livewire\EditProfile;
@@ -31,7 +32,7 @@ use bu\Social\Livewire\Settings;
 use bu\Social\Livewire\Welcome;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureNotSuspended::class, EnsureOnboarded::class])
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureOnboarded::class])
     ->group(function (): void {
         Route::livewire('/home', Home::class)->name('bu.home');
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post');
@@ -60,7 +61,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
     });
 
 // First arrival: outside EnsureOnboarded, since this is where that middleware sends people.
-Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureNotSuspended::class])
+Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session')])
     ->group(function (): void {
         Route::livewire('/welcome', Welcome::class)->name('bu.welcome');
     });
@@ -73,6 +74,11 @@ Route::middleware('web')->group(function (): void {
     Route::view('/privacy-policy', 'bu::pages.privacy-policy')->name('bu.privacy-policy');
     Route::view('/contact', 'bu::pages.contact')->name('bu.contact');
     Route::get('/support-us', SupportUsController::class)->name('bu.support-us');
+
+    // Where a paused or closed member lands. Nobody is signed in: the session remembers who they are,
+    // set by the refused sign-in or by the signed link in the email we sent them.
+    Route::livewire('/account/status', AccountStatus::class)->name('bu.account.status');
+    Route::get('/account/status/open', AccountStatusLinkController::class)->middleware('signed')->name('bu.account.status.open');
 
     // The installed app: its manifest, and the page the service worker shows when there is no connection.
     Route::get('/manifest.webmanifest', ManifestController::class)->name('bu.manifest');

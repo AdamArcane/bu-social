@@ -1,4 +1,4 @@
-@props(['type', 'id', 'handle' => '', 'name' => '', 'muted' => false, 'align' => 'right', 'own' => false])
+@props(['type', 'id', 'handle' => '', 'name' => '', 'muted' => false, 'align' => 'right', 'own' => false, 'restrict' => false])
 {{--
     The "..." menu on a post, discussion, reply, profile or group: report it, mute or block its
     author, or, for a group, keep its talk out of your feed. On your own post it offers deleting.
@@ -14,6 +14,7 @@
             ['report', 'flag', $type === 'profile' ? __('Report :name', ['name' => $who]) : __('Report this :noun', ['noun' => __($type)])],
             $handle !== '' ? ['mute', 'bell-off', __('Mute :name', ['name' => $who])] : null,
             $handle !== '' ? ['block', 'ban', __('Block :name', ['name' => $who])] : null,
+            $restrict ? ['restrict', 'shield', __('Pause or close account')] : null,
         ])),
     };
 @endphp
@@ -36,13 +37,13 @@
          ])>
         @foreach ($items as [$action, $icon, $label])
             <button type="button" role="menuitem"
-                    x-on:click="open = false; $dispatch('bu-safety-opening', { action: @js($action) }); Livewire.dispatch('bu-safety', { action: @js($action), ...@js($payload) })"
+                    x-on:click="open = false; @if ($action === 'restrict') Livewire.dispatch('bu-restrict-open') @else $dispatch('bu-safety-opening', { action: @js($action) }); Livewire.dispatch('bu-safety', { action: @js($action), ...@js($payload) }) @endif"
                     @class([
                         'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
-                        'text-warm-text hover:bg-warm-soft/60' => in_array($action, ['block', 'delete-post'], true),
-                        'text-ink hover:bg-surface-sunken/70' => ! in_array($action, ['block', 'delete-post'], true),
+                        'text-warm-text hover:bg-warm-soft/60' => in_array($action, ['block', 'delete-post', 'restrict'], true),
+                        'text-ink hover:bg-surface-sunken/70' => ! in_array($action, ['block', 'delete-post', 'restrict'], true),
                     ])>
-                <x-bu::icon :name="$icon" @class(['size-4', 'text-ink-muted' => ! in_array($action, ['block', 'delete-post'], true)]) />
+                <x-bu::icon :name="$icon" @class(['size-4', 'text-ink-muted' => ! in_array($action, ['block', 'delete-post', 'restrict'], true)]) />
                 <span class="truncate">{{ $label }}</span>
             </button>
         @endforeach

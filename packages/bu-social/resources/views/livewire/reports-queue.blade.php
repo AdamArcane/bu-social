@@ -1,6 +1,6 @@
 @php
     $kinds = ['post' => __('Post'), 'discussion' => __('Group discussion'), 'reply' => __('Group reply'), 'profile' => __('Profile'), 'message' => __('Message')];
-    $outcomes = ['dismiss' => __('Dismissed'), 'remove' => __('Removed'), 'suspend' => __('Account suspended')];
+    $outcomes = ['dismiss' => __('Dismissed'), 'remove' => __('Removed'), 'suspend' => __('Account paused'), 'ban' => __('Account closed')];
     $personName = fn ($profile) => $profile?->getRelation('user')?->getAttribute('name') ?: ($profile?->handle ? '@'.$profile->handle : __('Someone who has left'));
 @endphp
 <div>
@@ -87,7 +87,7 @@
                 @endif
 
                 @if ($report->state === 'open')
-                    <div class="mt-4 space-y-3" x-data="{ takingDown: false }">
+                    <div class="mt-4 space-y-3" x-data="{ takingDown: false, restricting: false }">
                         <label for="note-{{ $id }}" class="sr-only">{{ __('Private note') }}</label>
                         <input id="note-{{ $id }}" type="text" wire:model="notes.{{ $id }}" maxlength="500" placeholder="{{ __('Private note for the record (optional)') }}" class="cs-input text-sm">
                         <div class="flex flex-wrap items-center justify-end gap-2">
@@ -102,13 +102,17 @@
                                     <x-bu::icon name="trash" class="size-4" /> {{ __('Remove') }}
                                 </button>
                             @endif
-                            @if ($report->target_author_profile_id && ($report->targetAuthor?->lifecycle_state ?? 'active') !== 'suspended')
-                                <button type="button" wire:click="decide('{{ $id }}', 'suspend')" wire:confirm="{{ __('Suspend :name? They will be signed out and unable to use the site.', ['name' => $personName($report->targetAuthor)]) }}"
-                                        wire:loading.attr="disabled" class="cs-btn cs-btn--danger">
-                                    <x-bu::icon name="ban" class="size-4" /> {{ __('Suspend') }}
+                            @if ($report->target_author_profile_id && ($report->targetAuthor?->lifecycle_state ?? 'active') === 'active')
+                                <button type="button" x-on:click="restricting = ! restricting" x-bind:aria-expanded="restricting" aria-controls="restrict-{{ $id }}" class="cs-btn cs-btn--danger">
+                                    <x-bu::icon name="ban" class="size-4" /> {{ __('Pause or close account') }}
                                 </button>
                             @endif
                         </div>
+                        @if ($report->target_author_profile_id && ($report->targetAuthor?->lifecycle_state ?? 'active') === 'active')
+                            <div x-cloak x-show="restricting" x-transition.opacity.duration.200ms id="restrict-{{ $id }}" class="rounded-2xl border border-line/70 bg-canvas/60 p-4">
+                                @livewire('bu::restrict-member', ['profileId' => $report->target_author_profile_id, 'reportId' => $id], key('restrict-'.$id))
+                            </div>
+                        @endif
                         @if ($report->target_type === 'post' && $entry['exists'])
                             <div x-cloak x-show="takingDown" x-transition.opacity.duration.200ms id="takedown-{{ $id }}" class="rounded-2xl border border-line/70 bg-canvas/60 p-4">
                                 <label for="reason-{{ $id }}" class="cs-label">

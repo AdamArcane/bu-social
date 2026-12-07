@@ -29,6 +29,9 @@ final class ActivityMail extends Mailable implements ShouldQueue
         return new Content(markdown: 'bu::mail.activity', with: [
             'line' => $this->alert->line,
             'url' => $this->alert->url,
+            'detail' => $this->alert->detail,
+            'cta' => $this->alert->cta ?? __('Take a look'),
+            'mandatory' => $this->alert->kind->isMandatory(),
             'kind' => $this->alert->kind->label(),
             'settingsUrl' => route('bu.settings.notifications'),
             'brand' => config('bu.brand.name'),

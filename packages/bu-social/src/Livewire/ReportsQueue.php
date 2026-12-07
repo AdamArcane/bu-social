@@ -9,6 +9,7 @@ use bu\Social\Safety\Moderators;
 use bu\Social\Safety\Report;
 use bu\Social\Safety\Reports;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -49,6 +50,10 @@ final class ReportsQueue extends Component
         $moderation->decide(auth()->user(), $report, $action, $this->notes[$reportId] ?? null, $this->reasons[$reportId] ?? null);
         unset($this->notes[$reportId], $this->reasons[$reportId]);
     }
+
+    /** A member was paused or closed from one of the forms below: the report it settled is no longer waiting. */
+    #[On('bu-member-restricted')]
+    public function restricted(): void {}
 
     public function render(Moderation $moderation): View
     {

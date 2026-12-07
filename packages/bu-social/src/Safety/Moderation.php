@@ -6,6 +6,9 @@ namespace bu\Social\Safety;
 
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
+use bu\Social\Accounts\AccountRestrictions;
+use bu\Social\Accounts\Restriction;
+use bu\Social\Accounts\RestrictionTerms;
 use bu\Social\Feed\PostRemovals;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
@@ -19,16 +22,19 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
  */
 final class Moderation
 {
-    public const ACTIONS = ['dismiss', 'remove', 'suspend'];
+    public const ACTIONS = ['dismiss', 'remove', 'suspend', 'ban'];
 
-    public function __construct(private PostRemovals $posts) {}
+    public function __construct(private PostRemovals $posts, private AccountRestrictions $accounts) {}
 
-    /** $reason is what the author of a removed post is told; $note stays private to the record. */
-    public function decide(Authenticatable $moderator, Report $report, string $action, ?string $note = null, ?string $reason = null): void
+    /**
+     * $reason is what the author of a removed post is told; $note stays private to the record. Suspending
+     * or banning needs $terms: the reasons and, for a suspension, the day it ends.
+     */
+    public function decide(Authenticatable $moderator, Report $report, string $action, ?string $note = null, ?string $reason = null, ?RestrictionTerms $terms = null): void
     {
         abort_unless(Moderators::allows($moderator), 403);
 
-        $this->settle($moderator, $report, $action, $note, $reason);
+        $this->settle($moderator, $report, $action, $note, $reason, $terms);
     }
 
     /**
@@ -37,21 +43,23 @@ final class Moderation
      */
     public function decideInGroup(Authenticatable $moderator, Report $report, string $action, ?string $note = null): void
     {
-        abort_unless(in_array($report->target_type, ['discussion', 'reply'], true) && $action !== 'suspend', 422);
+        abort_unless(in_array($report->target_type, ['discussion', 'reply'], true) && ! in_array($action, ['suspend', 'ban'], true), 422);
 
         $this->settle($moderator, $report, $action, $note);
     }
 
-    private function settle(Authenticatable $moderator, Report $report, string $action, ?string $note, ?string $reason = null): void
+    private function settle(Authenticatable $moderator, Report $report, string $action, ?string $note, ?string $reason = null, ?RestrictionTerms $terms = null): void
     {
         abort_unless(in_array($action, self::ACTIONS, true), 422);
         abort_if($action === 'remove' && ! $this->canRemove($report), 422);
-        abort_if($action === 'suspend' && $report->target_author_profile_id === null, 422);
+        $restricts = in_array($action, ['suspend', 'ban'], true);
+        abort_if($restricts && ($report->target_author_profile_id === null || $terms === null), 422);
+        abort_if($restricts && $terms?->kind !== ($action === 'ban' ? Restriction::BAN : Restriction::SUSPENSION), 422);
 
-        DB::transaction(function () use ($moderator, $report, $action, $note, $reason): void {
+        DB::transaction(function () use ($moderator, $report, $action, $note, $reason, $terms): void {
             match ($action) {
                 'remove' => $this->remove($moderator, $report, $reason),
-                'suspend' => Profile::query()->whereKey($report->target_author_profile_id)->update(['lifecycle_state' => 'suspended']),
+                'suspend', 'ban' => $this->accounts->restrict($moderator, Profile::query()->findOrFail($report->target_author_profile_id), $terms),
                 'dismiss' => null,
             };
 

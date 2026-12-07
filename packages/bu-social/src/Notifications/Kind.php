@@ -16,6 +16,25 @@ enum Kind: string
     case Comments = 'comments';
     case Groups = 'groups';
 
+    /** Notices about the member's own account. Never tunable: they are always emailed. */
+    case Account = 'account';
+
+    /**
+     * The kinds a member chooses channels for.
+     *
+     * @return list<self>
+     */
+    public static function tunable(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $kind): bool => ! $kind->isMandatory()));
+    }
+
+    /** Whether this is sent by email whatever the member chose, because they need to know. */
+    public function isMandatory(): bool
+    {
+        return $this === self::Account;
+    }
+
     public function label(): string
     {
         return match ($this) {
@@ -24,6 +43,7 @@ enum Kind: string
             self::Likes => __('Likes'),
             self::Comments => __('Comments and replies'),
             self::Groups => __('Group join decisions'),
+            self::Account => __('Account notices'),
         };
     }
 
@@ -35,17 +55,23 @@ enum Kind: string
             self::Likes => __('They gather into one, and only ever show in the app, so they never pile up in your inbox.'),
             self::Comments => __('When someone answers your post or your comment.'),
             self::Groups => __('When a group answers your request to join.'),
+            self::Account => __('When a moderator pauses or closes your account, or answers an appeal.'),
         };
     }
 
     /**
-     * Likes are the only kind that never leave the app: they arrive too often to be anything but noise.
+     * Likes never leave the app, since they arrive too often to be anything but noise. Account notices
+     * only ever leave it: whoever they are about cannot sign in to read them.
      *
      * @return list<Channel>
      */
     public function channels(): array
     {
-        return $this === self::Likes ? [Channel::InApp] : Channel::cases();
+        return match ($this) {
+            self::Likes => [Channel::InApp],
+            self::Account => [Channel::Email],
+            default => Channel::cases(),
+        };
     }
 
     /** Everything is quiet except the app itself until the member asks for more. */
@@ -63,6 +89,7 @@ enum Kind: string
             self::Likes => __('Someone liked your post.'),
             self::Comments => __('You have a new comment.'),
             self::Groups => __('A group has answered your request.'),
+            self::Account => __('There is news about your account.'),
         };
     }
 }

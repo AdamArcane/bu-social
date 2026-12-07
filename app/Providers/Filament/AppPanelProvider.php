@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\ModulePlugins;
 use App\Support\PanelNavigation;
+use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Http\Middleware\RedirectOldFeed;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -70,6 +71,7 @@ class AppPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 SetLocale::class,
+                EnsureNotSuspended::class,
                 SecurityHeaders::class,
             ])
             ->plugins(app(ModulePlugins::class)->forPanel('app'))
