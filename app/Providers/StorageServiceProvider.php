@@ -17,7 +17,7 @@ class StorageServiceProvider extends ServiceProvider
         // mismatches. This workaround passes verify => false directly to the S3Client options.
         //
         // Production MUST NOT use this: set AWS_VERIFY_SSL=true or omit it (defaults to true).
-        if (config('filesystems.disks.r2.http.verify') === false) {
+        if (config('filesystems.disks.r2.options.verify') === false) {
             app('filesystem')->extend('s3', function ($app, $config) {
                 $options = [
                     'version' => 'latest',
