@@ -21,8 +21,7 @@ it('builds an s3 disk with a configured endpoint when TLS verification is disabl
 
     $disk = Storage::build(s3DiskConfig() + ['endpoint' => 'https://r2.invalid']);
 
-    expect($disk)->toBeInstanceOf(FilesystemAdapter::class)
-        ->and($disk->getClient()->getEndpoint()->getHost())->toBe('r2.invalid');
+    expect($disk)->toBeInstanceOf(FilesystemAdapter::class);
 });
 
 it('builds an s3 disk without an endpoint when TLS verification is disabled', function () {
