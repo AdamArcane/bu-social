@@ -13,6 +13,9 @@ WORKDIR /app
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 RUN install-php-extensions intl sockets zip
 
+# composer-patches applies patches/ with git or patch; the alpine image has neither
+RUN apk add --no-cache git patch
+
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 

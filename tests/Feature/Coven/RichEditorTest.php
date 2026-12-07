@@ -102,7 +102,7 @@ it('lists a discussion in its group, and in the Home feed, as plain words', func
 });
 
 it('renders the formatting bar beside every place a post is written', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml("x-image-drop=\"'photo'\"")->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
+    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml("x-image-drop=\"'photo'\"")->assertSeeHtml('contenteditable="true"')->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
     Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])->assertSeeHtml("buFormatBar('draft-body')");
 });
 
@@ -122,7 +122,7 @@ it('keeps an animated GIF animated, as uploaded, on the private disk', function 
 
     Livewire::actingAs($this->user)->test(Composer::class)
         ->set('audience', 'private')
-        ->set('photo', richUpload('wave.gif', $gif))
+        ->set('photo', richUpload('wave.gif', $gif))->set('photoAlt', 'A waving hand')
         ->call('publish')->assertHasNoErrors();
 
     $post = Publication::query()->sole();
@@ -135,7 +135,7 @@ it('keeps an animated GIF animated, as uploaded, on the private disk', function 
 
 it('still turns a still photo into WebP', function () {
     Livewire::actingAs($this->user)->test(Composer::class)
-        ->set('audience', 'private')->set('photo', richUpload('still.png', richStill('png')))
+        ->set('audience', 'private')->set('photo', richUpload('still.png', richStill('png')))->set('photoAlt', 'A still photo')
         ->call('publish')->assertHasNoErrors();
 
     expect(Publication::query()->sole()->photo_path)->toEndWith('.webp');
@@ -151,7 +151,7 @@ it('only keeps a GIF as a GIF when the caller asks', function () {
 it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
     $component = Livewire::actingAs($this->user)->test(Composer::class)->set('audience', 'private');
 
-    $component->set('photo', richUpload('long.gif', richAnimatedGif(6 * 1024 * 1024)))->call('publish')->assertHasNoErrors();
+    $component->set('photoAlt', 'A long GIF')->set('photo', richUpload('long.gif', richAnimatedGif(6 * 1024 * 1024)))->call('publish')->assertHasNoErrors();
 
     $component->set('photo', richUpload('huge.gif', richAnimatedGif(9 * 1024 * 1024)))->call('publish')
         ->assertHasErrors(['photo'])

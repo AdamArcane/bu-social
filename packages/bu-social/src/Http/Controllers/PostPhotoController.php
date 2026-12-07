@@ -6,6 +6,7 @@ namespace bu\Social\Http\Controllers;
 
 use bu\Social\Feed\VisiblePosts;
 use bu\Social\Support\ImageStore;
+use finfo;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,7 +24,11 @@ final class PostPhotoController
         $disk = $images->disk(private: true);
         abort_unless($disk->exists($publication->photo_path), 404);
 
-        $contentType = $disk->mimeType($publication->photo_path);
+        // From the file's own first bytes: the disk's mimeType() falls back to the extension for
+        // anything it cannot place, so a text file named .webp would be served as an image.
+        $stream = $disk->readStream($publication->photo_path);
+        $contentType = (new finfo(FILEINFO_MIME_TYPE))->buffer((string) fread($stream, 64));
+        fclose($stream);
         abort_unless(in_array($contentType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true), 404);
 
         return $disk->response($publication->photo_path, headers: [

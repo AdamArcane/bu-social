@@ -11,7 +11,7 @@
     $reports = Navigation::reportsQueue($user);
 @endphp
 <div x-data="{ open: false }" x-on:keydown.escape.window="open = false" x-on:click.outside="open = false" {{ $attributes->class('relative') }}>
-    <button type="button"
+    <button type="button" x-ref="trigger"
             x-on:click="open = ! open"
             x-bind:aria-expanded="open"
             aria-haspopup="menu"
@@ -78,6 +78,11 @@
                 @endif
             </a>
         @endif
+        <button type="button" role="menuitem" x-on:click="open = false; $dispatch('bu-about', { opener: $refs.trigger })" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+            <x-bu::icon name="info" class="size-4 text-ink-muted" />
+            <span class="flex-1">{{ __('About :brand', ['brand' => config('bu.brand.name')]) }}</span>
+            <span class="text-xs tabular-nums text-ink-faint">v{{ app(\bu\Social\Releases\Releases::class)->version() }}</span>
+        </button>
         <x-bu::install-app />
         <div class="my-1 h-px bg-line"></div>
         <x-bu::theme-switch compact class="px-1.5 py-1" />

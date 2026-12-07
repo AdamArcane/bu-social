@@ -6,6 +6,7 @@ use bu\Social\Support\Avatar;
 use bu\Social\Support\ImageStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
@@ -85,7 +86,7 @@ it('uses the disk named in config, for avatars and for private photos', function
 });
 
 it('serves an avatar from the configured disk, using its public url', function () {
-    Storage::fake('media-public');
+    Storage::fake('media-public', ['url' => 'https://cdn.example.test/media-public']);
     config(['bu.media.disk' => 'media-public']);
     $user = buMember();
     $profile = app(ProfileRepository::class)->forUser($user->getKey());
@@ -93,7 +94,7 @@ it('serves an avatar from the configured disk, using its public url', function (
 
     $url = Avatar::url($profile->refresh(), $user);
 
-    expect($url)->toContain('avatars/a.webp')->and($url)->toContain('media-public');
+    expect($url)->toBe('https://cdn.example.test/media-public/avatars/a.webp');
 });
 
 it('stores a profile photo through the resizer and removes the previous one', function () {
@@ -147,9 +148,10 @@ it('answers 404 when the photo file has gone missing or is not an image', functi
     $user = buMember();
     $profile = app(ProfileRepository::class)->forUser($user->getKey());
     $post = Publication::query()->create([
-        'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'state' => 'published',
-        'audience' => 'private', 'body' => 'hi', 'published_at' => now()->subMinute(), 'photo_path' => 'following-photos/gone.webp',
+        'id' => (string) Str::uuid(), 'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'state' => 'published',
+        'audience' => 'private', 'body' => 'hi', 'published_at' => now()->subMinute(),
     ]);
+    $post->forceFill(['photo_path' => 'following-photos/gone.webp'])->save();
     $url = route('bu.post.photo', ['post' => $post->getKey()]);
 
     $this->actingAs($user)->get($url)->assertNotFound();
@@ -176,9 +178,10 @@ it('defines the private R2 disk as its own bucket with no public url, and serves
     $profile = app(ProfileRepository::class)->forUser($user->getKey());
     $path = app(ImageStore::class)->store(bu_upload('a.jpg', bu_jpeg_with_metadata(800, 600)), 'following-photos', 'photo', private: true);
     $post = Publication::query()->create([
-        'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'state' => 'published',
-        'audience' => 'private', 'body' => 'hi', 'published_at' => now()->subMinute(), 'photo_path' => $path,
+        'id' => (string) Str::uuid(), 'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'state' => 'published',
+        'audience' => 'private', 'body' => 'hi', 'published_at' => now()->subMinute(),
     ]);
+    $post->forceFill(['photo_path' => $path])->save();
 
     Storage::disk('r2-private')->assertExists($path);
     $this->actingAs($user)->get(route('bu.post.photo', ['post' => $post->getKey()]))->assertOk();
