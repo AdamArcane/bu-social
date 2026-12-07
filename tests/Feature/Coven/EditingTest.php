@@ -259,6 +259,20 @@ describe('the photo on an edited post', function () {
         Storage::disk('local')->assertMissing($old);
     });
 
+    it('does not keep a new photo when the post is gone by the time it is saved', function () {
+        $post = editPhotoPost($this->rowan);
+        $kept = Storage::disk('local')->allFiles();
+
+        $page = Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
+            ->set('photo', UploadedFile::fake()->image('b.jpg', 300, 200))
+            ->set('photoAlt', 'A second photo');
+        $post->delete();
+
+        editRefused(fn () => $page->call('update'), 404);
+
+        expect(Storage::disk('local')->allFiles())->toEqualCanonicalizing($kept);
+    });
+
     it('drops a new photo it could not use and leaves the post as it was', function () {
         $post = editPhotoPost($this->rowan);
 
