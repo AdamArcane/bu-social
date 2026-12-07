@@ -1,8 +1,8 @@
 <div>
     <div class="px-4 pt-5 sm:px-0 lg:pt-8">
-        <a href="{{ route('bu.settings.profile') }}" wire:navigate
+        <a href="{{ route('bu.settings') }}" wire:navigate
            class="-ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
-            <x-bu::icon name="chevron-down" class="size-4 rotate-90" /> {{ __('Edit profile') }}
+            <x-bu::icon name="chevron-down" class="size-4 rotate-90" /> {{ __('Settings') }}
         </a>
         <h1 class="mt-3 font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Notifications') }}</h1>
         <p class="mt-1 max-w-prose text-sm leading-relaxed text-ink-muted">{{ __('Choose what reaches you, and where. The app is always the quiet default. Email and your phone are only there if you ask for them. Anyone you mute or block never reaches you on any of them.') }}</p>

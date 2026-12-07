@@ -227,8 +227,9 @@ describe('push', function () {
 });
 
 describe('the settings page', function () {
-    it('is reached from Edit profile', function () {
-        Livewire::actingAs($this->ownerUser)->test(EditProfile::class)->assertSee(route('bu.settings.notifications'), false);
+    it('is reached from Settings, not from Edit profile', function () {
+        $this->actingAs($this->ownerUser)->get(route('bu.settings'))->assertOk()->assertSee(route('bu.settings.notifications'), false);
+        $this->get(route('bu.settings.profile'))->assertOk()->assertDontSee(route('bu.settings.notifications'), false);
     });
 
     it('saves each switch as it moves', function () {

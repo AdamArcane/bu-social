@@ -103,6 +103,14 @@ it('sends the old /app Edit profile page and the account menu to the shell page'
     $this->get(route('bu.home'))->assertSee(route('bu.settings.profile'), false);
 });
 
+it('keeps Edit profile to profile fields, with no list of other settings', function () {
+    $this->get(route('bu.settings.profile'))->assertOk()
+        ->assertDontSee('More settings')
+        ->assertDontSee('Notifications')
+        ->assertDontSee('Delete your account')
+        ->assertDontSee('buLiveSwitch', false);
+});
+
 it('keeps guests out', function () {
     auth()->logout();
 

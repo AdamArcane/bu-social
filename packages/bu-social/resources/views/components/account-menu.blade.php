@@ -1,13 +1,11 @@
 @props(['placement' => 'up'])
 @php
     use bu\Social\Support\Navigation;
-    use Illuminate\Support\Facades\Route;
     $user = auth()->user();
     $profileUrl = Navigation::ownProfileUrl();
     $settingsUrl = Navigation::settingsUrl();
-    $accountUrl = Navigation::accountUrl();
+    $hubUrl = Navigation::settingsHubUrl();
     $adminUrl = Navigation::adminUrl($user);
-    $safetyUrl = Navigation::safetySettingsUrl();
     $reports = Navigation::reportsQueue($user);
 @endphp
 <div x-data="{ open: false }" x-on:keydown.escape.window="open = false" x-on:click.outside="open = false" {{ $attributes->class('relative') }}>
@@ -50,19 +48,9 @@
                 <x-bu::icon name="pen" class="size-4 text-ink-muted" /> {{ __('Edit profile') }}
             </a>
         @endif
-        @if (Route::has('bu.privacy'))
-            <a href="{{ route('bu.privacy') }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
-                <x-bu::icon name="circle-dot" class="size-4 text-ink-muted" /> {{ __('Privacy and your Circle') }}
-            </a>
-        @endif
-        @if ($accountUrl)
-            <a href="{{ $accountUrl }}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
-                <x-bu::icon name="lock" class="size-4 text-ink-muted" /> {{ __('Account & security') }}
-            </a>
-        @endif
-        @if ($safetyUrl)
-            <a href="{{ $safetyUrl }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
-                <x-bu::icon name="ban" class="size-4 text-ink-muted" /> {{ __('Muted and blocked') }}
+        @if ($hubUrl)
+            <a href="{{ $hubUrl }}" wire:navigate role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                <x-bu::icon name="settings" class="size-4 text-ink-muted" /> {{ __('Settings') }}
             </a>
         @endif
         @if ($reports)

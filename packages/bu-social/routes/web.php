@@ -27,6 +27,7 @@ use bu\Social\Livewire\Post;
 use bu\Social\Livewire\Privacy;
 use bu\Social\Livewire\ReportsQueue;
 use bu\Social\Livewire\SafetySettings;
+use bu\Social\Livewire\Settings;
 use bu\Social\Livewire\Welcome;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::get('/posts/{post}/photo', PostPhotoController::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.photo');
         Route::livewire('/people', People::class)->name('bu.people');
         Route::livewire('/privacy', Privacy::class)->name('bu.privacy');
+        Route::livewire('/settings', Settings::class)->name('bu.settings');
         Route::livewire('/settings/profile', EditProfile::class)->name('bu.settings.profile');
         Route::livewire('/groups', Groups::class)->name('bu.groups');
         Route::livewire('/groups/{group}', Group::class)->where('group', '[a-z0-9-]+')->name('bu.groups.show');

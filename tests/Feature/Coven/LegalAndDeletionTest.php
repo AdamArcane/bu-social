@@ -29,11 +29,11 @@ it('links the Terms and Privacy Policy from sign-up and from the footer links', 
     $this->get('/')->assertSee(route('bu.terms'), false)->assertSee(route('bu.privacy-policy'), false);
 });
 
-it('offers account deletion from Edit profile, down to the delete section', function () {
+it('offers account deletion from Settings, down to the delete section', function () {
     $member = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
     $this->actingAs($member);
 
-    $this->get(route('bu.settings.profile'))->assertSee(route('profile.show').'#delete-account', false)->assertSee('Delete your account');
+    $this->get(route('bu.settings'))->assertSee(route('profile.show').'#delete-account', false)->assertSee('Delete your account');
     $this->get(route('profile.show'))->assertSee('id="delete-account"', false);
 });
 

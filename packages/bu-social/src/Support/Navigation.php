@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace bu\Social\Support;
 
-use App\Support\PanelNavigation;
 use bu\Social\Donations\Donations;
 use bu\Social\Messaging\Inbox;
 use bu\Social\Safety\Moderators;
 use bu\Social\Safety\Report;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Liberu\SocialNetwork\Notifications\Filament\Pages\Notifications;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
@@ -60,40 +58,8 @@ final class Navigation
     }
 
     /**
-     * Routes the shell already covers, so "More" does not offer them twice.
-     *
-     * @var list<string>
-     */
-    private const DIRECTORY_COVERED = [
-        'filament.app.pages.home-feed',
-        'filament.app.pages.member-search',
-        'filament.app.pages.starter-groups',
-        'filament.app.pages.entries',
-        'filament.app.pages.notifications',
-        'filament.app.pages.conversations',
-        'filament.app.pages.edit-profile',
-        'filament.app.pages.publications',
-    ];
-
-    /**
-     * Friendlier names for the /app panel's navigation groups.
-     *
-     * @var array<string, string>
-     */
-    private const DIRECTORY_GROUPS = [
-        'Discover' => 'Discover',
-        'Communicate' => 'Connect',
-        'Create' => 'Create',
-        'Workspace' => 'Insights',
-        'Moderation' => 'Safety',
-        'Settings' => 'Settings',
-        'Account & Team' => 'Account',
-    ];
-
-    /**
-     * Everything else the /app panel offers this member, in the panel's own groups. It reads the
-     * panel's navigation, so a module page appears here as soon as its module is enabled, and only
-     * when the member can open it.
+     * What "More" offers: the member's own private pages, then help. Settings live in the account
+     * menu, and the old /app panel's pages are not offered until they are built for members.
      *
      * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
      */
@@ -103,63 +69,7 @@ final class Navigation
             return [];
         }
 
-        try {
-            $panel = Filament::getPanel('app');
-        } catch (Throwable) {
-            return self::help(url()->current());
-        }
-
-        $previous = Filament::getCurrentPanel();
-
-        try {
-            Filament::setCurrentPanel($panel);
-
-            // The panel assigns its groups while booting, which a shell request never does.
-            if (class_exists(PanelNavigation::class)) {
-                app(PanelNavigation::class)->configure($panel);
-            }
-
-            $groups = $panel->getNavigation();
-        } catch (Throwable) {
-            return self::help(url()->current());
-        } finally {
-            Filament::setCurrentPanel($previous);
-        }
-
-        $covered = array_map(
-            fn (string $route): string => route($route),
-            array_values(array_filter(self::DIRECTORY_COVERED, fn (string $route): bool => Route::has($route))),
-        );
-        $current = url()->current();
-        $directory = [];
-
-        foreach ($groups as $group) {
-            $items = [];
-
-            foreach ($group->getItems() as $item) {
-                foreach ([$item, ...$item->getChildItems()] as $entry) {
-                    $url = $entry->getUrl();
-
-                    if (blank($url) || in_array($url, $covered, true) || ! self::directoryAllows($url)) {
-                        continue;
-                    }
-
-                    $items[] = [
-                        'label' => (string) $entry->getLabel(),
-                        'url' => $url,
-                        'icon' => $entry->getIcon(),
-                        'active' => $current === $url || str_starts_with($current, rtrim($url, '/').'/'),
-                    ];
-                }
-            }
-
-            if ($items !== []) {
-                $label = (string) $group->getLabel();
-                $directory[] = ['label' => __(self::DIRECTORY_GROUPS[$label] ?? ($label !== '' ? $label : 'More')), 'items' => $items];
-            }
-        }
-
-        return [...self::personal(), ...$directory, ...self::help($current)];
+        return [...self::personal(), ...self::help(url()->current())];
     }
 
     /**
@@ -172,7 +82,6 @@ final class Navigation
         $items = [];
 
         foreach ([
-            ['bu.safety.settings', __('Muted and blocked'), 'heroicon-o-no-symbol'],
             ['bu.guidelines', __('Our guidelines'), 'heroicon-o-book-open'],
             ['bu.support', __('Support and crisis help'), 'heroicon-o-lifebuoy'],
         ] as [$route, $label, $icon]) {
@@ -212,16 +121,6 @@ final class Navigation
         }
 
         return $items === [] ? [] : [['label' => __('Just for you'), 'items' => $items]];
-    }
-
-    /** Checks a page makes in mount() rather than canAccess(), so the panel still lists it. */
-    private static function directoryAllows(string $url): bool
-    {
-        if (Route::has('filament.app.pages.dashboard') && $url === route('filament.app.pages.dashboard')) {
-            return Gate::allows('social-network.analytics.view', 'growth');
-        }
-
-        return true;
     }
 
     /**
@@ -288,6 +187,12 @@ final class Navigation
         }
     }
 
+    /** Settings: notifications, messages, privacy, muted and blocked, account and security. */
+    public static function settingsHubUrl(): ?string
+    {
+        return Route::has('bu.settings') ? route('bu.settings') : null;
+    }
+
     /** Edit profile (photo, name, handle, bio), inside the shell. */
     public static function settingsUrl(): ?string
     {
@@ -298,12 +203,6 @@ final class Navigation
     public static function accountUrl(): ?string
     {
         return Route::has('profile.show') ? route('profile.show') : null;
-    }
-
-    /** The member's own mute and block list. */
-    public static function safetySettingsUrl(): ?string
-    {
-        return auth()->check() && Route::has('bu.safety.settings') ? route('bu.safety.settings') : null;
     }
 
     /**

@@ -51,13 +51,13 @@ it('reads support resources from config, so they can be localised', function () 
         ->assertDontSee('immediate danger');
 });
 
-it('lists muted and blocked, the guidelines, support and the donation page under Help in More', function () {
+it('lists the guidelines, support and the donation page under Help in More', function () {
     $this->actingAs(buMember());
 
     $help = collect(Navigation::directory())->firstWhere('label', 'Help');
 
     expect($help)->not->toBeNull()
-        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('bu.safety.settings'), route('bu.guidelines'), route('bu.support'), route('bu.support-us')]);
+        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('bu.guidelines'), route('bu.support'), route('bu.support-us')]);
 });
 
 it('walks a new member through their first week, then gets out of the way', function () {
