@@ -36,6 +36,7 @@ export default function registerEditor(Alpine) {
             if (image) {
                 event.preventDefault();
                 evaluate('$wire').upload(property, image);
+                el.dispatchEvent(new CustomEvent('image-dropped', { bubbles: true }));
             }
         };
         const allowDrop = (event) => {

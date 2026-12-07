@@ -6,6 +6,7 @@
          x-data="{
              length: 0,
              shared: false,
+             gif: false,
              max: {{ $maxLength }},
              resize() { const el = this.$refs.body; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' },
              focusComposer() { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
@@ -69,6 +70,14 @@
                                   x-transition:enter="transition ease-[var(--ease-calm)] duration-300" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
                                   class="mt-3" />
 
+            {{-- Phone keyboards offer their GIF tab only in a field that accepts images, which a textarea is not. --}}
+            <div x-cloak x-show="gif" x-on:image-dropped="gif = false" class="mt-3">
+                <div x-ref="gif" contenteditable="true" role="textbox" aria-label="{{ __('Pick a GIF from your keyboard') }}"
+                     data-placeholder="{{ __('Tap GIF on your keyboard and pick one…') }}"
+                     x-image-drop="'photo'" x-on:input="$el.replaceChildren()" x-on:blur="gif = false" x-on:keydown.escape="gif = false"
+                     class="rounded-xl border border-dashed border-line-strong/70 px-3.5 py-2.5 text-sm text-ink focus:border-calm focus:outline-none empty:before:text-ink-faint empty:before:content-[attr(data-placeholder)]"></div>
+            </div>
+
             <div class="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
                 {{-- Audience --}}
                 <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
@@ -119,6 +128,13 @@
                     <span class="sr-only sm:hidden">{{ __('Add a photo or GIF') }}</span>
                     <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
                 </label>
+
+                <button type="button" x-on:mousedown.prevent x-on:click="gif = true; $nextTick(() => $refs.gif.focus())"
+                        class="hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink pointer-coarse:inline-flex"
+                        title="{{ __('Add a GIF from your keyboard') }}">
+                    <span aria-hidden="true" class="rounded border border-current px-1 text-[0.65rem] leading-4 font-semibold">GIF</span>
+                    <span class="sr-only">{{ __('Add a GIF from your keyboard') }}</span>
+                </button>
 
                 <div class="ml-auto flex items-center gap-3">
                     <span x-cloak x-show="shared" x-transition.opacity.duration.300ms role="status" class="text-sm text-calm-text">{{ __('Shared') }}</span>
