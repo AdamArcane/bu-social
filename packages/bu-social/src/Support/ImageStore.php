@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bu\Social\Support;
 
 use GdImage;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,10 +15,11 @@ use RuntimeException;
  * Turns an uploaded photo into the file that is kept.
  *
  * The upload is decoded, turned upright, scaled down to a maximum edge and encoded again as WebP.
- * Only that result is stored,
- * under a random name, so the original never reaches the disk and every piece of metadata it
- * carried (location, camera, owner, timestamps) goes with it. Disks come from config('bu.media'),
- * so the same code writes to local storage or to an S3 compatible bucket such as Cloudflare R2.
+ * Only that result is stored, under a random name, so the original never reaches the disk and
+ * every piece of metadata it carried (location, camera, owner, timestamps) goes with it. The one
+ * exception is an animated GIF where the caller asks to keep it (see store()). Disks come from
+ * config('bu.media'), so the same code writes to local storage or to an S3 compatible bucket
+ * such as Cloudflare R2.
  */
 final class ImageStore
 {
@@ -25,22 +27,35 @@ final class ImageStore
      * @param  string  $directory  folder on the disk, such as "avatars"
      * @param  string  $size  a key of config('bu.media.sizes'), the longest edge in pixels
      * @param  bool  $private  use the private disk (served by the app after a permission check)
+     * @param  bool  $keepAnimation  keep a GIF as the GIF it is. Re-encoding would freeze it on its first frame,
+     *                               so it is stored as uploaded (the caller has already capped its size and dimensions)
      * @return string|null the stored path, or null when the file is not an image that can be decoded
      *
      * @throws RuntimeException when the server cannot store the result (no WebP support, or the disk refuses it)
      */
-    public function store(UploadedFile $file, string $directory, string $size, bool $private = false): ?string
+    public function store(UploadedFile $file, string $directory, string $size, bool $private = false, bool $keepAnimation = false): ?string
     {
         $path = (string) $file->getRealPath();
-        $image = @imagecreatefromstring((string) file_get_contents($path));
+        $original = (string) file_get_contents($path);
+        $image = @imagecreatefromstring($original);
 
         if (! $image instanceof GdImage) {
             return null;
         }
 
-        $target = trim($directory, '/').'/'.Str::uuid()->toString().'.webp';
+        $folder = trim($directory, '/').'/'.Str::uuid()->toString();
 
-        if (! $this->disk($private)->put($target, $this->encoded($this->scaled($this->upright($image, $path), $size)))) {
+        if ($keepAnimation && (getimagesizefromstring($original)[2] ?? null) === IMAGETYPE_GIF) {
+            return $this->write($folder.'.gif', $original, $private);
+        }
+
+        return $this->write($folder.'.webp', $this->encoded($this->scaled($this->upright($image, $path), $size)), $private);
+    }
+
+    /** @throws RuntimeException when the disk refuses the file */
+    private function write(string $target, string $bytes, bool $private): string
+    {
+        if (! $this->disk($private)->put($target, $bytes)) {
             throw new RuntimeException("The {$target} photo could not be written to disk ".self::diskName($private).'.');
         }
 
@@ -60,7 +75,7 @@ final class ImageStore
         return is_string($name) && $name !== '' ? $name : throw new RuntimeException("Set {$key} (".($private ? 'BU_MEDIA_PRIVATE_DISK' : 'BU_MEDIA_DISK').') to the name of a disk in config/filesystems.php.');
     }
 
-    /** @return \Illuminate\Contracts\Filesystem\Filesystem */
+    /** @return Filesystem */
     public function disk(bool $private = false)
     {
         return Storage::disk(self::diskName($private));

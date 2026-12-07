@@ -66,7 +66,7 @@
     "isDynamicEntry": true
   },
   "node_modules/pusher-js/dist/web/pusher.js": {
-    "file": "assets/pusher-Ds_1DZLm.js",
+    "file": "assets/pusher-0t7X7zlp.js",
     "name": "pusher",
     "src": "node_modules/pusher-js/dist/web/pusher.js",
     "isDynamicEntry": true,
@@ -75,7 +75,7 @@
     ]
   },
   "packages/bu-social/resources/css/bu.css": {
-    "file": "assets/bu-Djkvi56I.css",
+    "file": "assets/bu-BT9CAUb5.css",
     "name": "bu",
     "names": [
       "bu.css"
@@ -84,7 +84,7 @@
     "isEntry": true
   },
   "packages/bu-social/resources/js/bu.js": {
-    "file": "assets/bu-AqMboL9m.js",
+    "file": "assets/bu-DQpzkx4V.js",
     "name": "bu",
     "src": "packages/bu-social/resources/js/bu.js",
     "isEntry": true,
@@ -94,7 +94,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BYpbL0yr.css",
+    "file": "assets/app-DhU9RwRI.css",
     "name": "app",
     "names": [
       "app.css"

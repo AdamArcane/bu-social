@@ -24,7 +24,7 @@ final class PostPhotoController
         abort_unless($disk->exists($publication->photo_path), 404);
 
         $contentType = $disk->mimeType($publication->photo_path);
-        abort_unless(in_array($contentType, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+        abort_unless(in_array($contentType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true), 404);
 
         return $disk->response($publication->photo_path, headers: [
             'Content-Type' => $contentType,

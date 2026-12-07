@@ -123,7 +123,7 @@
                                             @endif
                                         </div>
                                     </div>
-                                    <p class="mt-2 text-[0.98rem] leading-relaxed break-words whitespace-pre-line text-ink">{{ $item->body }}</p>
+                                    <x-bu::prose :text="$item->body" class="mt-2 text-[0.98rem] leading-relaxed text-ink" />
                                 </li>
                             @endforeach
                         </ol>
@@ -160,6 +160,7 @@
                                   @error('draftBody') aria-invalid="true" aria-describedby="draft-body-error" @enderror
                                   class="w-full resize-y rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none"></textarea>
                         @error('draftBody') <p id="draft-body-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
+                        <x-bu::format-bar for="draft-body" class="mt-1.5 px-1" />
                     </div>
                     <x-bu::wish-picker model="draftWish" id="draft-wish" class="px-1" />
                     <div class="flex items-center justify-end gap-2">
@@ -186,7 +187,7 @@
                         @if (isset($wishes[(string) $item->getKey()]))
                             <p class="mt-1.5"><x-bu::wish-chip :wish="$wishes[(string) $item->getKey()]" /></p>
                         @endif
-                        <p class="mt-1 line-clamp-2 text-[0.95rem] leading-relaxed text-ink-muted">{{ $item->body }}</p>
+                        <p class="mt-1 line-clamp-2 text-[0.95rem] leading-relaxed text-ink-muted">{{ app(\bu\Social\Support\Markup::class)->plain($item->body) }}</p>
                         <div class="relative z-10 mt-3 flex items-center justify-between gap-3">
                             <x-bu::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />
                             <span class="inline-flex shrink-0 items-center gap-2 text-xs text-ink-muted">

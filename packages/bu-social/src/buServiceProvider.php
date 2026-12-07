@@ -15,6 +15,7 @@ use bu\Social\Live\Nudger;
 use bu\Social\Messaging\MessageGuard;
 use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
+use bu\Social\Support\Markup;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -37,6 +38,8 @@ final class buServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/bu.php', 'bu');
+
+        $this->app->singleton(Markup::class);
 
         // Read once per request, forgotten before the next: safe under Octane.
         $this->app->scoped(Closeness::class);
