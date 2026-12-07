@@ -26,6 +26,7 @@
                       x-ref="body"
                       wire:model="body"
                       x-on:input="length = $el.value.length; resize()"
+                      x-on:paste="const image = [...$event.clipboardData.files].find((file) => file.type.startsWith('image/')); if (image) { $event.preventDefault(); $wire.upload('photo', image) }"
                       x-on:keydown.meta.enter.prevent="$wire.publish()"
                       x-on:keydown.ctrl.enter.prevent="$wire.publish()"
                       rows="2"

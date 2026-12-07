@@ -102,7 +102,7 @@ it('lists a discussion in its group, and in the Home feed, as plain words', func
 });
 
 it('renders the formatting bar beside every place a post is written', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
+    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml("\$wire.upload('photo', image)")->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
     Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])->assertSeeHtml("buFormatBar('draft-body')");
 });
 
