@@ -1,0 +1,9 @@
+node_modules/
+# Secrets: these come from GitHub secrets in the build workflows, never from git.
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
