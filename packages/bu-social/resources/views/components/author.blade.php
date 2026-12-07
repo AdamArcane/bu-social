@@ -1,4 +1,4 @@
-@props(['profile', 'viewable' => false, 'time' => null, 'size' => 'sm', 'isYou' => false])
+@props(['profile', 'viewable' => false, 'time' => null, 'size' => 'sm', 'isYou' => false, 'edited' => null])
 @php
     /** @var \Liberu\SocialNetwork\Profiles\Models\Profile $profile */
     $user = $profile->getRelation('user');
@@ -19,6 +19,9 @@
         @if ($time)
             <span class="text-ink-faint" aria-hidden="true"> &middot; </span>
             <time class="text-ink-muted" datetime="{{ $time->toIso8601String() }}" title="{{ $time->translatedFormat('l j F Y, H:i') }}">{{ $time->diffForHumans(short: true) }}</time>
+        @endif
+        @if ($edited)
+            <x-bu::edited :at="$edited" class="text-ink-muted" />
         @endif
     </p>
 </div>

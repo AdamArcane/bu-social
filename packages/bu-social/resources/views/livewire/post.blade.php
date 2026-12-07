@@ -39,14 +39,20 @@
                 <ol class="space-y-2.5">
                     @foreach ($comments as $comment)
                         <li wire:key="comment-{{ $comment->getKey() }}" class="animate-settle rounded-card border border-line/70 bg-surface px-4 py-3.5 sm:px-5">
-                            <x-bu::author :profile="$comment->actor" :viewable="isset($viewableAuthors[$comment->actor_profile_id])" :time="$comment->created_at" :is-you="$comment->actor_profile_id === $viewerId" />
-                            <x-bu::prose :text="$comment->body" class="mt-2 text-[0.98rem] leading-relaxed text-ink sm:pl-[2.6rem]" />
-                            @if ($canComment)
-                                <div class="mt-1.5 sm:pl-[2.1rem]">
+                            <x-bu::author :profile="$comment->actor" :viewable="isset($viewableAuthors[$comment->actor_profile_id])" :time="$comment->created_at" :is-you="$comment->actor_profile_id === $viewerId" :edited="$comment->edited_at ? \Illuminate\Support\Carbon::parse($comment->edited_at) : null" />
+                            <x-bu::comment-body :comment="$comment" :editing="$editingComment === $comment->getKey()" />
+                            @if ($canComment && $editingComment !== $comment->getKey())
+                                <div class="mt-1.5 flex items-center gap-1 sm:pl-[2.1rem]">
                                     <button type="button" wire:click="replyToComment('{{ $comment->getKey() }}')"
                                             class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
                                         <x-bu::icon name="reply" class="size-3.5" /> {{ __('Reply') }}
                                     </button>
+                                    @if ($comment->actor_profile_id === $viewerId)
+                                        <button type="button" wire:click="startEditing('{{ $comment->getKey() }}')"
+                                                class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                                            <x-bu::icon name="pen" class="size-3.5" /> {{ __('Edit') }}
+                                        </button>
+                                    @endif
                                 </div>
                             @endif
 
@@ -54,8 +60,16 @@
                                 <ol class="mt-3 space-y-3 border-l-2 border-line/70 pl-4 sm:ml-[2.6rem]">
                                     @foreach ($replies[$comment->getKey()] as $answer)
                                         <li wire:key="reply-{{ $answer->getKey() }}" class="animate-settle">
-                                            <x-bu::author :profile="$answer->actor" :viewable="isset($viewableAuthors[$answer->actor_profile_id])" :time="$answer->created_at" :is-you="$answer->actor_profile_id === $viewerId" />
-                                            <x-bu::prose :text="$answer->body" class="mt-1.5 text-[0.96rem] leading-relaxed text-ink sm:pl-[2.6rem]" />
+                                            <x-bu::author :profile="$answer->actor" :viewable="isset($viewableAuthors[$answer->actor_profile_id])" :time="$answer->created_at" :is-you="$answer->actor_profile_id === $viewerId" :edited="$answer->edited_at ? \Illuminate\Support\Carbon::parse($answer->edited_at) : null" />
+                                            <x-bu::comment-body :comment="$answer" size="reply" :editing="$editingComment === $answer->getKey()" />
+                                            @if ($canComment && $answer->actor_profile_id === $viewerId && $editingComment !== $answer->getKey())
+                                                <div class="mt-1 sm:pl-[2.1rem]">
+                                                    <button type="button" wire:click="startEditing('{{ $answer->getKey() }}')"
+                                                            class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                                                        <x-bu::icon name="pen" class="size-3.5" /> {{ __('Edit') }}
+                                                    </button>
+                                                </div>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ol>

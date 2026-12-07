@@ -32,6 +32,7 @@ final readonly class PostView
         public bool $warmSent = false,
         /** @var list<string> Who is thinking of the author about this post. Only filled for the author. */
         public array $warmFrom = [],
+        public ?CarbonInterface $editedAt = null,
     ) {}
 
     public function initials(): string

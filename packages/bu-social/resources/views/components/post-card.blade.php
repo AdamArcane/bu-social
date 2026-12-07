@@ -41,6 +41,9 @@
                 @else
                     <time datetime="{{ $published->toIso8601String() }}" title="{{ $published->translatedFormat('l j F Y, H:i') }}">{{ $relative }}</time>
                 @endif
+                @if ($post->editedAt)
+                    <x-bu::edited :at="$post->editedAt" />
+                @endif
                 @if ($audience)
                     <span aria-hidden="true">&middot;</span>
                     <span class="inline-flex items-center gap-1" title="{{ __('Visible to: :audience', ['audience' => $audience['label']]) }}">

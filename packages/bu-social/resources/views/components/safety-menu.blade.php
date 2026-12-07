@@ -8,7 +8,7 @@
     $payload = ['type' => $type, 'id' => (string) $id, 'handle' => (string) $handle, 'name' => (string) $name];
     $who = $name !== '' ? $name : '@'.$handle;
     $items = match (true) {
-        $own => [['delete-post', 'trash', __('Delete post')]],
+        $own => [['edit-post', 'pen', __('Edit post')], ['delete-post', 'trash', __('Delete post')]],
         $type === 'group' => [[$muted ? 'unmute-group' : 'mute-group', $muted ? 'bell' : 'bell-off', $muted ? __('Show in my feed') : __('Mute in my feed')]],
         default => array_values(array_filter([
             ['report', 'flag', $type === 'profile' ? __('Report :name', ['name' => $who]) : __('Report this :noun', ['noun' => __($type)])],
@@ -36,6 +36,14 @@
              'left-0 origin-top-left' => $align === 'left',
          ])>
         @foreach ($items as [$action, $icon, $label])
+            @if ($action === 'edit-post')
+                <a href="{{ route('bu.post.edit', ['post' => $id]) }}" wire:navigate role="menuitem"
+                   class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-sunken/70">
+                    <x-bu::icon :name="$icon" class="size-4 text-ink-muted" />
+                    <span class="truncate">{{ $label }}</span>
+                </a>
+                @continue
+            @endif
             <button type="button" role="menuitem"
                     x-on:click="open = false; @if ($action === 'restrict') Livewire.dispatch('bu-restrict-open') @else $dispatch('bu-safety-opening', { action: @js($action) }); Livewire.dispatch('bu-safety', { action: @js($action), ...@js($payload) }) @endif"
                     @class([

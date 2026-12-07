@@ -10,6 +10,7 @@ use bu\Social\Http\Middleware\EnsureOnboarded;
 use bu\Social\Livewire\AccountStatus;
 use bu\Social\Livewire\Conversation;
 use bu\Social\Livewire\Discussion;
+use bu\Social\Livewire\EditPost;
 use bu\Social\Livewire\EditProfile;
 use bu\Social\Livewire\Group;
 use bu\Social\Livewire\Groups;
@@ -36,6 +37,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
     ->group(function (): void {
         Route::livewire('/home', Home::class)->name('bu.home');
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post');
+        Route::livewire('/posts/{post}/edit', EditPost::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.edit');
         Route::get('/posts/{post}/photo', PostPhotoController::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.photo');
         Route::livewire('/people', People::class)->name('bu.people');
         Route::livewire('/privacy', Privacy::class)->name('bu.privacy');
