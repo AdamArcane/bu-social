@@ -14,7 +14,7 @@ jobs:
         working-directory: mobile
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      BUNDLE_ID: net.busocial.app
+      BUNDLE_ID: com.beusocial.app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
