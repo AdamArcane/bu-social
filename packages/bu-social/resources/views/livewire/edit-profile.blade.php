@@ -126,6 +126,18 @@
                         </a>
                     </li>
                 @endif
+                @if ($accountUrl && Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
+                    <li>
+                        <a href="{{ $accountUrl }}#delete-account" class="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-sunken/50 sm:px-7">
+                            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-sunken text-ink-muted"><x-bu::icon name="trash" class="size-5" /></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-medium text-ink">{{ __('Delete your account') }}</span>
+                                <span class="block text-sm text-ink-muted">{{ __('Remove your profile, posts and photos for good') }}</span>
+                            </span>
+                            <x-bu::icon name="arrow-right" class="size-4 text-ink-faint" />
+                        </a>
+                    </li>
+                @endif
                 @if (config('bu.live.enabled', true))
                     {{-- Shown once the live-updates script has read this member's setting. --}}
                     <li x-data="buLiveSwitch" x-show="$store.buLive?.available" style="display: none">

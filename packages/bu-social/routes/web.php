@@ -65,6 +65,8 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
 Route::middleware('web')->group(function (): void {
     Route::view('/guidelines', 'bu::pages.guidelines')->name('bu.guidelines');
     Route::view('/support', 'bu::pages.support')->name('bu.support');
+    Route::view('/terms', 'bu::pages.terms')->name('bu.terms');
+    Route::view('/privacy-policy', 'bu::pages.privacy-policy')->name('bu.privacy-policy');
     Route::get('/support-us', SupportUsController::class)->name('bu.support-us');
 
     // The installed app: its manifest, and the page the service worker shows when there is no connection.

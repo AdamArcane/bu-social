@@ -1,0 +1,83 @@
+<?php
+
+use App\Models\User;
+use bu\Social\Support\ImageStore;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
+
+it('shows the Terms and Privacy Policy to anyone, with the contact address', function () {
+    foreach (['bu.terms' => 'Terms of Service', 'bu.privacy-policy' => 'Privacy Policy'] as $route => $title) {
+        $this->get(route($route))
+            ->assertOk()
+            ->assertSee($title)
+            ->assertSee('mailto:contact@busocial.net', false)
+            ->assertSee('Last updated');
+    }
+});
+
+it('follows the configured contact address and minimum age', function () {
+    config(['bu.contact.email' => 'hello@example.test', 'bu.legal.minimum_age' => 18]);
+
+    $this->get(route('bu.terms'))->assertSee('mailto:hello@example.test', false)->assertSee('at least 18 years old');
+});
+
+it('links the Terms and Privacy Policy from sign-up and from the footer links', function () {
+    $this->get(route('register'))->assertSee(route('bu.terms'), false)->assertSee(route('bu.privacy-policy'), false);
+    $this->get('/')->assertSee(route('bu.terms'), false)->assertSee(route('bu.privacy-policy'), false);
+});
+
+it('offers account deletion from Edit profile, down to the delete section', function () {
+    $member = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
+    $this->actingAs($member);
+
+    $this->get(route('bu.settings.profile'))->assertSee(route('profile.show').'#delete-account', false)->assertSee('Delete your account');
+    $this->get(route('profile.show'))->assertSee('id="delete-account"', false);
+});
+
+it('removes the avatar and post photos of a deleted member, and nobody else’s', function () {
+    Storage::fake('media-public');
+    Storage::fake('media-private');
+    config(['bu.media.disk' => 'media-public', 'bu.media.private_disk' => 'media-private']);
+    $images = app(ImageStore::class);
+
+    $leaving = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
+    $staying = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
+    $leavingProfile = app(ProfileRepository::class)->forUser($leaving->getKey());
+    $stayingProfile = app(ProfileRepository::class)->forUser($staying->getKey());
+
+    $leavingProfile->update(['avatar_path' => $images->store(UploadedFile::fake()->image('a.jpg', 100, 100), 'avatars', 'avatar')]);
+    $stayingProfile->update(['avatar_path' => $images->store(UploadedFile::fake()->image('b.jpg', 100, 100), 'avatars', 'avatar')]);
+
+    $post = fn ($profile, string $photo) => Publication::query()->forceCreate([
+        'id' => (string) Str::uuid(), 'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'audience' => 'public',
+        'state' => 'draft', 'photo_path' => $photo, 'photo_alt' => 'A photo',
+    ]);
+    $kept = $images->store(UploadedFile::fake()->image('k.jpg', 100, 100), 'following-photos', 'photo', private: true);
+    $gone = $images->store(UploadedFile::fake()->image('g.jpg', 100, 100), 'following-photos', 'photo', private: true);
+    $removedEarlier = $images->store(UploadedFile::fake()->image('r.jpg', 100, 100), 'following-photos', 'photo', private: true);
+    $post($stayingProfile, $kept);
+    $post($leavingProfile, $gone);
+    $post($leavingProfile, $removedEarlier)->delete();
+
+    $leaving->delete();
+
+    Storage::disk('media-public')->assertMissing($leavingProfile->avatar_path);
+    Storage::disk('media-public')->assertExists($stayingProfile->avatar_path);
+    Storage::disk('media-private')->assertMissing($gone);
+    Storage::disk('media-private')->assertMissing($removedEarlier);
+    Storage::disk('media-private')->assertExists($kept);
+    expect(Publication::withTrashed()->where('author_profile_id', $leavingProfile->getKey())->count())->toBe(0);
+});
+
+it('leaves a linked avatar address alone', function () {
+    Storage::fake('media-public');
+    Storage::fake('media-private');
+    config(['bu.media.disk' => 'media-public', 'bu.media.private_disk' => 'media-private']);
+    $member = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
+    app(ProfileRepository::class)->forUser($member->getKey())->update(['avatar_path' => 'https://example.test/a.png']);
+
+    expect(fn () => $member->delete())->not->toThrow(Throwable::class);
+});
