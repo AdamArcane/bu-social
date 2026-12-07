@@ -23,7 +23,7 @@ it('keeps Social Core settings from regular members', function () {
     expect($urls)->not->toContain(route('filament.app.pages.social-core-settings'));
 });
 
-it('lets admins open Social Core settings', function () {
+it('lets admins open Social Core settings, which More does not offer', function () {
     $admin = teamMember();
     setPermissionsTeamId($admin->current_team_id);
     Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web', 'team_id' => $admin->current_team_id]);
@@ -33,5 +33,5 @@ it('lets admins open Social Core settings', function () {
     $this->get(route('filament.app.pages.social-core-settings'))->assertOk();
 
     $urls = collect(Navigation::directory())->flatMap(fn (array $group) => array_column($group['items'], 'url'));
-    expect($urls)->toContain(route('filament.app.pages.social-core-settings'));
+    expect($urls)->not->toContain(route('filament.app.pages.social-core-settings'));
 });
