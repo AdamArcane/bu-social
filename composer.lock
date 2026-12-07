@@ -20835,7 +20835,7 @@
         },
         {
             "name": "filament/upgrade",
-            "version": "v5.12.4",
+            "version": "v5.12.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/upgrade.git",

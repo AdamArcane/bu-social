@@ -33,17 +33,10 @@ return new class() extends Migration
 
     public function down(): void
     {
+        Schema::table('social_graph_relationships', function (Blueprint $table): void {
+            $table->dropIndex('BU_relationships_target_type_status_index');
+        });
         Schema::dropIfExists('BU_privacy_settings');
         Schema::dropIfExists('BU_circle_members');
-        
-        Schema::table('social_graph_relationships', function (Blueprint $table): void {
-            if (DB::getSchemaBuilder()->hasTable('social_graph_relationships')) {
-                try {
-                    $table->dropIndex('BU_relationships_target_type_status_index');
-                } catch (Exception $e) {
-                    // Index may not exist or have dependencies
-                }
-            }
-        });
     }
 };
