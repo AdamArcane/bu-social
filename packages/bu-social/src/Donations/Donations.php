@@ -7,7 +7,7 @@ namespace bu\Social\Donations;
 use Throwable;
 
 /**
- * Where "Support BU Social" points, if anywhere. An administrator's setting wins over config.
+ * Where "Support BeU Social" points, if anywhere. An administrator's setting wins over config.
  * Every mention of donating (the More menu item, the footer link, the page itself) asks
  * enabled() first, so with no URL set the feature is simply not there.
  */

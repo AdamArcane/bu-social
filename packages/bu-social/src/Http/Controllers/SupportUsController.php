@@ -7,7 +7,7 @@ namespace bu\Social\Http\Controllers;
 use bu\Social\Donations\Donations;
 use Illuminate\Contracts\View\View;
 
-/** "Keep BU Social running": why donations exist and where to give. Missing while no link is set. */
+/** "Keep BeU Social running": why donations exist and where to give. Missing while no link is set. */
 final class SupportUsController
 {
     public function __invoke(): View

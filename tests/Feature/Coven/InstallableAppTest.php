@@ -9,7 +9,7 @@ it('serves a manifest a phone can install from', function () {
         ->json();
 
     expect($manifest)->toMatchArray([
-        'name' => 'BU Social',
+        'name' => 'BeU Social',
         'display' => 'standalone',
         'start_url' => '/home',
         'scope' => '/',

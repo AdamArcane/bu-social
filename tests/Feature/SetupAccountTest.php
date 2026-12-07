@@ -14,7 +14,7 @@ it('renders the setup wizard for a newly registered user', function () {
     $this->actingAs($user)
         ->get(route('filament.app.pages.setup-account'))
         ->assertOk()
-        ->assertSee('Get ready to join BU Social')
+        ->assertSee('Get ready to join BeU Social')
         ->assertSee('Finish setup');
 });
 

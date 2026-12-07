@@ -1,12 +1,12 @@
-# BU Social
+# BeU Social
 
-![BU Social lighthouse logo](public/images/brand/bu-social-logo.png)
+![BeU Social lighthouse logo](public/images/brand/bu-social-logo.png)
 
 **A place to be you.**
 
-You don't have to fit in to belong. [BU Social](https://busocial.net) is a community for real conversations, everyday interests, and people who want to get to know one another at their own pace. Show up as you are, including when you are still figuring things out.
+You don't have to fit in to belong. [BeU Social](https://busocial.net) is a community for real conversations, everyday interests, and people who want to get to know one another at their own pace. Show up as you are, including when you are still figuring things out.
 
-This repository contains the Laravel application behind BU Social. It builds on the modular [Liberu Social Network](https://github.com/liberusoftware/project-social-network-laravel-filament) platform and adds BU Social's member experience, community design, onboarding, privacy controls, and safety features.
+This repository contains the Laravel application behind BeU Social. It builds on the modular [Liberu Social Network](https://github.com/liberusoftware/project-social-network-laravel-filament) platform and adds BeU Social's member experience, community design, onboarding, privacy controls, and safety features.
 
 ## What members can do
 
@@ -18,7 +18,7 @@ This repository contains the Laravel application behind BU Social. It builds on 
 - Join starter groups, discover people, and move through a short welcome flow at their own pace.
 - Report harmful content and access community guidelines and support resources.
 
-Live notification counts, conversations, and new-post indicators use polling by default. Laravel Reverb can add quicker, content-free WebSocket nudges while keeping polling as a fallback. The application also contains Liberu's broader modules and Filament panels; an installed module does not mean every upstream screen is part of the BU Social member experience.
+Live notification counts, conversations, and new-post indicators use polling by default. Laravel Reverb can add quicker, content-free WebSocket nudges while keeping polling as a fallback. The application also contains Liberu's broader modules and Filament panels; an installed module does not mean every upstream screen is part of the BeU Social member experience.
 
 ## Stack and layout
 
@@ -31,13 +31,13 @@ Live notification counts, conversations, and new-post indicators use polling by 
 | Assets | Vite 8, npm |
 | Data | Laravel-supported SQL database; SQLite is the local default |
 
-- `packages/bu-social/` contains the BU Social member experience and product rules.
+- `packages/bu-social/` contains the BeU Social member experience and product rules.
 - `modules/` contains the social and foundation domains and their API, Livewire, and Filament adapters.
 - `app/` and `routes/` compose the host application and its panels.
 - `themes/` contains the replaceable Liberu themes.
-- `public/images/brand/` contains the BU Social lighthouse assets.
+- `public/images/brand/` contains the BeU Social lighthouse assets.
 
-The `bu` namespace is an internal package name retained from the project's earlier working title. The public product is BU Social.
+The `bu` namespace is an internal package name retained from the project's earlier working title. The public product is BeU Social.
 
 ## Local setup
 
@@ -70,7 +70,7 @@ Run `npm run dev` alongside the PHP server when working on frontend assets. If y
 
 ### Optional live updates
 
-Polling works without Reverb. To enable WebSockets, give `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` distinct values, run `php artisan reverb:start` under a managed process, and proxy `BU_LIVE_SOCKET_PATH` (default `/bu-live`) to that process. Set `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` to the public endpoint the server uses to publish nudges. Keep `BROADCAST_CONNECTION` as configured for the rest of the application; BU Social uses its own `bu` broadcasting connection. See the example proxy in [`.ddev/nginx/bu-live.conf`](.ddev/nginx/bu-live.conf).
+Polling works without Reverb. To enable WebSockets, give `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` distinct values, run `php artisan reverb:start` under a managed process, and proxy `BU_LIVE_SOCKET_PATH` (default `/bu-live`) to that process. Set `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` to the public endpoint the server uses to publish nudges. Keep `BROADCAST_CONNECTION` as configured for the rest of the application; BeU Social uses its own `bu` broadcasting connection. See the example proxy in [`.ddev/nginx/bu-live.conf`](.ddev/nginx/bu-live.conf).
 
 ## Development
 
@@ -81,12 +81,12 @@ vendor/bin/pint --test
 npm run build
 ```
 
-For the underlying module system, see [module development](docs/MODULE_DEVELOPMENT.md) and the [foundation module matrix](docs/FOUNDATION_MODULE_MATRIX.md). The member-facing code and defaults are in [`packages/bu-social/`](packages/bu-social/). Changes to reusable Liberu modules should follow their module boundaries; BU Social-specific composition belongs in this repository.
+For the underlying module system, see [module development](docs/MODULE_DEVELOPMENT.md) and the [foundation module matrix](docs/FOUNDATION_MODULE_MATRIX.md). The member-facing code and defaults are in [`packages/bu-social/`](packages/bu-social/). Changes to reusable Liberu modules should follow their module boundaries; BeU Social-specific composition belongs in this repository.
 
 ## Community and safety
 
-BU Social is built around connection over attention and belonging without conformity. The [community guidelines](https://busocial.net/guidelines) describe how people are expected to treat one another. The [support page](https://busocial.net/support) provides help resources without requiring an account. These resources do not make BU Social a crisis service or a replacement for professional support.
+BeU Social is built around connection over attention and belonging without conformity. The [community guidelines](https://busocial.net/guidelines) describe how people are expected to treat one another. The [support page](https://busocial.net/support) provides help resources without requiring an account. These resources do not make BeU Social a crisis service or a replacement for professional support.
 
 ## Credits and license
 
-BU Social is built on the open-source Liberu Social Network project. This repository retains the upstream [MIT license](LICENSE.md) and its copyright notice. BU Social's product direction and member interface are specific to this fork; upstream Liberu links and badges should not be read as BU Social service or deployment status.
+BeU Social is built on the open-source Liberu Social Network project. This repository retains the upstream [MIT license](LICENSE.md) and its copyright notice. BeU Social's product direction and member interface are specific to this fork; upstream Liberu links and badges should not be read as BeU Social service or deployment status.

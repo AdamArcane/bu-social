@@ -1,4 +1,4 @@
-@php($brand = config('bu.brand.name', 'bu Social'))
+@php($brand = config('bu.brand.name', 'BeU Social'))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

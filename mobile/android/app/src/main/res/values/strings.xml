@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">BU Social</string>
-    <string name="title_activity_main">BU Social</string>
+    <string name="app_name">BeU Social</string>
+    <string name="title_activity_main">BeU Social</string>
     <string name="package_name">net.busocial.app</string>
     <string name="custom_url_scheme">net.busocial.app</string>
 </resources>

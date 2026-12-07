@@ -10,7 +10,7 @@ use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
-/** Admin > Settings > Donations: where "Support BU Social" sends members. */
+/** Admin > Settings > Donations: where "Support BeU Social" sends members. */
 class ManageDonations extends SettingsPage
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-heart';

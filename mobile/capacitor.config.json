@@ -1,6 +1,6 @@
 {
   "appId": "net.busocial.app",
-  "appName": "BU Social",
+  "appName": "BeU Social",
   "webDir": "www",
   "server": {
     "url": "https://busocial.net",
