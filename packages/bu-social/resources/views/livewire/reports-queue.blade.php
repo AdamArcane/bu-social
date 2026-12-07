@@ -87,12 +87,16 @@
                 @endif
 
                 @if ($report->state === 'open')
-                    <div class="mt-4 space-y-3">
+                    <div class="mt-4 space-y-3" x-data="{ takingDown: false }">
                         <label for="note-{{ $id }}" class="sr-only">{{ __('Private note') }}</label>
                         <input id="note-{{ $id }}" type="text" wire:model="notes.{{ $id }}" maxlength="500" placeholder="{{ __('Private note for the record (optional)') }}" class="cs-input text-sm">
                         <div class="flex flex-wrap items-center justify-end gap-2">
                             <button type="button" wire:click="decide('{{ $id }}', 'dismiss')" wire:loading.attr="disabled" class="cs-btn cs-btn--ghost">{{ __('Dismiss') }}</button>
-                            @if ($entry['canRemove'] && $entry['exists'])
+                            @if ($report->target_type === 'post' && $entry['exists'])
+                                <button type="button" x-on:click="takingDown = ! takingDown" x-bind:aria-expanded="takingDown" aria-controls="takedown-{{ $id }}" class="cs-btn cs-btn--ghost">
+                                    <x-bu::icon name="trash" class="size-4" /> {{ __('Take down') }}
+                                </button>
+                            @elseif ($entry['canRemove'] && $entry['exists'])
                                 <button type="button" wire:click="decide('{{ $id }}', 'remove')" wire:confirm="{{ __('Remove this from the site? Group discussions and replies cannot be brought back.') }}"
                                         wire:loading.attr="disabled" class="cs-btn cs-btn--ghost">
                                     <x-bu::icon name="trash" class="size-4" /> {{ __('Remove') }}
@@ -105,6 +109,22 @@
                                 </button>
                             @endif
                         </div>
+                        @if ($report->target_type === 'post' && $entry['exists'])
+                            <div x-cloak x-show="takingDown" x-transition.opacity.duration.200ms id="takedown-{{ $id }}" class="rounded-2xl border border-line/70 bg-canvas/60 p-4">
+                                <label for="reason-{{ $id }}" class="cs-label">
+                                    {{ __('A few words for the author') }} <span class="font-normal text-ink-faint">{{ __('(optional)') }}</span>
+                                </label>
+                                <textarea id="reason-{{ $id }}" wire:model="reasons.{{ $id }}" rows="2" maxlength="500" class="cs-input resize-none leading-relaxed"
+                                          placeholder="{{ __('Kindly say what did not fit. They will see this.') }}"></textarea>
+                                <p class="mt-1.5 text-xs text-ink-muted">{{ __('The post is hidden everywhere and its author is told. A record is kept.') }}</p>
+                                <div class="mt-3 flex items-center justify-end gap-2">
+                                    <button type="button" x-on:click="takingDown = false" class="cs-btn text-ink-muted hover:text-ink">{{ __('Cancel') }}</button>
+                                    <button type="button" wire:click="decide('{{ $id }}', 'remove')" wire:loading.attr="disabled" wire:target="decide" class="cs-btn cs-btn--danger">
+                                        <x-bu::icon name="trash" class="size-4" /> {{ __('Take down post') }}
+                                    </button>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 @else
                     @php($latest = $report->actions->first())
