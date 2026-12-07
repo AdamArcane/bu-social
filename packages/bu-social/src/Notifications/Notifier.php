@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace bu\Social\Notifications;
 
+use bu\Social\Encouragement\People;
 use bu\Social\Privacy\Blocks;
 use bu\Social\Safety\Mute;
 use bu\Social\Safety\Mutes;
+use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
- * Creates the in-app notifications for what other people do: friend requests, likes, comments and
- * group join decisions. The one place that decides who is never notified: yourself, anyone a block
- * stands between, and anyone you muted. Nobody is told they were left out.
+ * Tells people about what others do: friend requests, likes, comments and group join decisions, in
+ * the app and, where the member chose it, by email and push. The one place that decides who is never
+ * notified: yourself, anyone a block stands between, and anyone you muted. Nobody is told they were
+ * left out.
  */
 final readonly class Notifier
 {
@@ -35,7 +38,13 @@ final readonly class Notifier
     /** The most people one gathered notification remembers. */
     private const MAX_SENDERS = 20;
 
-    public function __construct(private CreateNotification $create, private Blocks $blocks, private Mutes $mutes) {}
+    public function __construct(
+        private CreateNotification $create,
+        private Blocks $blocks,
+        private Mutes $mutes,
+        private ChannelPreferences $preferences,
+        private Delivery $delivery,
+    ) {}
 
     /** One unread request per person, however many times it is sent and taken back. */
     public function friendRequested(Profile $from, Profile $to): void
@@ -43,14 +52,14 @@ final readonly class Notifier
         $key = self::FRIEND_REQUEST.':'.$from->getKey();
 
         if ($this->allows($to, $from) && ! $this->unread($to, $key)) {
-            $this->deliver($to, self::FRIEND_REQUEST, $from, [], $key);
+            $this->deliver($to, Kind::FriendRequest, self::FRIEND_REQUEST, $from, [], $key, __(':name sent you a friend request.', ['name' => People::name($from)]), $this->profileUrl($from));
         }
     }
 
     public function friendAccepted(Profile $acceptor, Profile $requester): void
     {
         if ($this->allows($requester, $acceptor)) {
-            $this->deliver($requester, self::FRIEND_ACCEPTED, $acceptor);
+            $this->deliver($requester, Kind::FriendAccepted, self::FRIEND_ACCEPTED, $acceptor, [], null, __(':name accepted your friend request.', ['name' => People::name($acceptor)]), $this->profileUrl($acceptor));
         }
     }
 
@@ -80,7 +89,7 @@ final readonly class Notifier
             return;
         }
 
-        $this->deliver($author, self::POST_LIKED, $liker, ['publication_id' => $postId], $key);
+        $this->deliver($author, Kind::Likes, self::POST_LIKED, $liker, ['publication_id' => $postId], $key, __(':name liked your post.', ['name' => People::name($liker)]), route('bu.post', ['post' => $postId]));
     }
 
     /** @param  self::POST_COMMENT|self::COMMENT_REPLY  $kind */
@@ -89,7 +98,9 @@ final readonly class Notifier
         $recipient = Profile::query()->findOrFail($recipientId);
 
         if ($this->allows($recipient, $commenter)) {
-            $this->deliver($recipient, $kind, $commenter, ['publication_id' => $postId]);
+            $line = $kind === self::COMMENT_REPLY ? __(':name replied to your comment.', ['name' => People::name($commenter)]) : __(':name commented on your post.', ['name' => People::name($commenter)]);
+
+            $this->deliver($recipient, Kind::Comments, $kind, $commenter, ['publication_id' => $postId], null, $line, route('bu.post', ['post' => $postId]));
         }
     }
 
@@ -97,9 +108,22 @@ final readonly class Notifier
     {
         $member = Profile::query()->findOrFail($profileId);
 
-        if (! $this->mutes->isMuted($member, Mute::GROUP, $communityId)) {
-            $this->deliver($member, $approved ? self::GROUP_APPROVED : self::GROUP_DECLINED, null, ['community_id' => $communityId]);
+        if ($this->mutes->isMuted($member, Mute::GROUP, $communityId)) {
+            return;
         }
+
+        $group = Community::query()->findOrFail($communityId);
+
+        $this->deliver(
+            $member,
+            Kind::Groups,
+            $approved ? self::GROUP_APPROVED : self::GROUP_DECLINED,
+            null,
+            ['community_id' => $communityId],
+            null,
+            $approved ? __('You are in :group.', ['group' => $group->name]) : __('Your request to join :group was not approved.', ['group' => $group->name]),
+            $approved ? route('bu.groups.show', ['group' => $group->slug]) : route('bu.groups'),
+        );
     }
 
     private function allows(Profile $recipient, Profile $actor): bool
@@ -114,11 +138,24 @@ final readonly class Notifier
         return SocialNotification::query()->where(['profile_id' => $recipient->getKey(), 'group_key' => $key, 'state' => 'unread'])->exists();
     }
 
-    /** @param  array<string, mixed>  $payload */
-    private function deliver(Profile $recipient, string $kind, ?Profile $actor, array $payload = [], ?string $key = null): void
+    private function profileUrl(Profile $profile): string
     {
-        $senders = $actor === null ? [] : ['senders' => [(string) $actor->getKey()]];
+        return route('bu.profile', ['handle' => $profile->handle]);
+    }
 
-        $this->create->handle((string) $recipient->getKey(), $kind, [...$senders, ...$payload], 'in_app', $key);
+    /**
+     * The in-app notification, if the member wants one, then the other channels they chose.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function deliver(Profile $recipient, Kind $kind, string $type, ?Profile $actor, array $payload, ?string $key, string $line, string $url): void
+    {
+        if ($this->preferences->enabled((string) $recipient->getKey(), $kind, Channel::InApp)) {
+            $senders = $actor === null ? [] : ['senders' => [(string) $actor->getKey()]];
+
+            $this->create->handle((string) $recipient->getKey(), $type, [...$senders, ...$payload], 'in_app', $key);
+        }
+
+        $this->delivery->send($recipient, new Alert($kind, $line, $url));
     }
 }

@@ -28,6 +28,12 @@ if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }));
 }
 
+function urlBase64ToBytes(value) {
+    const padded = (value + '='.repeat((4 - (value.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+
+    return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+}
+
 const state = {
     config: null,
     echo: null,
@@ -347,6 +353,48 @@ function register(Alpine) {
     });
 
     /** Back to the top of the feed after showing new posts, gently unless motion is reduced. */
+    // Push for this one device. The browser asks permission itself; the server only hears about it afterwards.
+    Alpine.data('buPush', (publicKey) => ({
+        state: 'checking',
+        async init() {
+            if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
+                this.state = 'unsupported';
+
+                return;
+            }
+
+            if (Notification.permission === 'denied') {
+                this.state = 'denied';
+
+                return;
+            }
+
+            const registration = await navigator.serviceWorker.ready;
+            this.state = (await registration.pushManager.getSubscription()) ? 'on' : 'off';
+        },
+        async enable() {
+            this.state = 'checking';
+
+            if ((await Notification.requestPermission()) === 'granted') {
+                const registration = await navigator.serviceWorker.ready;
+                const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(publicKey) });
+                await this.$wire.subscribePush(subscription.toJSON());
+            }
+
+            await this.init();
+        },
+        async disable() {
+            this.state = 'checking';
+
+            const registration = await navigator.serviceWorker.ready;
+            const subscription = await registration.pushManager.getSubscription();
+            await this.$wire.forgetPush(subscription.endpoint);
+            await subscription.unsubscribe();
+
+            await this.init();
+        },
+    }));
+
     Alpine.data('buFeedTop', () => ({
         toTop() {
             window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });

@@ -23,6 +23,8 @@ COPY composer.json composer.lock ./
 # themes. They must be present in this dependency stage before Composer runs.
 COPY modules ./modules
 COPY themes ./themes
+COPY packages ./packages
+COPY patches ./patches
 
 # Install composer dependencies (no autoloader yet, will optimize in final stage)
 RUN composer install \

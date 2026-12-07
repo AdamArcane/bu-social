@@ -103,6 +103,7 @@ final class EditProfile extends Component
             'bioLimit' => ProfileDetails::BIO_LIMIT,
             'profileUrl' => Navigation::ownProfileUrl(),
             'privacyUrl' => Route::has('bu.privacy') ? route('bu.privacy') : null,
+            'notificationsUrl' => route('bu.settings.notifications'),
             'accountUrl' => Navigation::accountUrl(),
         ])->layout('bu::layouts.app', ['title' => __('Edit profile')]);
     }
