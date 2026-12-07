@@ -38,6 +38,19 @@ return [
     ],
 
     /*
+     * Who to write to, shown on the Terms, Privacy Policy and support pages (the app stores
+     * require a public contact). `updated` is the date the legal text last changed; move it
+     * whenever the Terms or Privacy Policy change.
+     */
+    'contact' => [
+        'email' => env('BU_CONTACT_EMAIL', 'contact@busocial.net'),
+    ],
+    'legal' => [
+        'updated' => '2026-12-07',
+        'minimum_age' => 16,
+    ],
+
+    /*
      * Uploaded photos. Every upload is resized and re-encoded as WebP before it is stored, and the
      * original is never kept. Each environment names its disks (no defaults, a missing value
      * fails the upload): `public` and `local` store on this server, `r2` (config/filesystems.php)

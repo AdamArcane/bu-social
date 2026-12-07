@@ -54,7 +54,7 @@
             @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures() && ! is_null($user->getAuthPassword()))
                 <x-section-border />
 
-                <div class="">
+                <div id="delete-account" class="scroll-mt-24">
                     @livewire('profile.delete-user-form')
                 </div>
             @endif
