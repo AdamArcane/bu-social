@@ -72,8 +72,6 @@ it('offers About in the account menu with the version, and the pop-up carries th
         '0.1.0.md' => releaseNotes('First title', 'First body.', '2026-12-01'),
     ]);
     app()->instance(Releases::class, $releases);
-    config(['bu.contact.email' => 'hello@example.test']);
-
     $this->actingAs(buMember())->get(route('bu.home'))
         ->assertOk()
         ->assertSee('About '.config('bu.brand.name'))
@@ -81,7 +79,7 @@ it('offers About in the account menu with the version, and the pop-up carries th
         ->assertSee(config('bu.brand.tagline'))
         ->assertSee(route('bu.terms'), false)
         ->assertSee(route('bu.privacy-policy'), false)
-        ->assertSee('mailto:hello@example.test', false)
+        ->assertSee(route('bu.contact'), false)
         ->assertSee('Fresh thing.')
         ->assertSee('December 7, 2026')
         ->assertSee('Previous releases')
