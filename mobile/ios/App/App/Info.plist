@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>BU Social</string>
+        <string>BeU Social</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,9 +23,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>BU Social uses the camera so you can take a photo to share in a post or on your profile.</string>
+	<string>BeU Social uses the camera so you can take a photo to share in a post or on your profile.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>BU Social uses your photos so you can choose one to share in a post or on your profile.</string>
+	<string>BeU Social uses your photos so you can choose one to share in a post or on your profile.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

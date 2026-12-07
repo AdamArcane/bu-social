@@ -163,7 +163,7 @@ final class Navigation
     }
 
     /**
-     * The community guidelines and support pages, always last in "More", then "Support BU Social".
+     * The community guidelines and support pages, always last in "More", then "Support BeU Social".
      *
      * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
      */

@@ -1,4 +1,4 @@
-# BU Social mobile app
+# BeU Social mobile app
 
 The iOS and Android apps are a thin native shell (Capacitor) around https://busocial.net. The website stays the single source of truth; nothing here duplicates it. The shell adds what the store needs and what a website cannot do: native push, share sheet, camera and photo picker, status bar and safe areas.
 

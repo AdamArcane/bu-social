@@ -6,7 +6,7 @@ return [
      * so a rename is one environment variable rather than a search-and-replace.
      */
     'brand' => [
-        'name' => env('BU_BRAND_NAME', 'BU Social'),
+        'name' => env('BU_BRAND_NAME', 'BeU Social'),
         // BU reads as "be you". Shown under the name on the landing and sign-in pages, and in link previews.
         'tagline' => env('BU_BRAND_TAGLINE', 'A place to be you'),
 
@@ -68,7 +68,7 @@ return [
     ],
 
     /*
-     * Donations. BU Social is free for everyone and carries no ads; members who can spare a little
+     * Donations. BeU Social is free for everyone and carries no ads; members who can spare a little
      * keep it running. Nothing about donating appears anywhere until a URL is set, here or by an
      * administrator under Admin > Settings > Donations (which wins over this file).
      */

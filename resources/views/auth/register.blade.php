@@ -1,4 +1,4 @@
-@php($brand = config('bu.brand.name', 'bu Social'))
+@php($brand = config('bu.brand.name', 'BeU Social'))
 <x-guest-layout :title="__('Create your account')">
     <x-authentication-card :heading="__('Come')" :accent="__('on in.')" :lede="__('Create your account. It takes about a minute.')">
         <x-slot name="logo">

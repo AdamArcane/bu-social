@@ -85,7 +85,7 @@ it('shows the invite page with the link, a share button and the note a friend wi
         ->assertOk()
         ->assertSee(route('bu.invite.show', ['code' => $code]), false)
         ->assertSee('Share your link')
-        ->assertSee('Ana Reyes invited you to BU Social, a place to be you.')
+        ->assertSee('Ana Reyes invited you to BeU Social, a place to be you.')
         ->assertSee('Join a group and you can invite people straight into it.')
         ->assertSee('When someone joins through one of your links, they will show up here.')
         ->assertDontSee('invites sent');
@@ -104,10 +104,10 @@ it('welcomes a visitor with who invited them and remembers the link for signing 
 
     $this->get(route('bu.invite.show', ['code' => $invite->code]))
         ->assertOk()
-        ->assertSee('Ana Reyes invited you to BU Social, a place to be you.')
+        ->assertSee('Ana Reyes invited you to BeU Social, a place to be you.')
         ->assertSee('Create your account')
         ->assertSee('<meta name="robots" content="noindex">', false)
-        ->assertSee('<meta property="og:title" content="Ana Reyes invited you · BU Social">', false)
+        ->assertSee('<meta property="og:title" content="Ana Reyes invited you · BeU Social">', false)
         ->assertSessionHas(Invites::SESSION.'.code', $invite->code);
 
     $this->get(route('register'))->assertOk()->assertSee('Ana Reyes invited you. Welcome.');
@@ -151,7 +151,7 @@ it('records a newcomer who came through a link and tells the inviter once, quiet
     $invite = app(Invites::class)->link($this->ana);
     $wren = inviteNewcomer($invite);
 
-    Livewire::test(Welcome::class)->assertSee('Ana invited you. Welcome to BU Social.');
+    Livewire::test(Welcome::class)->assertSee('Ana invited you. Welcome to BeU Social.');
     Livewire::test(Welcome::class);
 
     $join = InviteJoin::query()->sole();
@@ -249,7 +249,7 @@ it('brings someone in through a group link straight into that group, and lands t
 
     $this->get(route('bu.invite.show', ['code' => $invite->code]))
         ->assertOk()
-        ->assertSee('Ana Reyes invited you to join them in Small Wins on BU Social, a place to be you.')
+        ->assertSee('Ana Reyes invited you to join them in Small Wins on BeU Social, a place to be you.')
         ->assertSee('You’ll join this group');
 
     $wren = inviteNewcomer($invite);

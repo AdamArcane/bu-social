@@ -1,7 +1,7 @@
 {
   "name": "bu-social-mobile",
   "private": true,
-  "description": "Native iOS and Android shell for BU Social. Loads busocial.net; see README for what it adds.",
+  "description": "Native iOS and Android shell for BeU Social. Loads busocial.net; see README for what it adds.",
   "engines": {
     "node": ">=24"
   },

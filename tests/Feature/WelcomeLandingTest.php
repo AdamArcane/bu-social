@@ -5,13 +5,13 @@ use App\Models\User;
 it('renders the branded landing at /', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSee('BU Social')
+        ->assertSee('BeU Social')
         ->assertSeeText('You don’t have to fit in to belong.')
-        ->assertSee('Join BU Social')
+        ->assertSee('Join BeU Social')
         ->assertSee('The Front Porch');
 });
 
-it('shows the BU Social lighthouse as the mark and favicon', function () {
+it('shows the BeU Social lighthouse as the mark and favicon', function () {
     $this->get('/')
         ->assertSee('images/brand/bu-social-mark.png', false)
         ->assertSee('rel="apple-touch-icon"', false);
@@ -47,7 +47,7 @@ it('sends signed-in members on to their Home instead', function () {
 
 it('leads the landing with the tagline and uses it in the title', function () {
     $this->get('/')
-        ->assertSee('<title>BU Social · A place to be you</title>', false)
+        ->assertSee('<title>BeU Social · A place to be you</title>', false)
         ->assertSee('data-tagline', false)
         ->assertSeeText('A place to be you');
 });
@@ -55,8 +55,8 @@ it('leads the landing with the tagline and uses it in the title', function () {
 it('gives search and link previews the tagline, description and share card', function () {
     $this->get('/')
         ->assertSee('<meta name="description" content="A place to be you. You don’t have to fit in to belong.', false)
-        ->assertSee('<meta property="og:title" content="BU Social · A place to be you">', false)
-        ->assertSee('<meta property="og:site_name" content="BU Social">', false)
+        ->assertSee('<meta property="og:title" content="BeU Social · A place to be you">', false)
+        ->assertSee('<meta property="og:site_name" content="BeU Social">', false)
         ->assertSee('images/brand/bu-social-share.jpg', false)
         ->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
 
@@ -67,7 +67,7 @@ it('reads the tagline from config, so a new one is an environment change', funct
     config(['bu.brand.tagline' => 'Come as you are.', 'bu.brand.share_image' => null]);
 
     $this->get('/')
-        ->assertSee('<title>BU Social · Come as you are.</title>', false)
+        ->assertSee('<title>BeU Social · Come as you are.</title>', false)
         ->assertSee('content="Come as you are. You don’t have to fit in to belong.', false)
         ->assertSee('<meta name="twitter:card" content="summary">', false)
         ->assertDontSee('og:image', false);
@@ -77,7 +77,7 @@ it('drops the tagline cleanly when it is blank', function () {
     config(['bu.brand.tagline' => '']);
 
     $this->get('/')
-        ->assertSee('<title>BU Social</title>', false)
+        ->assertSee('<title>BeU Social</title>', false)
         ->assertDontSee('data-tagline', false)
         ->assertSee('<meta name="description" content="You don’t have to fit in to belong.', false);
 });
@@ -91,7 +91,7 @@ it('explains the name and links the parent site, both from config', function () 
     config(['bu.brand.meaning' => '', 'bu.brand.parent.url' => '']);
 
     $this->get('/')
-        ->assertSeeText('What BU Social is')
+        ->assertSeeText('What BeU Social is')
         ->assertDontSee('beautifullyuncensored.com', false);
 });
 

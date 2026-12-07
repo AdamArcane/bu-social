@@ -79,7 +79,7 @@ it('shows the tagline under the name on the sign-in pages', function (string $pa
     $this->get($path)
         ->assertOk()
         ->assertSee('<p class="cs-tagline">A place to be you</p>', false)
-        ->assertSee('<meta property="og:title" content="'.$title.' · BU Social">', false);
+        ->assertSee('<meta property="og:title" content="'.$title.' · BeU Social">', false);
 })->with([
     'login' => ['/login', 'Log in'],
     'register' => ['/register', 'Create your account'],
