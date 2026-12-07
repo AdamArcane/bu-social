@@ -161,3 +161,7 @@ it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
         ->assertHasErrors(['photo'])
         ->assertSee('Photos can be up to 5 MB');
 });
+
+it('names GIFs on the visible attach button, because keyboard GIF pickers are not available in Chrome on Android yet', function () {
+    Livewire::actingAs($this->user)->test(Composer::class)->assertSee('Photo or GIF')->assertSeeHtml('image/gif');
+});
