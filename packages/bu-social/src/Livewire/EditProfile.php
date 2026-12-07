@@ -8,7 +8,6 @@ use bu\Social\Profile\ProfileDetails;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Route;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Component;
@@ -17,7 +16,7 @@ use Livewire\WithFileUploads;
 
 /**
  * Edit profile, inside the shell at /settings/profile: photo, name, handle and a line about
- * you. Who can see the profile lives on Privacy; email, password and sessions on Account.
+ * you. Everything else about the account lives on Settings.
  */
 final class EditProfile extends Component
 {
@@ -102,9 +101,6 @@ final class EditProfile extends Component
             'hasPhoto' => $this->photo !== null || $current !== null,
             'bioLimit' => ProfileDetails::BIO_LIMIT,
             'profileUrl' => Navigation::ownProfileUrl(),
-            'privacyUrl' => Route::has('bu.privacy') ? route('bu.privacy') : null,
-            'notificationsUrl' => route('bu.settings.notifications'),
-            'accountUrl' => Navigation::accountUrl(),
         ])->layout('bu::layouts.app', ['title' => __('Edit profile')]);
     }
 

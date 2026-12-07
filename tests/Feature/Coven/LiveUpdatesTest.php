@@ -148,7 +148,7 @@ describe('the page', function () {
         $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
             ->assertDontSee('name="bu-live"', false);
 
-        $this->get(route('bu.settings.profile'))->assertOk()
+        $this->get(route('bu.settings'))->assertOk()
             ->assertDontSee('buLiveSwitch', false);
     });
 
@@ -160,11 +160,11 @@ describe('the page', function () {
             ->assertSee('$store.buCounts?.[', false);
     });
 
-    it('keeps the live updates switch on Edit profile, out of the account menu', function () {
+    it('keeps the live updates switch on Settings, out of the account menu', function () {
         $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
             ->assertDontSee('buLiveSwitch', false);
 
-        $this->get(route('bu.settings.profile'))->assertOk()
+        $this->get(route('bu.settings'))->assertOk()
             ->assertSee('buLiveSwitch', false)
             ->assertSee('Live updates');
     });

@@ -15,7 +15,7 @@ it('shows the account and security page inside the bu shell', function () {
         ->assertSee('Browser Sessions')
         ->assertSee(route('bu.home'));
 
-    $this->get(route('bu.home'))->assertSee('href="'.route('profile.show').'"', false);
+    $this->get(route('bu.settings'))->assertSee('href="'.route('profile.show').'"', false);
 });
 
 it('renders the team and API token pages for a member', function () {

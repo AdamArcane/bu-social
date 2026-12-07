@@ -389,19 +389,19 @@ it('keeps the reports queue to moderators', function () {
     $this->actingAs($this->keeper->user)->get(route('bu.safety.reports'))->assertOk()->assertSee('All quiet');
 });
 
-it('links moderators to the queue with a waiting count, and everyone to muted and blocked', function () {
+it('links moderators to the queue with a waiting count, and Settings to muted and blocked', function () {
     $post = safetyPost($this->rowan, 'Hmm');
     $this->actingAs($this->ash->user);
     app(Reports::class)->report($this->ash, 'post', $post->id, 'spam');
 
     $this->actingAs($this->keeper->user)->get(route('bu.home'))->assertOk()
         ->assertSee(route('bu.safety.reports'), false)
-        ->assertSeeText('1 open report')
-        ->assertSee(route('bu.safety.settings'), false);
+        ->assertSeeText('1 open report');
 
     $this->actingAs($this->ash->user)->get(route('bu.home'))->assertOk()
-        ->assertDontSee(route('bu.safety.reports'), false)
-        ->assertSee(route('bu.safety.settings'), false);
+        ->assertDontSee(route('bu.safety.reports'), false);
+
+    $this->get(route('bu.settings'))->assertOk()->assertSee(route('bu.safety.settings'), false);
 });
 
 it('lists urgent reports first, then oldest first', function () {
