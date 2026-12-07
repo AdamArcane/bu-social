@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bu\Social\Livewire;
 
 use App\Support\StarterGroupAccess;
+use bu\Social\Feed\PostRemovals;
 use bu\Social\Privacy\Directory;
 use bu\Social\Safety\Mute;
 use bu\Social\Safety\Mutes;
@@ -12,23 +13,25 @@ use bu\Social\Safety\Reports;
 use Illuminate\Contracts\View\View;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Actions\BlockProfile;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * One sheet, mounted once in the shell, for every "report", "mute" and "block" in the app.
+ * One sheet, mounted once in the shell, for every "report", "mute", "block" and "delete my post" in the app.
  * The "..." menus on posts, discussions, replies, profiles and groups ask it to open.
  *
  * Muting happens at once with an Undo; blocking asks first, because it also ends follows;
- * reporting asks what is wrong, then offers to mute or block as well.
+ * reporting asks what is wrong, then offers to mute or block as well; deleting your own post
+ * asks once, calmly.
  */
 final class SafetySheet extends Component
 {
     public bool $open = false;
 
-    /** report | reported | already | block | blocked */
+    /** report | reported | already | block | blocked | delete */
     #[Locked]
     public string $view = 'report';
 
@@ -65,6 +68,7 @@ final class SafetySheet extends Component
         match ($action) {
             'report' => $this->openAs('report'),
             'block' => $this->openAs('block'),
+            'delete-post' => $this->openDelete(),
             'mute' => $this->muteProfile(),
             'mute-group' => $this->muteGroup(),
             'unmute-group' => $this->unmuteGroup(),
@@ -99,6 +103,14 @@ final class SafetySheet extends Component
         $this->open = false;
         $this->toast = ['message' => __('Muted :name. Their posts will not appear in your feed.', ['name' => $this->name]), 'undo' => ['type' => Mute::PROFILE, 'id' => (string) $this->target()->getKey()]];
         $this->dispatch('bu-safety-changed', handle: $this->handle);
+    }
+
+    public function confirmDelete(PostRemovals $removals): void
+    {
+        $removals->byAuthor($this->viewer(), $this->targetId);
+        $this->open = false;
+        $this->toast = ['message' => __('Your post was deleted.'), 'undo' => null];
+        $this->dispatch('bu-safety-changed');
     }
 
     public function blockAfterReport(): void
@@ -141,6 +153,13 @@ final class SafetySheet extends Component
     {
         $this->target();
         $this->view = $view;
+        $this->open = true;
+    }
+
+    private function openDelete(): void
+    {
+        Publication::query()->where('kind', 'post')->where('author_profile_id', $this->viewer()->getKey())->findOrFail($this->targetId);
+        $this->view = 'delete';
         $this->open = true;
     }
 

@@ -6,6 +6,7 @@ namespace bu\Social\Safety;
 
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
+use bu\Social\Feed\PostRemovals;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Liberu\SocialNetwork\Messaging\Models\Message;
@@ -20,11 +21,14 @@ final class Moderation
 {
     public const ACTIONS = ['dismiss', 'remove', 'suspend'];
 
-    public function decide(Authenticatable $moderator, Report $report, string $action, ?string $note = null): void
+    public function __construct(private PostRemovals $posts) {}
+
+    /** $reason is what the author of a removed post is told; $note stays private to the record. */
+    public function decide(Authenticatable $moderator, Report $report, string $action, ?string $note = null, ?string $reason = null): void
     {
         abort_unless(Moderators::allows($moderator), 403);
 
-        $this->settle($moderator, $report, $action, $note);
+        $this->settle($moderator, $report, $action, $note, $reason);
     }
 
     /**
@@ -38,15 +42,15 @@ final class Moderation
         $this->settle($moderator, $report, $action, $note);
     }
 
-    private function settle(Authenticatable $moderator, Report $report, string $action, ?string $note): void
+    private function settle(Authenticatable $moderator, Report $report, string $action, ?string $note, ?string $reason = null): void
     {
         abort_unless(in_array($action, self::ACTIONS, true), 422);
         abort_if($action === 'remove' && ! $this->canRemove($report), 422);
         abort_if($action === 'suspend' && $report->target_author_profile_id === null, 422);
 
-        DB::transaction(function () use ($moderator, $report, $action, $note): void {
+        DB::transaction(function () use ($moderator, $report, $action, $note, $reason): void {
             match ($action) {
-                'remove' => $this->remove($report),
+                'remove' => $this->remove($moderator, $report, $reason),
                 'suspend' => Profile::query()->whereKey($report->target_author_profile_id)->update(['lifecycle_state' => 'suspended']),
                 'dismiss' => null,
             };
@@ -101,10 +105,10 @@ final class Moderation
      * Posts and messages are soft-deleted upstream; group discussions and replies have no
      * soft delete, so they go, and the report's snapshot keeps what they said.
      */
-    private function remove(Report $report): void
+    private function remove(Authenticatable $moderator, Report $report, ?string $reason): void
     {
         match ($report->target_type) {
-            'post' => Publication::query()->whereKey($report->target_id)->first()?->delete(),
+            'post' => ($post = Publication::query()->whereKey($report->target_id)->first()) === null ? null : $this->posts->takeDown($moderator, $post, $reason),
             'discussion' => GroupDiscussion::query()->whereKey($report->target_id)->first()?->delete(),
             'reply' => StarterGroupReply::query()->whereKey($report->target_id)->first()?->delete(),
             'message' => Message::query()->whereKey($report->target_id)->first()?->delete(),

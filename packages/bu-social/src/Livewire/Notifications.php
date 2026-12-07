@@ -20,6 +20,7 @@ use Liberu\SocialNetwork\Notifications\Actions\MarkRead;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Component;
 
 /**
@@ -64,13 +65,16 @@ final class Notifications extends Component
             ->whereKey($senderIds->all())->whereNotIn('id', [...app(Blocks::class)->involving((string) $viewer->getKey()), ...app(Mutes::class)->profileIds($viewer)])->with('user')->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
 
         $groups = Community::query()->whereKey($notifications->pluck('payload.community_id')->filter()->all())->get()->keyBy(fn (Community $group): string => (string) $group->getKey());
+        $postIds = $notifications->map(fn (SocialNotification $notification): mixed => $notification->payload['publication_id'] ?? null)
+            ->filter(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))->unique()->values();
+        $livePosts = $postIds->isEmpty() ? collect() : Publication::query()->whereKey($postIds->all())->pluck('id', 'id');
 
         $rows = [];
 
         foreach ($notifications as $notification) {
             $payload = is_array($notification->payload) ? $notification->payload : [];
             $postId = $payload['publication_id'] ?? null;
-            $postUrl = is_string($postId) && Str::isUuid($postId) ? route('bu.post', ['post' => $postId]) : null;
+            $postUrl = is_string($postId) && $livePosts->has($postId) ? route('bu.post', ['post' => $postId]) : null;
             $people = collect((array) ($payload['senders'] ?? []))
                 ->map(fn (mixed $id): ?Profile => is_string($id) ? $senders->get($id) : null)->filter()->values();
             $names = $people->map(fn (Profile $person): string => People::name($person))->all();
@@ -99,6 +103,14 @@ final class Notifications extends Component
                     'text' => trans_choice(':names sent you a kind word.|:names sent you kind words.', count($names), ['names' => People::sentence($names)]),
                     'hint' => __('It is waiting in your Kind words.'), 'url' => route('bu.kind-words'),
                 ]),
+                GentleNotifications::POST_REMOVED => [
+                    'icon' => 'shield', 'tint' => 'bg-surface-sunken text-ink-muted',
+                    'text' => __('One of your posts was taken down.'),
+                    'hint' => filled($payload['reason'] ?? null)
+                        ? __('A note from the team: “:reason”', ['reason' => $payload['reason']])
+                        : __('Our guidelines explain how we look after each other here.'),
+                    'url' => route('bu.guidelines'),
+                ],
                 GentleNotifications::INVITE_JOINED => $named([
                     'icon' => 'sprout', 'tint' => $calm,
                     'text' => __(':names joined through your invite.', ['names' => People::sentence($names)]),

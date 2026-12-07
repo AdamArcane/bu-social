@@ -29,6 +29,9 @@ final class ReportsQueue extends Component
     /** @var array<string, string> notes typed per report id */
     public array $notes = [];
 
+    /** @var array<string, string> what the author of a post is told when it is taken down, per report id */
+    public array $reasons = [];
+
     public function mount(): void
     {
         abort_unless(Moderators::allows(auth()->user()), 403);
@@ -43,8 +46,8 @@ final class ReportsQueue extends Component
         $report = Report::query()->findOrFail($reportId);
         abort_unless($report->state === 'open', 409);
 
-        $moderation->decide(auth()->user(), $report, $action, $this->notes[$reportId] ?? null);
-        unset($this->notes[$reportId]);
+        $moderation->decide(auth()->user(), $report, $action, $this->notes[$reportId] ?? null, $this->reasons[$reportId] ?? null);
+        unset($this->notes[$reportId], $this->reasons[$reportId]);
     }
 
     public function render(Moderation $moderation): View

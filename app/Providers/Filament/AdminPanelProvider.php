@@ -9,6 +9,7 @@ use App\Support\ThemeColors;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
 use bu\Social\Filament\Groups\GroupResource;
 use bu\Social\Filament\ManageDonations;
+use bu\Social\Filament\Posts\PostResource;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -53,7 +54,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->resources([GroupResource::class])
+            ->resources([GroupResource::class, PostResource::class])
             ->pages([
                 Dashboard::class,
                 ManageDonations::class,

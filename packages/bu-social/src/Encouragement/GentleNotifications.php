@@ -24,6 +24,9 @@ final readonly class GentleNotifications
     /** Someone created their account through the recipient's invite link. */
     public const INVITE_JOINED = 'bu.invite_joined';
 
+    /** An administrator took one of the recipient's posts down. */
+    public const POST_REMOVED = 'bu.post_removed';
+
     /** The most senders a gathered notification remembers. */
     private const MAX_SENDERS = 20;
 
