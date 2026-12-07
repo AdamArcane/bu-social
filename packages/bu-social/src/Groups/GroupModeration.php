@@ -6,6 +6,7 @@ namespace bu\Social\Groups;
 
 use App\Models\GroupDiscussion;
 use App\Models\StarterGroupReply;
+use bu\Social\Notifications\Notifier;
 use bu\Social\Safety\Moderation;
 use bu\Social\Safety\Moderators;
 use bu\Social\Safety\Report;
@@ -22,7 +23,7 @@ use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
  */
 final readonly class GroupModeration
 {
-    public function __construct(private GetProfile $profiles, private Moderation $moderation) {}
+    public function __construct(private GetProfile $profiles, private Moderation $moderation, private Notifier $notifier) {}
 
     public function canModerate(?Authenticatable $user, Community $group): bool
     {
@@ -55,12 +56,14 @@ final readonly class GroupModeration
     {
         $this->authorize($actor, $group);
         $this->members($group)->where('profile_id', $profileId)->where('status', 'pending')->firstOrFail()->update(['status' => 'active']);
+        $this->notifier->groupDecided((string) $group->getKey(), $profileId, true);
     }
 
     public function decline(Authenticatable $actor, Community $group, string $profileId): void
     {
         $this->authorize($actor, $group);
         $this->members($group)->where('profile_id', $profileId)->where('status', 'pending')->firstOrFail()->delete();
+        $this->notifier->groupDecided((string) $group->getKey(), $profileId, false);
     }
 
     public function remove(Authenticatable $actor, Community $group, string $profileId): void
