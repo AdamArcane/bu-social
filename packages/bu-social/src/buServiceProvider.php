@@ -13,6 +13,7 @@ use bu\Social\Live\NudgeGroupMembers;
 use bu\Social\Live\NudgeNotificationOwner;
 use bu\Social\Live\Nudger;
 use bu\Social\Messaging\MessageGuard;
+use bu\Social\Notifications\Push;
 use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
 use bu\Social\Support\Markup;
@@ -26,6 +27,7 @@ use Liberu\SocialNetwork\Publishing\Events\PublicationPublished;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
+use Minishlink\WebPush\WebPush;
 
 /**
  * Composes bu's own front end over the upstream social-network modules.
@@ -44,6 +46,9 @@ final class buServiceProvider extends ServiceProvider
         // Read once per request, forgotten before the next: safe under Octane.
         $this->app->scoped(Closeness::class);
         $this->registerLiveConnection();
+
+        // Holds a queue of messages, so every send gets its own.
+        $this->app->bind(WebPush::class, Push::sender(...));
     }
 
     public function boot(): void

@@ -138,6 +138,7 @@
         "liberusoftware/users-roles": "^1.0",
         "liberusoftware/webhooks": "^1.0",
         "livewire/livewire": "^4.4.8",
+        "minishlink/web-push": "^11.0",
         "spatie/laravel-activitylog": "^5.1.3",
         "spatie/laravel-backup": "^10.3.3",
         "spatie/laravel-passkeys": "^1.8.1",

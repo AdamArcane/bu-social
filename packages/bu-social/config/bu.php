@@ -242,4 +242,16 @@ return [
             'When did you feel most like yourself this week?',
         ],
     ],
+
+    /*
+     * Browser push. Make the key pair once with
+     * `php artisan tinker --execute 'print_r(Minishlink\WebPush\VAPID::createVapidKeys());'` and keep the
+     * private key secret. With any of the three missing, push stays off and the settings page says so.
+     */
+    'push' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        // A mailto: or https: contact the push services can reach if something goes wrong.
+        'subject' => env('VAPID_SUBJECT'),
+    ],
 ];

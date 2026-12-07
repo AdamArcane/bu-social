@@ -2,8 +2,8 @@
 
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
-use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\ManifestController;
+use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Http\Middleware\EnsureOnboarded;
@@ -21,6 +21,7 @@ use bu\Social\Livewire\Messages;
 use bu\Social\Livewire\MessageSettings;
 use bu\Social\Livewire\NewMessage;
 use bu\Social\Livewire\Notifications;
+use bu\Social\Livewire\NotificationSettings;
 use bu\Social\Livewire\People;
 use bu\Social\Livewire\Post;
 use bu\Social\Livewire\Privacy;
@@ -42,6 +43,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/groups/{group}/{discussion}', Discussion::class)
             ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('bu.groups.discussion');
         Route::livewire('/notifications', Notifications::class)->name('bu.notifications');
+        Route::livewire('/settings/notifications', NotificationSettings::class)->name('bu.settings.notifications');
         Route::livewire('/invite', InviteFriends::class)->name('bu.invite');
         Route::livewire('/kind-words', KindWords::class)->name('bu.kind-words');
         Route::livewire('/reflections', Journal::class)->name('bu.reflections');

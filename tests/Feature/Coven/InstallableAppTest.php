@@ -46,5 +46,5 @@ it('keeps nothing personal in the service worker cache', function () {
     $worker = file_get_contents(public_path('sw.js'));
 
     expect($worker)->toContain("const OFFLINE = ['/offline', '/images/brand/icon-192.png'];")
-        ->and($worker)->toContain("event.request.mode !== 'navigate'");
+        ->and($worker)->toContain("event.request.mode === 'navigate'");
 });
