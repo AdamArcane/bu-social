@@ -13,7 +13,7 @@ it('shows the Terms and Privacy Policy to anyone, with the contact address', fun
         $this->get(route($route))
             ->assertOk()
             ->assertSee($title)
-            ->assertSee('mailto:contact@busocial.net', false)
+            ->assertSee('mailto:contact@beusocial.com', false)
             ->assertSee('Last updated');
     }
 });
@@ -80,4 +80,21 @@ it('leaves a linked avatar address alone', function () {
     app(ProfileRepository::class)->forUser($member->getKey())->update(['avatar_path' => 'https://example.test/a.png']);
 
     expect(fn () => $member->delete())->not->toThrow(Throwable::class);
+});
+
+it('shows a public Contact page with the configured address as a mailto link', function () {
+    $this->get(route('bu.contact'))
+        ->assertOk()
+        ->assertSee('Get in touch')
+        ->assertSee('mailto:contact@beusocial.com', false)
+        ->assertSee(route('bu.support'), false);
+
+    config(['bu.contact.email' => 'hello@example.test']);
+
+    $this->get(route('bu.contact'))->assertSee('mailto:hello@example.test', false);
+});
+
+it('links the Contact page from the footer links and the About pop-up', function () {
+    $this->get('/')->assertSee(route('bu.contact'), false);
+    $this->actingAs(buMember())->get(route('bu.home'))->assertSee(route('bu.contact'), false);
 });

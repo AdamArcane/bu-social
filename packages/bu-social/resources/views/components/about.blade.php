@@ -74,7 +74,7 @@
                     <a href="{{ route('bu.privacy-policy') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
                         <x-bu::icon name="lock" class="size-4 text-ink-muted" /> {{ __('Privacy Policy') }}
                     </a>
-                    <a href="mailto:{{ config('bu.contact.email') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
+                    <a href="{{ route('bu.contact') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
                         <x-bu::icon name="mail" class="size-4 text-ink-muted" /> {{ __('Contact') }}
                     </a>
                 </nav>

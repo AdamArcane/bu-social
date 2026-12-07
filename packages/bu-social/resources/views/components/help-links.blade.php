@@ -12,6 +12,9 @@
     <a href="{{ route('bu.privacy-policy') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
         <x-bu::icon name="lock" class="size-4" /> {{ __('Privacy Policy') }}
     </a>
+    <a href="{{ route('bu.contact') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+        <x-bu::icon name="mail" class="size-4" /> {{ __('Contact') }}
+    </a>
     @if (\bu\Social\Donations\Donations::enabled())
         <a href="{{ route('bu.support-us') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-calm-text">
             <x-bu::icon name="heart" class="size-4" /> {{ __('Keep :brand running', ['brand' => config('bu.brand.name')]) }}

@@ -43,7 +43,7 @@ return [
      * whenever the Terms or Privacy Policy change.
      */
     'contact' => [
-        'email' => env('BU_CONTACT_EMAIL', 'contact@busocial.net'),
+        'email' => env('BU_CONTACT_EMAIL', 'contact@beusocial.com'),
     ],
     'legal' => [
         'updated' => '2026-12-07',
