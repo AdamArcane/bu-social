@@ -51,6 +51,17 @@ return [
     ],
 
     /*
+     * Page-view analytics from our own Umami server. Off unless both values are set, so local
+     * development and tests send nothing. `url` is the server's address with no trailing slash
+     * (the tracker is loaded from `url`/script.js). Page views only: no member identifiers, no
+     * custom events, and no session recording.
+     */
+    'analytics' => [
+        'url' => env('BU_ANALYTICS_URL'),
+        'website_id' => env('BU_ANALYTICS_WEBSITE_ID'),
+    ],
+
+    /*
      * Uploaded photos. Every upload is resized and re-encoded as WebP before it is stored, and the
      * original is never kept. Each environment names its disks (no defaults, a missing value
      * fails the upload): `public` and `local` store on this server, `r2` (config/filesystems.php)

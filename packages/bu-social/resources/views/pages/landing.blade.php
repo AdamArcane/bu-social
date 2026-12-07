@@ -75,6 +75,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     @include('bu::partials.color-scheme')
+    @include('bu::partials.analytics')
     <title>{{ collect([$brand, $tagline])->filter()->implode(' · ') }}</title>
     @include('bu::partials.meta')
     <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">

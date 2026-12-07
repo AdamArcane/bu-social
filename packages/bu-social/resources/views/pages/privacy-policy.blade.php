@@ -10,6 +10,7 @@
             <li>{{ __('What you add: your profile, posts, photos, comments, group activity, messages, and the people you follow or add to your Circle.') }}</li>
             <li>{{ __('Your settings: privacy levels, notification and message preferences, who you have muted or blocked.') }}</li>
             <li>{{ __('Basic technical data needed to keep you signed in and the site safe, such as your session and your IP address in server logs.') }}</li>
+            <li>{{ __('Page-view statistics, such as which pages are visited and from what kind of device, counted by analytics software we run ourselves. It sets no cookies, and it is not given your name or account.') }}</li>
             <li>{{ __('If you turn on push notifications: a device address from your phone or browser, so we can send them. It never contains what a notification says.') }}</li>
         </ul>
     </section>
@@ -23,7 +24,7 @@
         <h2>{{ __('What we do not do') }}</h2>
         <ul>
             <li>{{ __('We do not show ads, and we do not sell or rent your information.') }}</li>
-            <li>{{ __('We do not scan your posts or messages to profile you, and we use no advertising trackers.') }}</li>
+            <li>{{ __('We do not scan your posts or messages to profile you, and we use no advertising trackers. Our page-view statistics are never sold or shared, and they respect your browser’s Do Not Track setting.') }}</li>
             <li>{{ __('We do not build a public profile of you for search engines beyond what you choose to make public.') }}</li>
         </ul>
     </section>
