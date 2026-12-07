@@ -18,7 +18,7 @@
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pb-1">
                         @unless ($isOwn)
-                            <x-bu::safety-menu type="profile" :id="$profileId" :handle="$handle" :name="$name" />
+                            <x-bu::safety-menu type="profile" :id="$profileId" :handle="$handle" :name="$name" :restrict="$canRestrict" />
                         @endunless
                         @if ($messageUrl)
                             <a href="{{ $messageUrl }}" wire:navigate
@@ -262,6 +262,18 @@
             </section>
         @endif
     </div>
+    @if ($restricting)
+        <div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="restrict-title"
+             x-data x-on:keydown.escape.window="$wire.set('restricting', false)">
+            <div wire:click="$set('restricting', false)" class="absolute inset-0 bg-ink/40 backdrop-blur-[3px]" aria-hidden="true"></div>
+            <div x-trap.inert.noscroll class="pb-safe relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[1.75rem] border border-line bg-surface px-6 pt-6 pb-6 shadow-lift sm:max-w-lg sm:rounded-card sm:px-7">
+                <h2 id="restrict-title" class="font-display text-xl font-medium text-ink">{{ __('Pause or close :name’s account', ['name' => $name]) }}</h2>
+                <p class="mt-1 mb-4 text-sm text-ink-muted">{{ __('Only administrators can do this. Everything is recorded.') }}</p>
+                @livewire('bu::restrict-member', ['profileId' => $profileId], key('restrict-profile'))
+                <button type="button" wire:click="$set('restricting', false)" class="cs-btn mt-2 w-full text-ink-muted hover:text-ink">{{ __('Cancel') }}</button>
+            </div>
+        </div>
+    @endif
 </div>
 
 <x-slot:aside>

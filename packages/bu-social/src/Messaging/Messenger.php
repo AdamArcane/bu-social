@@ -212,6 +212,10 @@ final readonly class Messenger
             throw new MessagingRefused(__('You can’t message this person.'));
         }
 
+        if (Profile::query()->whereKey($others)->where('lifecycle_state', 'active')->doesntExist()) {
+            throw new MessagingRefused(__('You can’t message this person.'));
+        }
+
         foreach ($others as $other) {
             if (! $this->reachability->allows($me, $other, $conversationId)) {
                 throw new MessagingRefused(__('They aren’t taking messages from new people right now.'));

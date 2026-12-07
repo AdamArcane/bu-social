@@ -3,6 +3,7 @@
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\User;
 use App\Support\PanelNavigation;
+use bu\Social\Accounts\BannedEmails;
 use Filament\FilamentManager;
 use Illuminate\Validation\ValidationException;
 use Liberu\Foundation\Identity\Contracts\InvitationValidator;
@@ -15,7 +16,7 @@ it('creates a personal team when the host registration action creates a user', f
     $registration->shouldReceive('permitsSelfRegistration')->andReturnTrue();
     $registration->shouldReceive('requiresInvitation')->andReturnFalse();
 
-    $user = (new CreateNewUser($registration, Mockery::mock(InvitationValidator::class), new IdentifierNormalizer()))
+    $user = (new CreateNewUser($registration, Mockery::mock(InvitationValidator::class), new IdentifierNormalizer(), new BannedEmails()))
         ->create([
             'name' => 'Grace Hopper',
             'email' => 'grace@example.test',
@@ -31,7 +32,7 @@ it('rejects registration when the host policy is closed', function () {
     $registration = Mockery::mock(RegistrationPolicy::class);
     $registration->shouldReceive('permitsSelfRegistration')->andReturnFalse();
 
-    expect(fn () => (new CreateNewUser($registration, Mockery::mock(InvitationValidator::class), new IdentifierNormalizer()))
+    expect(fn () => (new CreateNewUser($registration, Mockery::mock(InvitationValidator::class), new IdentifierNormalizer(), new BannedEmails()))
         ->create(['email' => 'closed@example.test']))
         ->toThrow(ValidationException::class);
 });

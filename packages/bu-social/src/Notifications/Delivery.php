@@ -9,7 +9,8 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
  * Sends a notification beyond the app, to the channels the member chose for it. Whether anyone
- * should be told at all is decided before this is called; this only honours the member's channels.
+ * should be told at all is decided before this is called; this only honours the member's channels,
+ * except for a mandatory kind, which is emailed whatever they chose.
  */
 final readonly class Delivery
 {
@@ -19,7 +20,7 @@ final readonly class Delivery
     {
         $profileId = (string) $recipient->getKey();
 
-        if ($this->preferences->enabled($profileId, $alert->kind, Channel::Email)) {
+        if ($alert->kind->isMandatory() || $this->preferences->enabled($profileId, $alert->kind, Channel::Email)) {
             Mail::to($recipient->user)->queue(new ActivityMail($alert));
         }
 

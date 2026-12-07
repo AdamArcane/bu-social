@@ -16,6 +16,7 @@ use bu\Social\Privacy\Directory;
 use bu\Social\Privacy\Friendships;
 use bu\Social\Privacy\PrivacyRefused;
 use bu\Social\Privacy\PrivacySettings;
+use bu\Social\Safety\Moderators;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
 use Illuminate\Contracts\View\View;
@@ -50,6 +51,9 @@ final class MemberProfile extends Component
     public int $limit = 0;
 
     public ?string $notice = null;
+
+    /** Whether an administrator has the form for pausing or closing this account open. */
+    public bool $restricting = false;
 
     public function mount(string $handle): void
     {
@@ -124,6 +128,20 @@ final class MemberProfile extends Component
         } catch (InvalidArgumentException) {
             // Refused; re-rendering shows the true state again.
         }
+    }
+
+    #[On('bu-restrict-open')]
+    public function openRestrict(): void
+    {
+        abort_unless($this->canRestrict($this->profiles()[1]), 403);
+        $this->restricting = true;
+    }
+
+    /** Once paused or closed this profile is gone for everyone else, so leave it. */
+    #[On('bu-member-restricted')]
+    public function restricted(): void
+    {
+        $this->redirectRoute('bu.people', navigate: true);
     }
 
     /** After a block from the "..." menu this profile is no longer visible, so leave it. */
@@ -216,9 +234,16 @@ final class MemberProfile extends Component
             'messageUrl' => ! $isOwn && Route::has('bu.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
                 ? route('bu.messages.new.to', ['handle' => $profile->handle])
                 : null,
+            'canRestrict' => $this->canRestrict($profile),
             'editUrl' => $isOwn ? Navigation::settingsUrl() : null,
             'privacyUrl' => $isOwn && Route::has('bu.privacy') ? route('bu.privacy') : null,
         ])->layout('bu::layouts.app', ['title' => $user?->getAttribute('name') ?: '@'.$profile->handle]);
+    }
+
+    /** Only administrators, and never on another administrator or themselves. */
+    private function canRestrict(Profile $profile): bool
+    {
+        return Moderators::allows(auth()->user()) && ! Moderators::allows($profile->user);
     }
 
     /** @return array{Profile, Profile} */

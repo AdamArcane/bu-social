@@ -6,6 +6,7 @@ use App\Models\User;
 use bu\Social\Livewire\Composer;
 use bu\Social\Livewire\Home;
 use bu\Social\Livewire\ReportsQueue;
+use bu\Social\Livewire\RestrictMember;
 use bu\Social\Livewire\SafetySettings;
 use bu\Social\Livewire\SafetySheet;
 use bu\Social\Privacy\Friendships;
@@ -17,7 +18,6 @@ use bu\Social\Safety\Reports;
 use bu\Social\Safety\UrgentReportNotification;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Notifications\AnonymousNotifiable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -484,24 +484,20 @@ it('cannot remove a profile, only suspend its owner', function () {
 
     expect($report->fresh()->state)->toBe('open');
 
+    // The queue's "suspend" is no longer a silent flag: it needs the reasons, so the bare action is refused.
+    safetyRefused(fn () => Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'suspend'), 422);
+    expect($this->rowan->fresh()->lifecycle_state)->toBe('active');
+
     Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)
         ->assertSee(route('bu.profile', ['handle' => 'rowan']), false)
-        ->call('decide', $report->id, 'suspend');
+        ->assertSee('Pause or close account');
+
+    Livewire::actingAs($this->keeper->user)->test(RestrictMember::class, ['profileId' => $this->rowan->getKey(), 'reportId' => $report->id])
+        ->set('kind', 'ban')->set('memberReason', 'Repeated spam.')->set('privateReason', 'Spam in three groups.')
+        ->call('restrict')->assertHasNoErrors();
 
     expect($this->rowan->fresh()->lifecycle_state)->toBe('suspended')
         ->and($report->fresh()->state)->toBe('resolved');
-});
-
-it('signs a suspended member out and tells them why', function () {
-    DB::table('social_profiles')->where('id', $this->rowan->getKey())->update(['lifecycle_state' => 'suspended']);
-
-    $this->actingAs($this->rowan->user)
-        ->get(route('bu.home'))
-        ->assertRedirect(route('login'))
-        ->assertSessionHas('status', fn (string $status) => str_contains($status, 'paused'));
-
-    $this->assertGuest('web');
-    $this->assertGuest();
 });
 
 it('shows reported messages to moderators, read at the moment they look', function () {

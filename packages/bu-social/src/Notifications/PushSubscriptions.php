@@ -41,6 +41,12 @@ final class PushSubscriptions
         DB::table(self::TABLE)->where(['profile_id' => $profileId, 'endpoint_hash' => hash('sha256', $endpoint)])->delete();
     }
 
+    /** Every device, when the member can no longer be sent anything. */
+    public function forgetAll(string $profileId): void
+    {
+        DB::table(self::TABLE)->where('profile_id', $profileId)->delete();
+    }
+
     /** A push service said the device is gone for good. */
     public function forgetExpired(string $endpoint): void
     {

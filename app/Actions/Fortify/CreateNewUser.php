@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User as ApplicationUser;
+use bu\Social\Accounts\BannedEmails;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,6 +25,7 @@ final class CreateNewUser implements CreatesNewUsers
         private readonly RegistrationPolicy $registration,
         private readonly InvitationValidator $invitations,
         private readonly IdentifierNormalizer $normalizer,
+        private readonly BannedEmails $bans,
     ) {}
 
     /**
@@ -38,6 +40,10 @@ final class CreateNewUser implements CreatesNewUsers
         if (! $this->registration->permitsSelfRegistration()
             || ($this->registration->requiresInvitation() && ! $this->invitations->valid($input['email'], $input['invitation_token'] ?? null))) {
             throw ValidationException::withMessages(['email' => [__('Registration is not available for this request.')]]);
+        }
+
+        if ($this->bans->blocks($input['email'])) {
+            throw ValidationException::withMessages(['email' => [__('We cannot set up an account with this email address. If you think that is a mistake, our Terms explain how to ask us to look again.')]]);
         }
 
         /** @var class-string<ApplicationUser> $userModel */

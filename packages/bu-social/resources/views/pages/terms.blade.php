@@ -21,8 +21,21 @@
 
     <section>
         <h2>{{ __('Keeping this place safe') }}</h2>
-        <p>{{ __('You can mute, block and report people and posts. We read reports, and we may remove content, warn you, or suspend or close an account that harms others or breaks these terms. Where we can, we will tell you why.') }}</p>
+        <p>{{ __('You can mute, block and report people and posts. We read reports, and we may remove content or warn you. If someone’s account has to be paused or closed, what happens is described in the next section.') }}</p>
         <p>{{ __(':brand is peer support and community, not medical care, therapy or crisis help. We are not watching around the clock. If you or someone else needs help now, please use the', ['brand' => $brand]) }} <a href="{{ route('bu.support') }}">{{ __('support page') }}</a>.</p>
+    </section>
+
+    <section id="account-restrictions">
+        <h2>{{ __('If your account is paused or closed') }}</h2>
+        <p>{{ __('We would rather you stay. Here is what happened, and how to talk to us.') }}</p>
+        <p>{{ __('We may pause an account for a while, or close it, when someone harms other members, harasses or threatens them, posts hateful or sexual content, spams or runs scams, pretends to be someone else, or breaks these terms in another serious way. Where it can be fixed with a conversation, we start there.') }}</p>
+        <ul>
+            <li>{{ __('We always say why. You get an email, and a page you can open without signing in, with what a moderator told us.') }}</li>
+            <li>{{ __('A pause has an end date, and your account opens again on its own on that day. A closure stays until we lift it. We keep closures for the worst cases.') }}</li>
+            <li>{{ __('Nothing you posted is deleted. While your account is paused or closed, your profile, posts, comments, group posts and messages are hidden from other members. They come back when it ends.') }}</li>
+            <li>{{ __('You can delete your account whatever has happened, even while it is paused or closed. To ask for a copy of your information, write to us.') }}</li>
+        </ul>
+        <p>{{ __('To appeal, use the form on that page. A person reads every appeal and answers in writing by email, whether or not the answer is the one you hoped for. You can also write to :email, and we will be glad to hear from you, but only an appeal sent through the form counts as one. You can have one appeal open at a time.', ['email' => $email]) }}</p>
     </section>
 
     <section>

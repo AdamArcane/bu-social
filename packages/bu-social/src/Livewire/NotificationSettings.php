@@ -75,7 +75,7 @@ final class NotificationSettings extends Component
     public function render(): View
     {
         return view('bu::livewire.notification-settings', [
-            'kinds' => Kind::cases(),
+            'kinds' => Kind::tunable(),
             'pushReady' => Push::configured(),
             'pushKey' => Push::publicKey(),
         ])->layout('bu::layouts.app', ['title' => __('Notifications')]);

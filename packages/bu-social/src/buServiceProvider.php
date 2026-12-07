@@ -6,6 +6,8 @@ namespace bu\Social;
 
 use App\Models\GroupDiscussion;
 use App\Models\User;
+use bu\Social\Console\EndSuspensions;
+use bu\Social\Console\PruneRestrictions;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Encouragement\WarmThoughts;
 use bu\Social\Feed\FanOutPublication;
@@ -22,6 +24,7 @@ use bu\Social\Releases\Releases;
 use bu\Social\Support\Markup;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Liberu\SocialNetwork\Messaging\Models\Message;
 use Liberu\SocialNetwork\Notifications\Events\NotificationCreated;
@@ -63,6 +66,10 @@ final class buServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
         $this->acceptPrivacyLevels();
+
+        $this->commands([EndSuspensions::class, PruneRestrictions::class]);
+        Schedule::command(EndSuspensions::class)->everyMinute()->onOneServer()->withoutOverlapping();
+        Schedule::command(PruneRestrictions::class)->daily()->at('02:30')->onOneServer();
 
         // Livewire 4 resolves "bu::name" through a namespace, not explicit registrations.
         Livewire::addNamespace('bu', classNamespace: 'bu\\Social\\Livewire');

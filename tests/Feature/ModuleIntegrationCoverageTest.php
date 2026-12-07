@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use bu\Social\Accounts\BannedEmails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -244,13 +245,13 @@ it('creates users under registration policy and validates rejected registration'
     $open->shouldReceive('permitsSelfRegistration')->andReturnTrue();
     $open->shouldReceive('requiresInvitation')->andReturnFalse();
     $invitations = Mockery::mock(InvitationValidator::class);
-    $action = new CreateNewUser($open, $invitations, new IdentifierNormalizer());
+    $action = new CreateNewUser($open, $invitations, new IdentifierNormalizer(), new BannedEmails());
     $user = $action->create(['name' => 'Coverage User', 'email' => ' COVERAGE@EXAMPLE.TEST ', 'password' => 'A-strong-password-123!', 'password_confirmation' => 'A-strong-password-123!']);
     expect($user->email)->toBe('coverage@example.test');
 
     $closed = Mockery::mock(RegistrationPolicy::class);
     $closed->shouldReceive('permitsSelfRegistration')->andReturnFalse();
-    expect(fn () => (new CreateNewUser($closed, $invitations, new IdentifierNormalizer()))->create(['email' => 'x@example.test']))
+    expect(fn () => (new CreateNewUser($closed, $invitations, new IdentifierNormalizer(), new BannedEmails()))->create(['email' => 'x@example.test']))
         ->toThrow(ValidationException::class);
 });
 
@@ -269,7 +270,7 @@ it('resets updates and sets account passwords', function () {
 
 it('updates ordinary profile information', function () {
     $user = User::factory()->create(['email' => 'before@example.test']);
-    (new UpdateUserProfileInformation(new IdentifierNormalizer()))->update($user, ['name' => 'After', 'email' => ' AFTER@EXAMPLE.TEST ']);
+    (new UpdateUserProfileInformation(new IdentifierNormalizer(), new BannedEmails()))->update($user, ['name' => 'After', 'email' => ' AFTER@EXAMPLE.TEST ']);
     expect($user->fresh()->only(['name', 'email']))->toBe(['name' => 'After', 'email' => 'after@example.test']);
 });
 

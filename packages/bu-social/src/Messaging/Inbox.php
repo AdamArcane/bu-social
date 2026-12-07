@@ -74,7 +74,8 @@ final readonly class Inbox
             ->groupBy(fn (object $row): string => (string) $row->conversation_id)
             ->map(fn (Collection $rows): array => $rows->map(fn (object $row): string => (string) $row->profile_id)->all());
 
-        $profiles = Profile::query()->with('user')
+        // A paused or closed member is left out, so a conversation with only them in it is hidden.
+        $profiles = Profile::query()->with('user')->where('lifecycle_state', 'active')
             ->whereIn('id', $members->flatten()->unique()->all())
             ->get()->keyBy(fn (Profile $profile): string => (string) $profile->getKey());
 

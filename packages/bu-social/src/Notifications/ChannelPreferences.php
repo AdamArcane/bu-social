@@ -44,7 +44,7 @@ final class ChannelPreferences
     /** Turn a channel on for every kind that may use it. */
     public function enableEverywhere(string $profileId, Channel $channel): void
     {
-        foreach (Kind::cases() as $kind) {
+        foreach (Kind::tunable() as $kind) {
             if (in_array($channel, $kind->channels(), true)) {
                 $this->set($profileId, $kind, $channel, true);
             }
@@ -56,7 +56,7 @@ final class ChannelPreferences
     {
         $matrix = [];
 
-        foreach (Kind::cases() as $kind) {
+        foreach (Kind::tunable() as $kind) {
             foreach ($kind->channels() as $channel) {
                 $matrix[$kind->value][$channel->value] = $this->enabled($profileId, $kind, $channel);
             }

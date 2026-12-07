@@ -7,9 +7,13 @@ use App\Models\User;
 use App\Support\PanelNavigation;
 use App\Support\ThemeColors;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
+use bu\Social\Filament\AccountActions\AccountActionResource;
+use bu\Social\Filament\Appeals\AppealResource;
 use bu\Social\Filament\Groups\GroupResource;
 use bu\Social\Filament\ManageDonations;
+use bu\Social\Filament\Members\MemberResource;
 use bu\Social\Filament\Posts\PostResource;
+use bu\Social\Http\Middleware\EnsureNotSuspended;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -54,7 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->resources([GroupResource::class, PostResource::class])
+            ->resources([GroupResource::class, PostResource::class, MemberResource::class, AppealResource::class, AccountActionResource::class])
             ->pages([
                 Dashboard::class,
                 ManageDonations::class,
@@ -87,6 +91,7 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 SetLocale::class,
+                EnsureNotSuspended::class,
                 SecurityHeaders::class,
             ])
             ->plugins(app(ModulePlugins::class)->forPanel('admin'))

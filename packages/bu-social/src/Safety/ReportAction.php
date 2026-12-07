@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property string $report_id
  * @property ?int $actor_user_id
- * @property string $action dismiss|remove|suspend|reopen
+ * @property string $action dismiss|remove|suspend|ban|reopen
  * @property ?string $note
  */
 final class ReportAction extends Model
