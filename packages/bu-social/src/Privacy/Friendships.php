@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace bu\Social\Privacy;
 
+use bu\Social\Notifications\Notifier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,7 +29,7 @@ final readonly class Friendships
 
     public const FRIENDS = 'friends';
 
-    public function __construct(private Closeness $closeness, private Blocks $blocks) {}
+    public function __construct(private Closeness $closeness, private Blocks $blocks, private Notifier $notifier) {}
 
     /** Where the viewer stands with the other person. */
     public function status(Profile $viewer, Profile $other): string
@@ -65,6 +66,8 @@ final readonly class Friendships
             Relationship::query()->create([...$this->pair($from, $to), 'id' => (string) Str::uuid(), 'status' => 'pending']);
         });
 
+        $this->notifier->friendRequested($from, $to);
+
         return self::REQUESTED;
     }
 
@@ -85,6 +88,7 @@ final readonly class Friendships
         });
 
         $this->closeness->flush();
+        $this->notifier->friendAccepted($me, $from);
     }
 
     /** Decline quietly: the request stays "Requested" on their side and leaves your list. */

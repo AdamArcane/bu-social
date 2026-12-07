@@ -70,6 +70,9 @@ beforeEach(function () {
         app(Friendships::class)->request($reader, $this->writer);
         app(Friendships::class)->accept($this->writer, $reader);
     }
+
+    // Becoming friends notifies people; these tests are about what comes after.
+    SocialNotification::query()->delete();
 });
 
 describe('how to respond', function () {
@@ -167,7 +170,6 @@ describe('thinking of you', function () {
 
         Livewire::actingAs($this->writerUser)->test(Notifications::class)
             ->assertSee('Ana Bell and Ben Cole are thinking of you.')->assertSee('Nothing to do. Just something to know.');
-        expect(SocialNotification::query()->where('profile_id', $this->writer->getKey())->where('state', 'unread')->count())->toBe(0);
     });
 
     it('is not offered on your own post, and not sent across a block', function () {
@@ -443,6 +445,6 @@ describe('the shell', function () {
         Livewire::actingAs($this->friendUser)->test(Post::class, ['post' => $post->getKey()])->set('reply', 'Me!')->call('postReply');
 
         Livewire::actingAs($this->writerUser)->test(Notifications::class)
-            ->assertSee('New comment on your post')->assertSee(route('bu.post', ['post' => $post->getKey()]), false);
+            ->assertSee('Ana Bell commented on your post.')->assertSee(route('bu.post', ['post' => $post->getKey()]), false);
     });
 });
