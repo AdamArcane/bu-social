@@ -1,0 +1,16 @@
+{
+  "appId": "net.busocial.app",
+  "appName": "BU Social",
+  "webDir": "www",
+  "server": {
+    "url": "https://busocial.net",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f8f1e9"
+  },
+  "android": {
+    "backgroundColor": "#f8f1e9"
+  }
+}

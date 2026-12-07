@@ -7,12 +7,11 @@
              length: 0,
              shared: false,
              max: {{ $maxLength }},
-             resize() { const el = this.$refs.body; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' },
              focusComposer() { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
          }"
          x-init="if (new URLSearchParams(location.search).has('compose')) { $nextTick(() => focusComposer()) }"
          x-on:bu-compose.window="focusComposer()"
-         x-on:bu-post-published.window="shared = true; length = 0; $nextTick(() => resize()); setTimeout(() => shared = false, 2600)"
+         x-on:bu-post-published.window="shared = true; length = 0; setTimeout(() => shared = false, 2600)"
          aria-label="{{ __('Share something') }}"
          class="rounded-card border border-line bg-surface p-4 shadow-soft transition-shadow duration-300 focus-within:shadow-lift sm:p-5">
     <form wire:submit="publish" class="flex gap-3.5">
@@ -21,19 +20,14 @@
         </div>
 
         <div class="min-w-0 flex-1">
-            <label for="{{ $uid }}-body" class="sr-only">{{ __('What would you like to share?') }}</label>
-            <textarea id="{{ $uid }}-body"
-                      x-ref="body"
-                      wire:model="body"
-                      x-on:input="length = $el.value.length; resize()"
-                      x-image-drop="'photo'"
-                      x-on:keydown.meta.enter.prevent="$wire.publish()"
-                      x-on:keydown.ctrl.enter.prevent="$wire.publish()"
-                      rows="2"
-                      maxlength="{{ $maxLength }}"
-                      placeholder="{{ __('What is on your mind today?') }}"
-                      @error('body') aria-invalid="true" aria-describedby="{{ $uid }}-error" @enderror
-                      class="block max-h-[50vh] min-h-[3.5rem] w-full resize-none border-0 bg-transparent p-0 py-1.5 text-[1.0625rem] leading-relaxed text-ink placeholder:text-ink-faint focus:ring-0 focus:outline-none"></textarea>
+            <x-bu::editor :id="$uid.'-body'" model="body" x-ref="body"
+                          :label="__('What would you like to share?')" :placeholder="__('What is on your mind today?')" :max="$maxLength"
+                          x-on:input="length = $el.textContent.length"
+                          x-image-drop="'photo'"
+                          x-on:keydown.meta.enter.prevent="$wire.publish()"
+                          x-on:keydown.ctrl.enter.prevent="$wire.publish()"
+                          class="max-h-[50vh] min-h-[3.5rem] overflow-y-auto py-1.5 text-[1.0625rem] leading-relaxed text-ink focus:outline-none" />
+
 
             @error('body')
                 <p id="{{ $uid }}-error" role="alert" class="mt-1 text-sm text-warm-text">{{ $message }}</p>

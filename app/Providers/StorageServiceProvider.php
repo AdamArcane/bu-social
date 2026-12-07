@@ -2,11 +2,11 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Filesystem\FilesystemAdapter;
-use League\Flysystem\Filesystem;
-use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use Aws\S3\S3Client;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\ServiceProvider;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\Filesystem;
 
 class StorageServiceProvider extends ServiceProvider
 {
@@ -17,7 +17,7 @@ class StorageServiceProvider extends ServiceProvider
         // mismatches. This workaround passes verify => false directly to the S3Client options.
         //
         // Production MUST NOT use this: set AWS_VERIFY_SSL=true or omit it (defaults to true).
-        if (env('AWS_VERIFY_SSL') === false) {
+        if (config('filesystems.disks.r2.options.verify') === false) {
             app('filesystem')->extend('s3', function ($app, $config) {
                 $options = [
                     'version' => 'latest',
@@ -49,4 +49,3 @@ class StorageServiceProvider extends ServiceProvider
         }
     }
 }
-

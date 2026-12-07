@@ -19,10 +19,8 @@
                         @error('draftTitle') <p id="edit-title-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label for="edit-body" class="sr-only">{{ __('Post') }}</label>
-                        <textarea id="edit-body" wire:model="draftBody" rows="6" maxlength="5000"
-                                  @error('draftBody') aria-invalid="true" aria-describedby="edit-body-error" @enderror
-                                  class="w-full resize-y rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none"></textarea>
+                        <x-bu::editor id="edit-body" model="draftBody" :label="__('Post')" placeholder="" :max="5000"
+                                      class="max-h-[60vh] min-h-44 resize-y overflow-y-auto rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none" />
                         @error('draftBody') <p id="edit-body-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
                         <x-bu::format-bar for="edit-body" class="mt-1.5 px-1" />
                     </div>

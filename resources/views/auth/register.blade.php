@@ -64,6 +64,11 @@
             <div class="cs-actions">
                 <x-button class="cs-btn--block">{{ __('Create account') }}</x-button>
             </div>
+
+            <p class="cs-hint">{!! __('By creating an account you agree to the :terms and :privacy.', [
+                'terms' => '<a target="_blank" href="'.route('bu.terms').'" class="cs-link">'.__('Terms of Service').'</a>',
+                'privacy' => '<a target="_blank" href="'.route('bu.privacy-policy').'" class="cs-link">'.__('Privacy Policy').'</a>',
+            ]) !!}</p>
         </form>
 
         @if (JoelButcher\Socialstream\Socialstream::show())

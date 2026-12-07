@@ -6,6 +6,12 @@
     <a href="{{ route('bu.support') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-warm-text">
         <x-bu::icon name="life-buoy" class="size-4" /> {{ __('Support') }}
     </a>
+    <a href="{{ route('bu.terms') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+        <x-bu::icon name="file-text" class="size-4" /> {{ __('Terms') }}
+    </a>
+    <a href="{{ route('bu.privacy-policy') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+        <x-bu::icon name="lock" class="size-4" /> {{ __('Privacy Policy') }}
+    </a>
     @if (\bu\Social\Donations\Donations::enabled())
         <a href="{{ route('bu.support-us') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-calm-text">
             <x-bu::icon name="heart" class="size-4" /> {{ __('Keep :brand running', ['brand' => config('bu.brand.name')]) }}

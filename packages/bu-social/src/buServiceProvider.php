@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bu\Social;
 
 use App\Models\GroupDiscussion;
+use App\Models\User;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Encouragement\WarmThoughts;
 use bu\Social\Feed\FanOutPublication;
@@ -16,6 +17,7 @@ use bu\Social\Messaging\MessageGuard;
 use bu\Social\Notifications\Push;
 use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
+use bu\Social\Profile\DeletedMemberFiles;
 use bu\Social\Support\Markup;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
@@ -67,6 +69,9 @@ final class buServiceProvider extends ServiceProvider
         Livewire::addPersistentMiddleware([EnsureNotSuspended::class]);
 
         Event::listen(PublicationPublished::class, FanOutPublication::class);
+
+        // Account deletion takes the member's uploaded files with it, not only their rows.
+        User::deleting(fn (User $user) => app(DeletedMemberFiles::class)->forgetAfterDelete($user));
         $this->forgetEncouragementWithItsSubject();
         Event::listen([NotificationCreated::class, NotificationStateChanged::class], NudgeNotificationOwner::class);
         GroupDiscussion::created(fn (GroupDiscussion $discussion) => app(NudgeGroupMembers::class)->handle($discussion));

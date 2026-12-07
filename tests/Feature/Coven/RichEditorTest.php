@@ -106,6 +106,16 @@ it('renders the formatting bar beside every place a post is written', function (
     Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])->assertSeeHtml("buFormatBar('draft-body')");
 });
 
+it('writes a post in a plain-text contenteditable, which phone keyboards will offer their GIFs to, not a textarea', function () {
+    $composer = Livewire::actingAs($this->user)->test(Composer::class);
+
+    $composer->assertSeeHtml('contenteditable="plaintext-only"')->assertSeeHtml('role="textbox"')->assertSeeHtml('aria-multiline="true"')
+        ->assertSeeHtml('aria-label="What would you like to share?"')->assertSeeHtml("x-plain-editor=\"'body'\"")->assertDontSeeHtml('<textarea');
+
+    Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])
+        ->assertSeeHtml("x-plain-editor=\"'draftBody'\"")->assertDontSeeHtml('<textarea id="draft-body"');
+});
+
 it('keeps an animated GIF animated, as uploaded, on the private disk', function () {
     $gif = richAnimatedGif();
     expect(substr_count($gif, "\x21\xf9\x04"))->toBe(2);
