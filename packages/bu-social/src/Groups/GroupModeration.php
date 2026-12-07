@@ -10,8 +10,10 @@ use bu\Social\Notifications\Notifier;
 use bu\Social\Safety\Moderation;
 use bu\Social\Safety\Moderators;
 use bu\Social\Safety\Report;
+use bu\Social\Support\GroupCover;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -121,7 +123,29 @@ final readonly class GroupModeration
         DB::transaction(fn () => $this->moderation->decideInGroup($actor, $report, $action, $note));
     }
 
-    private function authorize(Authenticatable $actor, Community $group): void
+    /** Sets the cover photo, or only its description when no new photo is given. */
+    public function setCover(Authenticatable $actor, Community $group, ?UploadedFile $photo, string $alt): void
+    {
+        $this->authorize($actor, $group);
+        $previous = $group->getAttribute('cover_path');
+        abort_if($photo === null && ! is_string($previous), 422);
+
+        $group->forceFill(['cover_path' => $photo === null ? $previous : GroupCover::store($photo), 'cover_alt' => $alt])->save();
+
+        if ($photo !== null) {
+            GroupCover::forget($previous);
+        }
+    }
+
+    public function removeCover(Authenticatable $actor, Community $group): void
+    {
+        $this->authorize($actor, $group);
+        $previous = $group->getAttribute('cover_path');
+        $group->forceFill(['cover_path' => null, 'cover_alt' => null])->save();
+        GroupCover::forget($previous);
+    }
+
+    public function authorize(Authenticatable $actor, Community $group): void
     {
         abort_unless($this->canModerate($actor, $group), 403);
     }

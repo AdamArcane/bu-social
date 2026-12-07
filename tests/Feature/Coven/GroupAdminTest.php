@@ -16,6 +16,7 @@ use bu\Social\Livewire\Group;
 use bu\Social\Livewire\Groups;
 use bu\Social\Livewire\Home;
 use bu\Social\Safety\Reports;
+use bu\Social\Support\GroupCover;
 use bu\Social\Support\GroupIcon;
 use bu\Social\Support\GroupStyle;
 use Database\Seeders\StarterGroupsSeeder;
@@ -375,6 +376,218 @@ describe('group icons', function () {
                 ->fillForm(['name' => 'Big Icon', 'visibility' => 'public', 'icon_path' => UploadedFile::fake()->image('big.png', 300, 300)->size(GroupIcon::MAX_KILOBYTES + 500)])
                 ->call('create')->assertHasFormErrors(['icon_path']);
             expect(Community::query()->whereIn('slug', ['bad-icon', 'big-icon'])->exists())->toBeFalse();
+        });
+    });
+});
+
+describe('group covers', function () {
+    beforeEach(function () {
+        Storage::fake('local');
+    });
+
+    function gaWideCover(string $name = 'wide.jpg', int $width = 1800, int $height = 900): UploadedFile
+    {
+        return UploadedFile::fake()->image($name, $width, $height);
+    }
+
+    function gaSaveCover(User $user, string $alt = 'A long wooden table set for supper', ?UploadedFile $photo = null, string $slug = 'quiet-room'): mixed
+    {
+        return Livewire::actingAs($user)->test(Group::class, ['group' => $slug])
+            ->set('tab', 'settings')->set('coverPhoto', $photo ?? gaWideCover())->set('coverAlt', $alt)->call('saveCover');
+    }
+
+    it('lets a group moderator upload a cover that is cropped to 3:1, shrunk and re-encoded', function () {
+        gaSaveCover($this->mod, photo: gaWideCover('big.jpg', 2400, 1600))->assertHasNoErrors();
+
+        $group = $this->group->fresh();
+        expect($group->cover_path)->toStartWith('group-covers/')->toEndWith('.webp')
+            ->and($group->cover_alt)->toBe('A long wooden table set for supper');
+        [$width, $height] = getimagesizefromstring(Storage::disk('local')->get($group->cover_path));
+        expect([$width, $height])->toBe([1600, 533]);
+    });
+
+    it('lets a site admin set the cover of any group', function () {
+        gaSaveCover($this->admin)->assertHasNoErrors();
+
+        expect($this->group->fresh()->cover_path)->not->toBeNull();
+    });
+
+    it('shows the cover with its description at the top of the page', function () {
+        gaSaveCover($this->mod);
+
+        $this->actingAs($this->member);
+        Livewire::test(Group::class, ['group' => 'quiet-room'])
+            ->assertSeeHtml('alt="A long wooden table set for supper"')
+            ->assertSeeHtml('/groups/quiet-room/cover?v=');
+        $this->get(route('bu.groups.cover', 'quiet-room'))->assertOk()->assertHeader('Content-Type', 'image/webp');
+    });
+
+    it('requires a description', function () {
+        gaSaveCover($this->mod, alt: '   ')->assertHasErrors(['coverAlt' => 'required']);
+
+        expect($this->group->fresh()->cover_path)->toBeNull();
+    });
+
+    it('requires a photo the first time, and rejects files that are not wide photos', function () {
+        Livewire::actingAs($this->mod)->test(Group::class, ['group' => 'quiet-room'])->set('coverAlt', 'Supper')->call('saveCover')->assertHasErrors(['coverPhoto' => 'required']);
+        gaSaveCover($this->mod, photo: UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'))->assertHasErrors(['coverPhoto']);
+        gaSaveCover($this->mod, photo: gaWideCover('narrow.jpg', 400, 300))->assertHasErrors(['coverPhoto' => 'dimensions']);
+        gaSaveCover($this->mod, photo: gaWideCover('huge.jpg')->size(GroupCover::MAX_KILOBYTES + 500))->assertHasErrors(['coverPhoto' => 'max']);
+
+        expect($this->group->fresh()->cover_path)->toBeNull();
+    });
+
+    it('lets the description change on its own and swaps the photo while cleaning up the old file', function () {
+        gaSaveCover($this->mod);
+        $first = $this->group->fresh()->cover_path;
+
+        Livewire::actingAs($this->mod)->test(Group::class, ['group' => 'quiet-room'])->set('coverAlt', 'Supper, later')->call('saveCover')->assertHasNoErrors();
+        expect($this->group->fresh())->cover_path->toBe($first)->cover_alt->toBe('Supper, later');
+
+        gaSaveCover($this->mod, 'A new table');
+        $second = $this->group->fresh()->cover_path;
+        expect($second)->not->toBe($first);
+        Storage::disk('local')->assertMissing($first);
+        Storage::disk('local')->assertExists($second);
+    });
+
+    it('removes the cover and its file, for a moderator and for a site admin', function () {
+        gaSaveCover($this->mod);
+        $path = $this->group->fresh()->cover_path;
+
+        Livewire::actingAs($this->mod)->test(Group::class, ['group' => 'quiet-room'])->call('removeCover');
+        expect($this->group->fresh())->cover_path->toBeNull()->cover_alt->toBeNull();
+        Storage::disk('local')->assertMissing($path);
+
+        gaSaveCover($this->admin);
+        Livewire::actingAs($this->admin)->test(Group::class, ['group' => 'quiet-room'])->call('removeCover');
+        expect($this->group->fresh()->cover_path)->toBeNull();
+    });
+
+    it('does not let a plain member or an outsider set or remove a cover', function () {
+        gaSaveCover($this->mod);
+        $before = $this->group->fresh()->cover_path;
+
+        foreach ([$this->member, gaUser('Outsider')] as $person) {
+            gaSaveCover($person, 'Sneaky')->assertForbidden();
+            Livewire::actingAs($person)->test(Group::class, ['group' => 'quiet-room'])->call('removeCover')->assertForbidden();
+        }
+
+        expect($this->group->fresh())->cover_path->toBe($before)->cover_alt->toBe('A long wooden table set for supper');
+        Livewire::actingAs($this->member)->test(Group::class, ['group' => 'quiet-room'])->assertDontSee('Cover photo');
+    });
+
+    it('does not let a moderator of one group change another', function () {
+        gaGroup('public', 'open-room');
+
+        gaSaveCover($this->mod, slug: 'open-room')->assertForbidden();
+    });
+
+    it('shows a private group cover to members and administrators only', function () {
+        gaSaveCover($this->mod);
+        $outsider = gaUser('Outsider');
+        $pending = gaUser('Pending Person');
+        gaJoin($this->group, $pending, status: 'pending');
+
+        foreach ([$this->member, $this->mod, $this->admin] as $person) {
+            $this->actingAs($person)->get(route('bu.groups.cover', 'quiet-room'))->assertOk();
+            Livewire::actingAs($person)->test(Group::class, ['group' => 'quiet-room'])->assertSeeHtml('/groups/quiet-room/cover?v=');
+        }
+
+        foreach ([$outsider, $pending] as $person) {
+            $this->actingAs($person)->get(route('bu.groups.cover', 'quiet-room'))->assertNotFound();
+            Livewire::actingAs($person)->test(Group::class, ['group' => 'quiet-room'])->assertDontSeeHtml('/cover?v=');
+        }
+    });
+
+    it('shows a public group cover to any signed in person', function () {
+        $open = gaGroup('public', 'open-room');
+        $open->forceFill(['cover_path' => GroupCover::store(gaWideCover()), 'cover_alt' => 'Open doors'])->save();
+
+        $this->actingAs(gaUser('Outsider'))->get(route('bu.groups.cover', 'open-room'))->assertOk();
+        Livewire::actingAs(gaUser('Another Outsider'))->test(Group::class, ['group' => 'open-room'])->assertSeeHtml('alt="Open doors"');
+    });
+
+    it('has nothing to serve for a group without a cover, or when the file is gone', function () {
+        $this->actingAs($this->member)->get(route('bu.groups.cover', 'quiet-room'))->assertNotFound();
+
+        $this->group->forceFill(['cover_path' => 'group-covers/missing.webp', 'cover_alt' => 'x'])->save();
+        $this->actingAs($this->member)->get(route('bu.groups.cover', 'quiet-room'))->assertNotFound();
+        expect(GroupCover::url(new Community()))->toBeNull();
+    });
+
+    it('keeps the plain band when there is no cover', function () {
+        $this->actingAs($this->member);
+
+        Livewire::test(Group::class, ['group' => 'quiet-room'])->assertDontSeeHtml('/cover?v=');
+    });
+
+    it('stores covers on the private media disk, not a fixed one (a private R2 bucket in production)', function () {
+        config([
+            'bu.media.private_disk' => 'vault',
+            'filesystems.disks.vault' => ['driver' => 'local', 'root' => storage_path('framework/testing/disks/vault'), 'visibility' => 'private'],
+        ]);
+        Storage::fake('vault');
+
+        gaSaveCover($this->mod);
+
+        Storage::disk('vault')->assertExists($this->group->fresh()->cover_path);
+        Storage::disk('local')->assertMissing($this->group->fresh()->cover_path);
+    });
+
+    it('forgets a missing file without complaint', function () {
+        GroupCover::forget(null);
+        GroupCover::forget('group-covers/nothing.webp');
+
+        expect(true)->toBeTrue();
+    });
+
+    it('refuses a file it cannot read as an image', function () {
+        expect(fn () => GroupCover::store(UploadedFile::fake()->createWithContent('x.jpg', 'not an image')))->toThrow(RuntimeException::class);
+    });
+
+    describe('in the admin form', function () {
+        beforeEach(function () {
+            $this->actingAs($this->admin);
+            Filament::setCurrentPanel(Filament::getPanel('admin'));
+            Filament::setTenant(Team::factory()->create(['user_id' => $this->admin->id]));
+        });
+
+        it('saves a cover with its description on create, swaps it on edit and cleans up', function () {
+            Livewire::test(CreateGroup::class)
+                ->fillForm(['name' => 'Cover Room', 'visibility' => 'public', 'cover_path' => gaWideCover(), 'cover_alt' => 'A wide table'])
+                ->call('create')->assertHasNoFormErrors();
+            $group = Community::query()->where('slug', 'cover-room')->firstOrFail();
+            $first = $group->cover_path;
+            expect($first)->toStartWith('group-covers/')->and($group->cover_alt)->toBe('A wide table');
+            Storage::disk('local')->assertExists($first);
+
+            Livewire::test(EditGroup::class, ['record' => $group->id])
+                ->fillForm(['cover_path' => null])
+                ->fillForm(['cover_path' => [gaWideCover('two.jpg')], 'cover_alt' => 'Two tables'])
+                ->call('save')->assertHasNoFormErrors();
+            $second = $group->fresh()->cover_path;
+            expect($second)->not->toBe($first)->and($group->fresh()->cover_alt)->toBe('Two tables');
+            Storage::disk('local')->assertMissing($first);
+
+            Livewire::test(EditGroup::class, ['record' => $group->id])->fillForm(['cover_path' => null])->call('save')->assertHasNoFormErrors();
+            expect($group->fresh())->cover_path->toBeNull()->cover_alt->toBeNull();
+            Storage::disk('local')->assertMissing($second);
+        });
+
+        it('requires a description when there is a cover, and rejects narrow files', function () {
+            Livewire::test(CreateGroup::class)
+                ->fillForm(['name' => 'No Alt', 'visibility' => 'public', 'cover_path' => gaWideCover()])
+                ->call('create')->assertHasFormErrors(['cover_alt' => 'required']);
+            Livewire::test(CreateGroup::class)
+                ->fillForm(['name' => 'Narrow', 'visibility' => 'public', 'cover_path' => gaWideCover('narrow.jpg', 400, 300), 'cover_alt' => 'x'])
+                ->call('create')->assertHasFormErrors(['cover_path']);
+            expect(Community::query()->whereIn('slug', ['no-alt', 'narrow'])->exists())->toBeFalse();
+        });
+
+        it('lets a group be created without a cover', function () {
+            Livewire::test(CreateGroup::class)->fillForm(['name' => 'Bare Room', 'visibility' => 'public'])->call('create')->assertHasNoFormErrors();
+            expect(Community::query()->where('slug', 'bare-room')->first())->cover_path->toBeNull()->cover_alt->toBeNull();
         });
     });
 });

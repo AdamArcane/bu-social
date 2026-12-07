@@ -1,6 +1,7 @@
 <?php
 
 use bu\Social\Http\Controllers\AccountStatusLinkController;
+use bu\Social\Http\Controllers\GroupCoverController;
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
 use bu\Social\Http\Controllers\ManifestController;
@@ -43,6 +44,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/settings/profile', EditProfile::class)->name('bu.settings.profile');
         Route::livewire('/groups', Groups::class)->name('bu.groups');
         Route::livewire('/groups/{group}', Group::class)->where('group', '[a-z0-9-]+')->name('bu.groups.show');
+        Route::get('/groups/{group}/cover', GroupCoverController::class)->where('group', '[a-z0-9-]+')->name('bu.groups.cover');
         Route::livewire('/groups/{group}/{discussion}', Discussion::class)
             ->where(['group' => '[a-z0-9-]+', 'discussion' => '[0-9]+'])->name('bu.groups.discussion');
         Route::livewire('/notifications', Notifications::class)->name('bu.notifications');

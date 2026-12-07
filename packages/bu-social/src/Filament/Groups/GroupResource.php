@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace bu\Social\Filament\Groups;
 
 use bu\Social\Safety\Moderators;
+use bu\Social\Support\GroupCover;
 use bu\Social\Support\GroupIcon;
+use bu\Social\Support\ImageStore;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -14,6 +16,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -23,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /** Admin > Community > Groups: create, edit, archive and restore groups, and look after their members. */
 class GroupResource extends Resource
@@ -82,6 +86,19 @@ class GroupResource extends Resource
                     ->imageCropAspectRatio('1:1')->imageResizeMode('cover')
                     ->imageResizeTargetWidth('256')->imageResizeTargetHeight('256')
                     ->helperText(__('Optional. A square picture, PNG, JPG, WebP or GIF, up to 1 MB. It is cropped to a square and shown on the group card and page. Leave empty to use the standard icon.')),
+            ]),
+            Section::make(__('Cover photo'))->schema([
+                FileUpload::make('cover_path')->label(__('Cover photo'))
+                    ->disk(ImageStore::diskName(private: true))->directory(GroupCover::DIRECTORY)->visibility('private')
+                    ->image()->acceptedFileTypes(GroupCover::TYPES)->maxSize(GroupCover::MAX_KILOBYTES)
+                    ->rules(['dimensions:min_width='.GroupCover::MIN_WIDTH])
+                    ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => GroupCover::store($file))
+                    ->live()
+                    ->helperText(__('Optional. A wide photo, JPEG, PNG or WebP, at least 900 pixels across and up to 5 MB. It is cropped to a 3 by 1 band across the top of the group, and only members see it in a private group.')),
+                TextInput::make('cover_alt')->label(__('Describe the cover photo'))->maxLength(500)
+                    ->visible(fn (Get $get): bool => filled($get('cover_path')))
+                    ->required(fn (Get $get): bool => filled($get('cover_path')))
+                    ->helperText(__('A few words for people who use screen readers.')),
             ]),
             Section::make(__('Who can join'))->schema([
                 Radio::make('visibility')->label(__('Visibility'))->required()->default('public')

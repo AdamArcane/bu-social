@@ -8,7 +8,11 @@
 
     <div class="space-y-4 px-3 pt-3 sm:px-0">
         <header class="overflow-hidden rounded-card border border-line/80 bg-surface">
-            <div class="h-16 bg-gradient-to-br {{ $style['band'] }} sm:h-20" aria-hidden="true"></div>
+            @if ($cover)
+                <img src="{{ $cover }}" alt="{{ $coverDescription }}" decoding="async" class="aspect-[3/1] w-full bg-surface-sunken object-cover">
+            @else
+                <div class="h-16 bg-gradient-to-br {{ $style['band'] }} sm:h-20" aria-hidden="true"></div>
+            @endif
             <div class="px-5 pb-5 sm:px-6">
                 <div class="-mt-7 flex items-end justify-between gap-3">
                     <x-bu::group-tile :style="$style" glyph="size-6" class="size-14 rounded-2xl ring-4 ring-surface" />
@@ -65,7 +69,7 @@
                 <span class="inline-flex items-center gap-1.5 px-2 text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">
                     <x-bu::icon name="shield" class="size-3.5" /> {{ __('Moderating') }}
                 </span>
-                @foreach (['discussions' => __('Discussions'), 'requests' => __('Requests'), 'members' => __('Members'), 'reports' => __('Reports')] as $key => $label)
+                @foreach (['discussions' => __('Discussions'), 'requests' => __('Requests'), 'members' => __('Members'), 'reports' => __('Reports'), 'settings' => __('Settings')] as $key => $label)
                     <button type="button" wire:click="$set('tab', '{{ $key }}')" aria-pressed="{{ $tab === $key ? 'true' : 'false' }}"
                             @class([
                                 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200',
@@ -88,6 +92,8 @@
                 @include('bu::livewire.group-moderation.members')
             @elseif ($tab === 'reports')
                 @include('bu::livewire.group-moderation.reports')
+            @elseif ($tab === 'settings')
+                @include('bu::livewire.group-moderation.settings')
             @endif
         @endif
 
