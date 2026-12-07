@@ -50,11 +50,11 @@
                             <span aria-hidden="true" class="text-lg leading-none">&times;</span>
                         </button>
                     </div>
-                    {{-- <label for="{{ $uid }}-alt" class="block text-xs font-medium text-ink-muted">{{ __('Describe the photo') }} <span class="font-normal text-ink-faint">{{ __('for people who use screen readers') }}</span></label>
+                    <label for="{{ $uid }}-alt" class="block text-xs font-medium text-ink-muted">{{ __('Describe the photo') }} <span class="font-normal text-ink-faint">{{ __('for people who use screen readers') }}</span></label>
                     <input id="{{ $uid }}-alt" wire:model="photoAlt" maxlength="500" placeholder="{{ __('e.g. Morning light on a mug of tea') }}"
                            @error('photoAlt') aria-invalid="true" aria-describedby="{{ $uid }}-alt-error" @enderror
                            class="w-full rounded-xl border border-line bg-canvas/50 px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none">
-                    @error('photoAlt') <p id="{{ $uid }}-alt-error" role="alert" class="text-sm text-warm-text">{{ $message }}</p> @enderror --}}
+                    @error('photoAlt') <p id="{{ $uid }}-alt-error" role="alert" class="text-sm text-warm-text">{{ $message }}</p> @enderror
                 </div>
             @endif
             @error('photo') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
