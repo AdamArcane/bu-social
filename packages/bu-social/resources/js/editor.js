@@ -1,12 +1,15 @@
 import { CATEGORY_ICON, EMOJI } from './emoji.js';
 
 /**
- * The formatting bar over a post textarea.
+ * The post editor and the formatting bar over it.
  *
- * Posts are stored as a small, fixed set of Markdown (see Markup on the server): the bar only ever
- * types that syntax into the textarea, it never holds a document of its own. Text goes in through
- * execCommand("insertText"), which is what keeps the browser's own undo working; it also fires the
- * input event, so wire:model and the composer's counter see every change.
+ * Posts are stored as a small, fixed set of Markdown (see Markup on the server). The editor is a
+ * contenteditable="plaintext-only" element rather than a textarea, because phone keyboards only offer
+ * their GIF and sticker pickers in a field that accepts images, and a textarea never does. Its
+ * textContent is the Markdown source, exactly what the textarea's value was, and the caret is a pair of
+ * offsets into that text. The bar only ever types that syntax into it, it never holds a document of its
+ * own. Text goes in through execCommand, which is what keeps the browser's own undo working; it also
+ * fires the input event, so the Livewire property and the composer's counter see every change.
  */
 
 const RECENT_KEY = 'bu.emoji.recent';
@@ -20,7 +23,136 @@ const LINE_KINDS = {
     numbered: { marker: /^\d+\. /, prefix: (n) => `${n}. ` },
 };
 
+/** The characters of the editor before a point in it. */
+const offsetOf = (field, node, offset) => {
+    const range = document.createRange();
+    range.setStart(field, 0);
+    range.setEnd(node, offset);
+
+    return range.toString().length;
+};
+
+/** The point (a text node and an offset in it) that is `offset` characters into the editor. */
+const pointAt = (field, offset) => {
+    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+    let remaining = offset;
+
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (remaining <= node.length) {
+            return [node, remaining];
+        }
+
+        remaining -= node.length;
+    }
+
+    return [field, field.childNodes.length];
+};
+
+/** The selection as [start, end] offsets into the text; the end of the text when it is not in the editor. */
+const selectionOf = (field) => {
+    const selection = getSelection();
+    const end = field.textContent.length;
+
+    if (!selection.rangeCount || !field.contains(selection.anchorNode) || !field.contains(selection.focusNode)) {
+        return [end, end];
+    }
+
+    const range = selection.getRangeAt(0);
+
+    return [offsetOf(field, range.startContainer, range.startOffset), offsetOf(field, range.endContainer, range.endOffset)];
+};
+
+const select = (field, start, end) => {
+    const range = document.createRange();
+    range.setStart(...pointAt(field, start));
+    range.setEnd(...pointAt(field, end));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+};
+
+/**
+ * Replace the selection with text as one edit. In a plaintext-only element insertText turns a newline
+ * into a block, so a text of several lines goes in with a line break between its lines.
+ */
+const type = (text) => {
+    if (text === '') {
+        return document.execCommand('delete');
+    }
+
+    text.split('\n').forEach((line, index) => {
+        if (index) {
+            document.execCommand('insertLineBreak');
+        }
+
+        if (line) {
+            document.execCommand('insertText', false, line);
+        }
+    });
+};
+
 export default function registerEditor(Alpine) {
+    /**
+     * x-plain-editor="'body'": a contenteditable="plaintext-only" element that holds the Markdown of the
+     * Livewire property of that name, as wire:model did for the textarea. The property is set as the
+     * writer types (deferred, so it is sent with the next action) and the text follows the property when
+     * the server changes it, such as being emptied once the post is shared. Text pasted in is plain, and
+     * data-max stops the writer going past the length the server allows.
+     */
+    Alpine.directive('plain-editor', (el, { expression }, { evaluate, effect, cleanup }) => {
+        const property = evaluate(expression);
+        const wire = evaluate('$wire');
+        const max = Number(el.dataset.max);
+
+        // Emptying the editor leaves a stray <br>, which would keep :empty, and so the placeholder, from matching.
+        const push = () => {
+            if (el.textContent === '') {
+                el.replaceChildren();
+            }
+
+            wire[property] = el.textContent;
+        };
+        const onInput = (event) => {
+            // An IME is still composing: its half-written text is not the post yet.
+            if (!event.isComposing) {
+                push();
+            }
+        };
+        const onBeforeInput = (event) => {
+            if (!event.inputType.startsWith('insert') || event.isComposing) {
+                return;
+            }
+
+            const [start, end] = selectionOf(el);
+            const room = max - el.textContent.length + (end - start);
+            const incoming = event.data ?? event.dataTransfer?.getData('text/plain') ?? '\n';
+
+            if (incoming.length > room) {
+                event.preventDefault();
+
+                if (event.inputType === 'insertFromPaste') {
+                    type(incoming.slice(0, room));
+                }
+            }
+        };
+
+        el.addEventListener('input', onInput);
+        el.addEventListener('compositionend', push);
+        el.addEventListener('beforeinput', onBeforeInput);
+        cleanup(() => {
+            el.removeEventListener('input', onInput);
+            el.removeEventListener('compositionend', push);
+            el.removeEventListener('beforeinput', onBeforeInput);
+        });
+
+        effect(() => {
+            const value = wire[property] ?? '';
+
+            if (value !== el.textContent) {
+                el.textContent = value;
+            }
+        });
+    });
+
     /**
      * x-image-drop="'photo'": an image pasted or dropped on this element goes to the Livewire upload
      * property of that name, the same path as the file picker, so it gets the same validation, limits
@@ -68,7 +200,7 @@ export default function registerEditor(Alpine) {
             this.field = document.getElementById(fieldId);
 
             if (!this.field) {
-                throw new Error(`The formatting bar needs a textarea with id "${fieldId}".`);
+                throw new Error(`The formatting bar needs an editor with id "${fieldId}".`);
             }
 
             this.recent = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
@@ -87,18 +219,25 @@ export default function registerEditor(Alpine) {
 
         // Text ----------------------------------------------------------------
 
+        /** The text and the selection, in the terms a textarea gave: the selection is a pair of offsets into the text. */
+        state() {
+            const [selectionStart, selectionEnd] = selectionOf(this.field);
+
+            return { selectionStart, selectionEnd, value: this.field.textContent };
+        },
+
         /** Replace a range and select another, as one undoable edit. */
         edit(start, end, text, selectStart, selectEnd) {
             const field = this.field;
             field.focus();
-            field.setSelectionRange(start, end);
-            document.execCommand(text === '' ? 'delete' : 'insertText', false, text);
-            field.setSelectionRange(selectStart, selectEnd);
+            select(field, start, end);
+            type(text);
+            select(field, selectStart, selectEnd);
         },
 
         /** Bold and italic: wrap the selection, or unwrap it when it is already wrapped. */
         wrap(mark, placeholder) {
-            const { selectionStart: start, selectionEnd: end, value } = this.field;
+            const { selectionStart: start, selectionEnd: end, value } = this.state();
             const selected = value.slice(start, end);
 
             if (start !== end && value.slice(start - mark.length, start) === mark && value.slice(end, end + mark.length) === mark) {
@@ -112,7 +251,7 @@ export default function registerEditor(Alpine) {
         /** Headings, quotes and lists: the same prefix on every line touched, or taken off when all have it. */
         lines(kind) {
             const { marker, prefix } = LINE_KINDS[kind];
-            const { selectionStart: start, selectionEnd: end, value } = this.field;
+            const { selectionStart: start, selectionEnd: end, value } = this.state();
             const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
             const last = end > start && value[end - 1] === '\n' ? end - 1 : end;
             const next = value.indexOf('\n', last);
@@ -144,7 +283,7 @@ export default function registerEditor(Alpine) {
         },
 
         link() {
-            const { selectionStart: start, selectionEnd: end, value } = this.field;
+            const { selectionStart: start, selectionEnd: end, value } = this.state();
             const selected = value.slice(start, end);
 
             if (/^https?:\/\/\S+$/.test(selected)) {
@@ -188,7 +327,7 @@ export default function registerEditor(Alpine) {
 
         /** Enter in a list or quote starts the next item; Enter on an empty item ends the list. */
         continueList(event) {
-            const { selectionStart: start, selectionEnd: end, value } = this.field;
+            const { selectionStart: start, selectionEnd: end, value } = this.state();
 
             if (start !== end) {
                 return;
@@ -231,7 +370,7 @@ export default function registerEditor(Alpine) {
                 return this.closeEmoji();
             }
 
-            this.caret = [this.field.selectionStart, this.field.selectionEnd];
+            this.caret = selectionOf(this.field);
 
             // Open upward when the room below (the visible area, so not under a phone keyboard) is short.
             const below = (window.visualViewport?.height ?? window.innerHeight) - this.$root.getBoundingClientRect().bottom;
