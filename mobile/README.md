@@ -2,7 +2,7 @@
 
 The iOS and Android apps are a thin native shell (Capacitor) around https://busocial.net. The website stays the single source of truth; nothing here duplicates it. The shell adds what the store needs and what a website cannot do: native push, share sheet, camera and photo picker, status bar and safe areas.
 
-- `capacitor.config.json`: app id `net.busocial.app` (permanent once published), loads the live site.
+- `capacitor.config.json`: app id `com.beusocial.app` (permanent once published), loads the live site.
 - `www/`: placeholder page Capacitor requires; never shown.
 - `android/`, `ios/`: the native projects. iOS is iPhone only, portrait, using Swift Package Manager (no CocoaPods).
 - Push entitlement and token forwarding are already set up on iOS. Android push needs `google-services.json` (below).
@@ -16,7 +16,7 @@ Nothing builds on your laptop. Both apps build in GitHub Actions: `.github/workf
 - Google Play Console, $25 once: https://play.google.com/console . New personal accounts must run a closed test with 12 testers for 14 days before production, so recruit testers early.
 
 ### 2. Firebase (free, for push)
-Create a Firebase project. Add an Android app `net.busocial.app` and an iOS app `net.busocial.app`. Download `google-services.json` and `GoogleService-Info.plist`. Under Project settings > Cloud Messaging, upload an APNs key (step 4). Create a service account key for sending (used by the Laravel side later).
+Create a Firebase project. Add an Android app `com.beusocial.app` and an iOS app `com.beusocial.app`. Download `google-services.json` and `GoogleService-Info.plist`. Under Project settings > Cloud Messaging, upload an APNs key (step 4). Create a service account key for sending (used by the Laravel side later).
 
 ### 3. Android signing
 Create an upload keystore once and keep it safe (1Password). Losing it is recoverable through Play, but painful:
@@ -24,11 +24,11 @@ Create an upload keystore once and keep it safe (1Password). Losing it is recove
     keytool -genkeypair -v -storetype PKCS12 -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
 
 ### 4. Apple signing and keys (in the Apple Developer site and App Store Connect)
-- Register the App ID `net.busocial.app` with the Push Notifications capability.
+- Register the App ID `com.beusocial.app` with the Push Notifications capability.
 - Create an Apple Distribution certificate; export it as a `.p12` with a password (you need a Mac or the Keychain-free route: create the CSR with `openssl` and convert the downloaded `.cer` with `openssl pkcs12`; I can give exact commands).
 - Create an App Store provisioning profile for that App ID.
 - Create an APNs auth key (`.p8`) and an App Store Connect API key (`.p8`, role App Manager); note both key IDs and the issuer ID.
-- Create the app record in App Store Connect with bundle id `net.busocial.app`.
+- Create the app record in App Store Connect with bundle id `com.beusocial.app`.
 
 ### 5. GitHub secrets (repo Settings > Secrets and variables > Actions)
 Binary files are stored as base64 (`base64 -w0 file`).

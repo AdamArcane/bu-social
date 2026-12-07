@@ -9,10 +9,10 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 def buildNumber = Integer.parseInt(System.getenv("BUILD_NUMBER") ?: "1")
 
 android {
-    namespace = "net.busocial.app"
+    namespace = "com.beusocial.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "net.busocial.app"
+        applicationId "com.beusocial.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode = buildNumber
         versionName "1.0"
