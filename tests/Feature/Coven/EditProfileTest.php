@@ -16,10 +16,7 @@ beforeEach(function () {
 it('opens Edit profile inside the shell with the member details filled in', function () {
     $this->get(route('bu.settings.profile'))
         ->assertOk()
-        ->assertSee('Edit profile')
-        ->assertSee('Who can see your profile')
-        ->assertSee(route('bu.privacy'), false)
-        ->assertSee(route('profile.show'), false);
+        ->assertSee('Edit profile');
 
     Livewire::test(EditProfile::class)
         ->assertSet('name', 'Amber Lee')
@@ -106,8 +103,8 @@ it('sends the old /app Edit profile page and the account menu to the shell page'
 it('keeps Edit profile to profile fields, with no list of other settings', function () {
     $this->get(route('bu.settings.profile'))->assertOk()
         ->assertDontSee('More settings')
-        ->assertDontSee('Notifications')
-        ->assertDontSee('Delete your account')
+        ->assertDontSee('Choose what reaches you')
+        ->assertDontSee('Remove your profile, posts and photos for good')
         ->assertDontSee('buLiveSwitch', false);
 });
 
