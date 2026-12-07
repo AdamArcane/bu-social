@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace bu\Social\Feed;
 
+use bu\Social\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Liberu\SocialNetwork\Engagement\Actions\CreateEngagement;
 use Liberu\SocialNetwork\Engagement\Actions\DeleteEngagement;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
-use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
@@ -25,7 +25,7 @@ final readonly class PostInteractions
         private InteractWithFollowingPost $module,
         private CreateEngagement $create,
         private DeleteEngagement $delete,
-        private CreateNotification $notify,
+        private Notifier $notifier,
     ) {}
 
     public function like(Profile $viewer, string $postId, bool $like): void
@@ -39,6 +39,7 @@ final readonly class PostInteractions
 
             if ($like && $existing === null) {
                 $this->create->handle($viewer, $attributes);
+                $this->notifier->postLiked($viewer, $post->author_profile_id, (string) $post->getKey());
             } elseif (! $like && $existing !== null) {
                 $this->delete->handle($viewer, $existing);
             }
@@ -58,18 +59,11 @@ final readonly class PostInteractions
                 'body' => $body,
             ]);
 
-            if (! config()->has('social-network-notifications.channels')) {
-                return;
-            }
+            $kind = $parent?->actor_profile_id === $post->author_profile_id ? Notifier::COMMENT_REPLY : Notifier::POST_COMMENT;
+            $this->notifier->commented($kind, $viewer, $post->author_profile_id, $postId);
 
-            if ($post->author_profile_id !== $viewer->getKey()) {
-                $kind = $parent?->actor_profile_id === $post->author_profile_id ? 'comment_reply' : 'post_comment';
-                $this->notify->handle($post->author_profile_id, $kind, ['publication_id' => $postId]);
-            }
-
-            if ($parent !== null && $parent->actor_profile_id !== $viewer->getKey()
-                && $parent->actor_profile_id !== $post->author_profile_id) {
-                $this->notify->handle($parent->actor_profile_id, 'comment_reply', ['publication_id' => $postId]);
+            if ($parent !== null && $parent->actor_profile_id !== $post->author_profile_id) {
+                $this->notifier->commented(Notifier::COMMENT_REPLY, $viewer, $parent->actor_profile_id, $postId);
             }
         });
     }
