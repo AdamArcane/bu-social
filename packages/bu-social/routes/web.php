@@ -2,8 +2,8 @@
 
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
-use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\ManifestController;
+use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Http\Middleware\EnsureOnboarded;

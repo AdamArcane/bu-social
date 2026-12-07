@@ -2,11 +2,11 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Filesystem\FilesystemAdapter;
-use League\Flysystem\Filesystem;
-use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use Aws\S3\S3Client;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\ServiceProvider;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\Filesystem;
 
 class StorageServiceProvider extends ServiceProvider
 {
@@ -49,4 +49,3 @@ class StorageServiceProvider extends ServiceProvider
         }
     }
 }
-
