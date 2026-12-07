@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     @include('bu::partials.color-scheme')
+    @include('bu::partials.analytics')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
     @include('bu::partials.meta', ['pageTitle' => $title ?? null])
 

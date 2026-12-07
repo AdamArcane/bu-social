@@ -51,6 +51,21 @@ return [
     ],
 
     /*
+     * Page-view analytics from our own Umami server. Off unless both values are set, so local
+     * development and tests send nothing. `url` is the server's address with no trailing slash
+     * (the tracker is loaded from `url`/script.js). Page views only: no member identifiers, no
+     * custom events, and no session recording.
+     */
+    'analytics' => [
+        'url' => env('BU_ANALYTICS_URL'),
+        'website_id' => env('BU_ANALYTICS_WEBSITE_ID'),
+        // Anonymous interaction recording (Umami recorder.js), the source of click maps and replays.
+        // Off by default and only ever loaded on the public landing page. Masking (set the Mask Level
+        // to strict) and the sample rate live in the Umami dashboard, not here.
+        'recorder' => (bool) env('BU_ANALYTICS_RECORDER', false),
+    ],
+
+    /*
      * Uploaded photos. Every upload is resized and re-encoded as WebP before it is stored, and the
      * original is never kept. Each environment names its disks (no defaults, a missing value
      * fails the upload): `public` and `local` store on this server, `r2` (config/filesystems.php)

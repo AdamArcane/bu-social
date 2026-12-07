@@ -7,6 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     @include('bu::partials.color-scheme')
+    @include('bu::partials.analytics')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
     <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
     <link rel="apple-touch-icon" href="{{ asset(config('bu.brand.touch_icon')) }}">
