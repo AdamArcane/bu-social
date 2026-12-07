@@ -21,6 +21,39 @@ const LINE_KINDS = {
 };
 
 export default function registerEditor(Alpine) {
+    /**
+     * x-image-drop="'photo'": an image pasted or dropped on this element goes to the Livewire upload
+     * property of that name, the same path as the file picker, so it gets the same validation, limits
+     * and preview. Keyboard GIF pickers (Gboard and the like) hand their GIF over as a pasted file.
+     * Anything that is not an image, such as pasted text, is left alone.
+     */
+    Alpine.directive('image-drop', (el, { expression }, { evaluate, cleanup }) => {
+        const property = evaluate(expression);
+        const imageIn = (event) => [...(event.clipboardData ?? event.dataTransfer).files].find((file) => file.type.startsWith('image/'));
+        const attach = (event) => {
+            const image = imageIn(event);
+
+            if (image) {
+                event.preventDefault();
+                evaluate('$wire').upload(property, image);
+            }
+        };
+        const allowDrop = (event) => {
+            if ([...event.dataTransfer.items].some((item) => item.type.startsWith('image/'))) {
+                event.preventDefault();
+            }
+        };
+
+        el.addEventListener('paste', attach);
+        el.addEventListener('drop', attach);
+        el.addEventListener('dragover', allowDrop);
+        cleanup(() => {
+            el.removeEventListener('paste', attach);
+            el.removeEventListener('drop', attach);
+            el.removeEventListener('dragover', allowDrop);
+        });
+    });
+
     Alpine.data('buFormatBar', (fieldId) => ({
         field: null,
         mod: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl',
