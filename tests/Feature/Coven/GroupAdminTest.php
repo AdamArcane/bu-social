@@ -306,6 +306,27 @@ describe('group icons', function () {
         Storage::disk('public')->assertMissing('group-icons/a.png');
     });
 
+    it('stores and serves icons on the media disk, not a fixed one (R2 in production)', function () {
+        config([
+            'bu.media.disk' => 'cdn',
+            'filesystems.disks.cdn' => ['driver' => 'local', 'root' => storage_path('framework/testing/disks/cdn'), 'url' => 'https://cdn.example.test', 'visibility' => 'public'],
+        ]);
+        Storage::fake('cdn', ['url' => 'https://cdn.example.test']);
+
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::setTenant(Team::factory()->create(['user_id' => $this->admin->id]));
+        Livewire::test(CreateGroup::class)
+            ->fillForm(['name' => 'Cdn Room', 'visibility' => 'public', 'icon_path' => UploadedFile::fake()->image('one.png', 300, 300)])
+            ->call('create')->assertHasNoFormErrors();
+
+        $path = Community::query()->where('slug', 'cdn-room')->firstOrFail()->icon_path;
+        Storage::disk('cdn')->assertExists($path);
+        Storage::disk('public')->assertMissing($path);
+        expect(GroupIcon::disk())->toBe('cdn')
+            ->and(GroupIcon::url($path))->toBe('https://cdn.example.test/'.$path);
+    });
+
     describe('in the admin form', function () {
         beforeEach(function () {
             $this->actingAs($this->admin);

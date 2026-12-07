@@ -76,7 +76,7 @@ class GroupResource extends Resource
             ]),
             Section::make(__('Icon'))->schema([
                 FileUpload::make('icon_path')->label(__('Group icon'))
-                    ->disk(GroupIcon::DISK)->directory(GroupIcon::DIRECTORY)->visibility('public')
+                    ->disk(GroupIcon::disk())->directory(GroupIcon::DIRECTORY)->visibility('public')
                     ->image()->acceptedFileTypes(GroupIcon::TYPES)->maxSize(GroupIcon::MAX_KILOBYTES)
                     ->imageEditor()->imageEditorAspectRatios(['1:1'])
                     ->imageCropAspectRatio('1:1')->imageResizeMode('cover')
@@ -95,7 +95,7 @@ class GroupResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('icon_path')->label('')->disk(GroupIcon::DISK)->square()->imageSize(40),
+                ImageColumn::make('icon_path')->label('')->disk(GroupIcon::disk())->square()->imageSize(40),
                 TextColumn::make('name')->label(__('Name'))->searchable()->sortable()->description(fn (Community $record): ?string => $record->description),
                 TextColumn::make('visibility')->label(__('Visibility'))->badge()
                     ->formatStateUsing(fn (string $state): string => $state === 'public' ? __('Public') : __('Private'))
