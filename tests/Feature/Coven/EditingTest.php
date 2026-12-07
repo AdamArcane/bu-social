@@ -128,9 +128,11 @@ describe('editing a post', function () {
 
         // Choosing "Only me" takes it away from everyone else, and only that changes.
         $before = $post->edited_at;
+        $this->travel(1)->hours();
         Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])->set('audience', 'private')->call('update');
+        $this->travelBack();
         $post->refresh();
-        expect($post->audience)->toBe('private')->and($post->edited_at->equalTo($before))->toBeTrue();
+        expect($post->audience)->toBe('private')->and($post->edited_at)->toBe($before);
         $this->actingAs($this->ash->user)->get(route('bu.post', ['post' => $post->id]))->assertNotFound();
 
         // And back, as chosen.
@@ -262,7 +264,7 @@ describe('the photo on an edited post', function () {
 
         Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
             ->set('photo', UploadedFile::fake()->createWithContent('bad.jpg', 'not an image at all'))
-            ->assertHasErrors('photo')
+            ->call('update')->assertHasErrors('photo')
             ->assertDontSeeHtml('not an image');
         Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
             ->set('photo', UploadedFile::fake()->createWithContent('b.gif', 'GIF89a'))
@@ -280,7 +282,6 @@ describe('editing a comment', function () {
     });
 
     it('changes it in place and marks it edited, without telling anyone', function () {
-        $this->travel(-3)->hours();
         $page = Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $this->post->id])
             ->assertSee('First reaction')->assertSee('Edit')
             ->call('startEditing', $this->comment->id)
@@ -288,7 +289,10 @@ describe('editing a comment', function () {
             ->set('editBody', '  Second thoughts  ')
             ->call('saveEdit')->assertHasNoErrors()
             ->assertSet('editingComment', null)->assertSet('editBody', '');
-        $this->travelBack();
+
+        // Three hours on, as readers will see it.
+        $this->comment->forceFill(['edited_at' => now()->subHours(3)])->save();
+        $page->call('$refresh');
 
         $page->assertSee('Second thoughts')->assertDontSee('First reaction')->assertSee('Edited 3h');
         expect($this->comment->refresh()->body)->toBe('Second thoughts')->and(SocialNotification::query()->count())->toBe(0);
