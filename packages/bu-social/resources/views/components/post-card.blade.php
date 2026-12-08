@@ -1,4 +1,4 @@
-@props(['post', 'canLike' => false, 'linked' => true, 'eager' => false])
+@props(['post', 'canReact' => false, 'linked' => true, 'eager' => false])
 @php
     /** @var \bu\Social\Feed\PostView $post */
     $level = \bu\Social\Privacy\Level::tryFrom($post->audience);
@@ -74,25 +74,44 @@
             </figure>
         @endif
 
-        <footer class="-ml-2 mt-3 flex items-center gap-1 text-sm text-ink-muted">
-            @if ($canLike)
-                <button type="button"
-                        x-data="{ liked: @js($post->liked), count: {{ $post->likeCount }} }"
-                        x-on:click="liked = ! liked; count += liked ? 1 : -1; $wire.toggleLike('{{ $post->id }}', liked)"
-                        x-bind:aria-pressed="liked"
-                        x-bind:class="liked ? 'text-warm-text' : 'hover:text-ink'"
-                        class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors duration-200 hover:bg-warm-soft/50 {{ $post->liked ? 'text-warm-text' : '' }}">
-                    <x-bu::icon name="heart" class="size-[1.1rem] transition-transform duration-200 group-active:scale-90"
-                                   x-bind:style="liked ? 'fill: currentColor' : ''" />
-                    <span class="tabular-nums" x-text="count">{{ $post->likeCount }}</span>
-                    <span class="sr-only">{{ __('Like') }}</span>
-                </button>
-            @else
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5">
-                    <x-bu::icon name="heart" class="size-[1.1rem]" />
-                    <span class="tabular-nums">{{ $post->likeCount }}</span>
-                    <span class="sr-only">{{ trans_choice(':count like|:count likes', $post->likeCount) }}</span>
-                </span>
+        @if ($post->reactions !== [])
+            <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('Reactions') }}">
+                @foreach ($post->reactions as $key => $count)
+                    @php($reaction = config('bu.reactions.'.$key))
+                    <li class="inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-2 text-xs {{ $post->myReaction === $key ? 'bg-warm-soft text-warm-text' : 'bg-surface-sunken text-ink-muted' }}"
+                        title="{{ __($reaction['label']) }}">
+                        <x-bu::icon :name="$reaction['icon']" class="size-3.5" />
+                        <span class="tabular-nums">{{ $count }}</span>
+                        <span class="sr-only">{{ __($reaction['label']) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        <footer class="-ml-2 mt-2 flex flex-wrap items-center gap-x-1 text-sm text-ink-muted">
+            @if ($canReact)
+                @php($mine = $post->myReaction ? config('bu.reactions.'.$post->myReaction) : null)
+                <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
+                    <button type="button" x-on:click="open = ! open" aria-haspopup="true" x-bind:aria-expanded="open"
+                            class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors duration-200 hover:bg-warm-soft/50 {{ $mine ? 'text-warm-text' : 'hover:text-ink' }}">
+                        <x-bu::icon :name="$mine['icon'] ?? 'heart'" class="size-[1.1rem] transition-transform duration-200 group-active:scale-90" />
+                        <span>{{ __($mine['label'] ?? 'React') }}</span>
+                    </button>
+                    <div x-show="open" x-cloak x-transition.origin.bottom.left.duration.150ms role="group" aria-label="{{ __('Choose a reaction') }}"
+                         class="absolute bottom-full left-0 z-20 mb-2 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-soft">
+                        @foreach (config('bu.reactions') as $key => $reaction)
+                            <button type="button" aria-pressed="{{ $post->myReaction === $key ? 'true' : 'false' }}"
+                                    x-on:click="open = false; $wire.react('{{ $post->id }}', {{ $post->myReaction === $key ? 'null' : "'".$key."'" }})"
+                                    class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[0.95rem] transition-colors duration-150 hover:bg-surface-sunken {{ $post->myReaction === $key ? 'bg-warm-soft/60 text-warm-text' : 'text-ink' }}">
+                                <x-bu::icon :name="$reaction['icon']" class="size-[1.1rem]" />
+                                <span class="flex-1">{{ __($reaction['label']) }}</span>
+                                @if ($post->myReaction === $key)
+                                    <x-bu::icon name="check" class="size-4" />
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
             @endif
 
             @if ($linked)
@@ -110,7 +129,7 @@
                 </span>
             @endif
 
-            @if ($canLike && ! $post->isOwn)
+            @if ($canReact && ! $post->isOwn)
                 <x-bu::warm-button :sent="$post->warmSent" :name="$post->authorName" action="$wire.thinkingOfYou('{{ $post->id }}')" class="ml-auto" />
             @endif
         </footer>

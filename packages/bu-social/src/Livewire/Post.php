@@ -50,12 +50,12 @@ final class Post extends Component
         abort_if($this->view() === null, 404);
     }
 
-    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
+    public function react(string $postId, ?string $reaction, PostInteractions $interact): void
     {
         abort_unless($postId === $this->post, 404);
 
         try {
-            $interact->like($this->viewer(), $postId, $like);
+            $interact->react($this->viewer(), $postId, $reaction);
         } catch (ModelNotFoundException) {
             abort(404);
         } catch (InvalidArgumentException) {
@@ -166,7 +166,7 @@ final class Post extends Component
             'total' => $comments->count() + $replies->flatten()->count(),
             'viewableAuthors' => $this->viewable($viewer, $people),
             'viewerId' => $viewer->getKey(),
-            'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
+            'canReact' => Gate::allows('social-network.engagement.create', [$viewer]),
             'canComment' => Gate::allows('social-network.engagement.create', [$viewer]),
             'replyingTo' => $replyingTo,
             'wishes' => ReplyWish::cases(),

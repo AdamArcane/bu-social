@@ -84,14 +84,14 @@ final class Home extends Component
         $this->limit += $this->pageSize();
     }
 
-    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
+    public function react(string $postId, ?string $reaction, PostInteractions $interact): void
     {
         try {
-            $interact->like($this->viewer(), $postId, $like);
+            $interact->react($this->viewer(), $postId, $reaction);
         } catch (ModelNotFoundException) {
             abort(404);
         } catch (InvalidArgumentException) {
-            // The like was refused; re-rendering shows the true state again.
+            // The reaction was refused; re-rendering shows the true state again.
         }
     }
 
@@ -123,7 +123,7 @@ final class Home extends Component
             'firstWeek' => app(FirstWeek::class)->for(auth()->user(), $viewer),
             'supportInCheckIn' => $this->checkInOffersSupport($viewer),
             'hasMore' => $feed['hasMore'],
-            'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
+            'canReact' => Gate::allows('social-network.engagement.create', [$viewer]),
             'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],
             'newCap' => $this->newCap(),
             'pollSeconds' => ClientConfig::pollSeconds('feed'),

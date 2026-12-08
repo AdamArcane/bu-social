@@ -14,7 +14,7 @@ use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
- * Tells people about what others do: friend requests, likes, comments and group join decisions, in
+ * Tells people about what others do: friend requests, reactions, comments and group join decisions, in
  * the app and, where the member chose it, by email and push. The one place that decides who is never
  * notified: yourself, anyone a block stands between, and anyone you muted. Nobody is told they were
  * left out.
@@ -25,7 +25,7 @@ final readonly class Notifier
 
     public const FRIEND_ACCEPTED = 'bu.friend_accepted';
 
-    public const POST_LIKED = 'bu.post_liked';
+    public const POST_REACTED = 'bu.post_reacted';
 
     public const POST_COMMENT = 'post_comment';
 
@@ -64,32 +64,32 @@ final readonly class Notifier
     }
 
     /**
-     * Likes on one post gather into one notification that lists who. Liking again after a pause,
-     * or after unliking, never adds the same person twice.
+     * Reactions on one post gather into one notification that lists who, without saying which
+     * reaction. Reacting again after a pause, or after taking one back, never adds the same person twice.
      */
-    public function postLiked(Profile $liker, string $authorId, string $postId): void
+    public function postReacted(Profile $reactor, string $authorId, string $postId): void
     {
         $author = Profile::query()->findOrFail($authorId);
 
-        if (! $this->allows($author, $liker)) {
+        if (! $this->allows($author, $reactor)) {
             return;
         }
 
-        $key = self::POST_LIKED.':'.$postId;
+        $key = self::POST_REACTED.':'.$postId;
         $existing = SocialNotification::query()->where(['profile_id' => $author->getKey(), 'group_key' => $key])->latest()->first();
         $senders = $existing === null ? [] : array_values(array_filter((array) ($existing->payload['senders'] ?? []), 'is_string'));
 
-        if (in_array((string) $liker->getKey(), $senders, true)) {
+        if (in_array((string) $reactor->getKey(), $senders, true)) {
             return;
         }
 
         if ($existing?->state === 'unread') {
-            $existing->forceFill(['payload' => [...$existing->payload, 'senders' => array_slice([...$senders, (string) $liker->getKey()], -self::MAX_SENDERS)]])->save();
+            $existing->forceFill(['payload' => [...$existing->payload, 'senders' => array_slice([...$senders, (string) $reactor->getKey()], -self::MAX_SENDERS)]])->save();
 
             return;
         }
 
-        $this->deliver($author, Kind::Likes, self::POST_LIKED, $liker, ['publication_id' => $postId], $key, __(':name liked your post.', ['name' => People::name($liker)]), route('bu.post', ['post' => $postId]));
+        $this->deliver($author, Kind::Reactions, self::POST_REACTED, $reactor, ['publication_id' => $postId], $key, __(':name reacted to your post.', ['name' => People::name($reactor)]), route('bu.post', ['post' => $postId]));
     }
 
     /** @param  self::POST_COMMENT|self::COMMENT_REPLY  $kind */

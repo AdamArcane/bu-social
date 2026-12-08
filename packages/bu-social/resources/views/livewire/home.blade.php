@@ -46,7 +46,7 @@
 
         @forelse ($items as $item)
             @if ($item instanceof \bu\Social\Feed\PostView)
-                <x-bu::post-card :post="$item" :can-like="$canLike" :eager="$loop->index < 3" wire:key="post-{{ $item->id }}" />
+                <x-bu::post-card :post="$item" :can-react="$canReact" :eager="$loop->index < 3" wire:key="post-{{ $item->id }}" />
             @else
                 <x-bu::discussion-card :item="$item" wire:key="discussion-{{ $item->id }}" />
             @endif
@@ -102,7 +102,7 @@
         <h2 class="font-display text-lg font-medium text-ink">{{ config('bu.brand.name') }}</h2>
         <p class="mt-2 text-sm leading-relaxed text-ink-muted">{{ config('bu.brand.tagline') }}</p>
         <ul class="mt-4 space-y-2.5 text-sm text-ink">
-            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Likes say thank you. Nothing is sorted by them.') }}</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-calm"></span>{{ __('Reactions say thank you. Nothing is sorted by them.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span>{{ __('Your feed is in order, never ranked.') }}</li>
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-bu-gold"></span>{{ __('You choose who sees each post.') }}</li>
         </ul>

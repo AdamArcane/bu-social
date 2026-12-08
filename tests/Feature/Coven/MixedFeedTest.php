@@ -104,20 +104,20 @@ it('pages through the mixed feed without repeating items', function () {
         ->call('loadMore')->assertSee('Friend post 1')->assertSee('You are all caught up.');
 });
 
-it('shows like counts and lets members like from the feed', function () {
+it('shows reaction counts and lets members react from the feed', function () {
     $post = mixedPost($this->authorUser, 'Something worth a thank-you', 'friends');
 
     Livewire::actingAs($this->viewerUser)->test(Home::class)
-        ->call('toggleLike', $post->getKey(), true)
-        ->call('toggleLike', $post->getKey(), true)
+        ->call('react', $post->getKey(), 'seen')
+        ->call('react', $post->getKey(), 'seen')
         ->assertSeeHtml('aria-pressed');
 
     expect(Engagement::query()->where(['kind' => 'reaction', 'target_id' => $post->getKey()])->count())->toBe(1);
 
-    Livewire::actingAs($this->authorUser)->test(Home::class)->assertSeeHtml('count: 1');
+    Livewire::actingAs($this->authorUser)->test(Home::class)->assertSeeHtml('aria-label="Reactions"');
 
     Livewire::actingAs($this->strangerUser)->test(Home::class)
-        ->call('toggleLike', $post->getKey(), true)->assertNotFound();
+        ->call('react', $post->getKey(), 'seen')->assertNotFound();
 });
 
 it('opens a post with threaded comments, and old feed links land there', function () {
