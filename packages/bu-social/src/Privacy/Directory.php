@@ -29,7 +29,7 @@ final readonly class Directory
             ->whereKey($viewer->getKey())
             ->orWhere(fn (Builder $others) => $others
                 ->where('lifecycle_state', 'active')
-                ->whereNotIn('id', $this->closeness->blockedIds((string) $viewer->getKey()))));
+                ->whereNotIn('social_profiles.id', $this->closeness->blockedIds((string) $viewer->getKey()))));
     }
 
     public function canSeeDetails(Profile $viewer, Profile $profile): bool
@@ -43,7 +43,8 @@ final readonly class Directory
     }
 
     /**
-     * Search by display name or handle. A leading "@" searches handles only.
+     * Search by display name or handle. A leading "@" searches handles only. A member who has
+     * limited who can find them in search only appears for viewers at that level or closer.
      *
      * @return Paginator<int, Profile>|null null when there is nothing to search for
      */
@@ -59,7 +60,13 @@ final readonly class Directory
         $handleOnly = str_starts_with($query, '@');
         $pattern = '%'.strtr(Str::lower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
+        $viewerId = (string) $viewer->getKey();
+
         return $this->findable($viewer)
+            ->leftJoin('BU_privacy_settings as search_settings', 'search_settings.profile_id', '=', 'social_profiles.id')
+            ->select('social_profiles.*')
+            ->where(fn (Builder $visible) => $visible->whereNull('search_settings.search_level')
+                ->orWhere(fn (Builder $limited) => $this->closeness->constrain($limited, $viewerId, 'social_profiles.id', 'search_settings.search_level')))
             ->where(function (Builder $profiles) use ($pattern, $handleOnly): void {
                 $profiles->whereRaw("lower(handle) like ? escape '!'", [$pattern]);
 

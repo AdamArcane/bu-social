@@ -86,6 +86,17 @@ enum Level: string
     }
 
     /**
+     * The levels a member can limit search to. Never Circle: a Circle is a list you pick, and
+     * nobody can ask to join someone else's.
+     *
+     * @return list<self>
+     */
+    public static function forSearch(): array
+    {
+        return [self::Friends, self::FriendsOfFriends, self::Everyone];
+    }
+
+    /**
      * Values module code still writes, read as the nearest level that is no wider.
      * The feed module's own publish action stores "followers".
      */

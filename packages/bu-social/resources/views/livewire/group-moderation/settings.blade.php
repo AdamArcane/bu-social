@@ -1,3 +1,13 @@
+<section aria-labelledby="search-heading" class="mb-4 rounded-card border border-line/80 bg-surface p-4 sm:p-5">
+    <h2 id="search-heading" class="font-display text-lg font-medium text-ink">{{ __('Search') }}</h2>
+    @if ($isPrivate)
+        <p class="mt-1 text-sm leading-relaxed text-ink-muted">{{ __('This group is private, so only its members and site administrators ever find it in search.') }}</p>
+    @else
+        <x-bu::switch id="group-listed" model="listedInSearch" :label="__('Show in search')"
+                      :hint="__('When off, only members find this group by searching. It is still on the groups page, and anyone with the link can open it.')" />
+    @endif
+</section>
+
 <section aria-labelledby="cover-heading" class="space-y-4 rounded-card border border-line/80 bg-surface p-4 sm:p-5">
     <div>
         <h2 id="cover-heading" class="font-display text-lg font-medium text-ink">{{ __('Cover photo') }}</h2>

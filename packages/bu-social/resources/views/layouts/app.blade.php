@@ -56,7 +56,11 @@
         <aside class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col py-7 lg:flex" aria-label="{{ __('Primary') }}">
             <x-bu::brand class="px-3" />
 
-            <nav class="mt-10 flex flex-col gap-1">
+            <div class="mt-8">
+                @livewire('bu::search', ['variant' => 'rail'])
+            </div>
+
+            <nav class="mt-6 flex flex-col gap-1">
                 @foreach ($nav as $item)
                     <a href="{{ route($item['route']) }}" wire:navigate
                        @if ($item['active']) aria-current="page" @endif
