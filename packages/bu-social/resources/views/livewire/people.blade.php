@@ -91,6 +91,9 @@
                                         @if ($person['isSelf'])
                                             <span class="ml-1 rounded-full bg-calm-soft px-2 py-0.5 align-middle text-[0.65rem] font-medium tracking-wide text-calm-text uppercase">{{ __('You') }}</span>
                                         @endif
+                                        @if ($person['isNew'])
+                                            <x-bu::new-chip />
+                                        @endif
                                     </p>
                                     <p class="mt-0.5 truncate text-sm text-ink-muted">{{ '@'.$person['handle'] }}</p>
                                     @if ($person['bio'])

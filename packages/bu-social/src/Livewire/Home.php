@@ -11,6 +11,8 @@ use bu\Social\Feed\PostInteractions;
 use bu\Social\Live\ClientConfig;
 use bu\Social\Livewire\Concerns\SendsWarmThoughts;
 use bu\Social\Onboarding\FirstWeek;
+use bu\Social\Privacy\Directory;
+use bu\Social\Support\Avatar;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -119,6 +121,7 @@ final class Home extends Component
 
         return view('bu::livewire.home', [
             'items' => $feed['items'],
+            'newMembers' => $this->newMembers($viewer),
             'firstWeek' => app(FirstWeek::class)->for(auth()->user(), $viewer),
             'supportInCheckIn' => $this->checkInOffersSupport($viewer),
             'hasMore' => $feed['hasMore'],
@@ -127,6 +130,25 @@ final class Home extends Component
             'newCap' => $this->newCap(),
             'pollSeconds' => ClientConfig::pollSeconds('feed'),
         ])->layout('bu::layouts.app', ['title' => __('Home')]);
+    }
+
+    /** @return list<array{id: string, name: string, handle: string, avatar: ?string, url: string}> */
+    private function newMembers(Profile $viewer): array
+    {
+        $since = now()->subDays((int) config('bu.welcome.window_days'));
+
+        return app(Directory::class)->newMembers($viewer, $since, (int) config('bu.welcome.home_limit'))
+            ->map(function (Profile $profile): array {
+                $user = $profile->getRelation('user');
+
+                return [
+                    'id' => (string) $profile->getKey(),
+                    'name' => $user->getAttribute('name') ?: $profile->handle,
+                    'handle' => $profile->handle,
+                    'avatar' => Avatar::url($profile, $user),
+                    'url' => route('bu.profile', ['handle' => $profile->handle]),
+                ];
+            })->all();
     }
 
     /** True when today's check-in card already points to support, so nothing else on Home repeats it. */

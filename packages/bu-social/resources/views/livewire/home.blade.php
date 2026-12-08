@@ -9,6 +9,10 @@
             <x-bu::first-week :steps="$firstWeek" :support="! $supportInCheckIn" wire:key="first-week" />
         @endif
 
+        @if ($newMembers !== [])
+            <x-bu::new-members :members="$newMembers" wire:key="new-members" />
+        @endif
+
         @livewire('bu::check-in-card')
         @livewire('bu::reflection-card')
 
