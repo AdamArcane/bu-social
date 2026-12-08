@@ -117,7 +117,7 @@
         </main>
 
         {{-- Wide screens: quiet companion column. --}}
-        <aside class="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 py-7 xl:flex" aria-label="{{ __('About this space') }}">
+        <aside class="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 overflow-y-auto py-7 xl:flex *:shrink-0" aria-label="{{ __('About this space') }}">
             {{ $aside ?? '' }}
         </aside>
     </div>
