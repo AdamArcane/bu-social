@@ -8,6 +8,7 @@ use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Safety\Mutes;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
+use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
 use Livewire\Livewire;
@@ -15,7 +16,7 @@ use Livewire\Livewire;
 function BU_newcomer(string $name, string $handle, $joined = null, string $visibility = 'public'): Profile
 {
     $user = User::factory()->create(['name' => $name, 'onboarding_completed_at' => $joined ?? now()]);
-    $profile = app(GetProfile::class)->forUser($user->getKey());
+    $profile = app(ProfileRepository::class)->forUser($user->getKey());
     $profile->update(['handle' => $handle, 'visibility' => $visibility]);
 
     return $profile;
@@ -56,6 +57,7 @@ it('follows the window and limit in config', function () {
 
 it('leaves out blocked, muted and search-hidden members', function () {
     $viewerUser = buMember();
+    $this->actingAs($viewerUser);
     $viewer = app(GetProfile::class)->forUser($viewerUser->getKey());
     $blocked = BU_newcomer('Blocked Birch', 'blocked_birch');
     $blocker = BU_newcomer('Blocking Fern', 'blocking_fern');
@@ -68,7 +70,6 @@ it('leaves out blocked, muted and search-hidden members', function () {
     app(Mutes::class)->muteProfile($viewer, $muted);
     app(PrivacySettings::class)->setSearchLevel($hidden, Level::Circle);
 
-    $this->actingAs($viewerUser);
 
     Livewire::test(Home::class)
         ->assertSee('Visible Vale')
