@@ -17,9 +17,6 @@
                         class="!size-20 !text-2xl ring-4 ring-surface" />
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pb-1">
-                        @unless ($isOwn)
-                            <x-bu::safety-menu type="profile" :id="$profileId" :handle="$handle" :name="$name" :restrict="$canRestrict" />
-                        @endunless
                         @if ($messageUrl)
                             <a href="{{ $messageUrl }}" wire:navigate
                                class="inline-flex size-10 items-center justify-center rounded-full border border-line-strong text-ink transition-colors duration-200 hover:border-calm hover:bg-calm-soft/60 sm:size-auto sm:gap-2 sm:px-4 sm:py-2 sm:text-sm sm:font-medium">
@@ -84,44 +81,35 @@
                                 </button>
                             @endif
 
-                            {{-- Quieter choices: the Circle, and ending a friendship. --}}
-                            <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
-                                <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="menu"
-                                        class="inline-flex size-9 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:border-calm hover:text-ink">
-                                    <x-bu::icon name="chevron-down" class="size-4" />
-                                    <span class="sr-only">{{ __('More choices for :name', ['name' => $name]) }}</span>
-                                </button>
-                                <div x-cloak x-show="open" role="menu"
-                                     x-transition:enter="transition ease-[var(--ease-calm)] duration-200" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
-                                     class="absolute top-full right-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-surface p-1.5 text-left shadow-lift">
-                                    @if ($inCircle)
-                                        <button type="button" role="menuitem" wire:click="removeFromCircle" x-on:click="open = false"
-                                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70">
-                                            <x-bu::icon name="circle-dot" class="mt-0.5 size-4 text-calm-text" />
-                                            <span>
-                                                <span class="block text-sm font-medium text-ink">{{ __('Take out of your Circle') }}</span>
-                                                <span class="block text-xs text-ink-muted">{{ __('They are not told.') }}</span>
-                                            </span>
-                                        </button>
-                                    @else
-                                        <button type="button" role="menuitem" wire:click="addToCircle" x-on:click="open = false" @disabled($circleFull)
-                                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70 disabled:opacity-60">
-                                            <x-bu::icon name="circle-dot" class="mt-0.5 size-4 text-calm-text" />
-                                            <span>
-                                                <span class="block text-sm font-medium text-ink">{{ __('Add to your Circle') }}</span>
-                                                <span class="block text-xs text-ink-muted">{{ $circleFull ? __('Your Circle is full.') : __('Only you can see who is in it. They are not told.') }}</span>
-                                            </span>
-                                        </button>
-                                    @endif
-                                    @if ($friendship === 'friends')
-                                        <button type="button" role="menuitem" wire:click="unfriend" wire:confirm="{{ __('End your friendship with :name? They are not told, and you both keep following each other.', ['name' => $firstName]) }}" x-on:click="open = false"
-                                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70">
-                                            <x-bu::icon name="x" class="mt-0.5 size-4 text-warm-text" />
-                                            <span class="block text-sm font-medium text-ink">{{ __('Unfriend') }}</span>
-                                        </button>
-                                    @endif
-                                </div>
-                            </div>
+                            {{-- The only menu: your Circle and friendship, then report, mute, block (and admin account tools). --}}
+                            <x-bu::safety-menu type="profile" :id="$profileId" :handle="$handle" :name="$name" :restrict="$canRestrict">
+                                @if ($inCircle)
+                                    <button type="button" role="menuitem" wire:click="removeFromCircle" x-on:click="open = false"
+                                            class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70">
+                                        <x-bu::icon name="circle-dot" class="mt-0.5 size-4 text-calm-text" />
+                                        <span>
+                                            <span class="block text-sm font-medium text-ink">{{ __('Take out of your Circle') }}</span>
+                                            <span class="block text-xs text-ink-muted">{{ __('They are not told.') }}</span>
+                                        </span>
+                                    </button>
+                                @else
+                                    <button type="button" role="menuitem" wire:click="addToCircle" x-on:click="open = false" @disabled($circleFull)
+                                            class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70 disabled:opacity-60">
+                                        <x-bu::icon name="circle-dot" class="mt-0.5 size-4 text-calm-text" />
+                                        <span>
+                                            <span class="block text-sm font-medium text-ink">{{ __('Add to your Circle') }}</span>
+                                            <span class="block text-xs text-ink-muted">{{ $circleFull ? __('Your Circle is full.') : __('Only you can see who is in it. They are not told.') }}</span>
+                                        </span>
+                                    </button>
+                                @endif
+                                @if ($friendship === 'friends')
+                                    <button type="button" role="menuitem" wire:click="unfriend" wire:confirm="{{ __('End your friendship with :name? They are not told, and you both keep following each other.', ['name' => $firstName]) }}" x-on:click="open = false"
+                                            class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken/70">
+                                        <x-bu::icon name="x" class="mt-0.5 size-4 text-warm-text" />
+                                        <span class="block text-sm font-medium text-ink">{{ __('Unfriend') }}</span>
+                                    </button>
+                                @endif
+                            </x-bu::safety-menu>
                         @endif
                     </div>
                 </div>

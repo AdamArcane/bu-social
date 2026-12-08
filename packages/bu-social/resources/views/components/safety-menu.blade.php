@@ -2,7 +2,8 @@
 {{--
     The "..." menu on a post, discussion, reply, profile or group: report it, mute or block its
     author, or, for a group, keep its talk out of your feed. On your own post it offers deleting.
-    It asks the shell's single safety sheet to act.
+    It asks the shell's single safety sheet to act. A slot adds the viewer's own choices above the
+    safety items (the profile uses it for Circle and Unfriend), so a profile has one menu only.
 --}}
 @php
     $payload = ['type' => $type, 'id' => (string) $id, 'handle' => (string) $handle, 'name' => (string) $name];
@@ -31,10 +32,16 @@
          x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
          role="menu"
          @class([
-             'absolute top-full z-40 mt-1 w-60 rounded-2xl border border-line bg-surface p-1.5 shadow-lift',
+             'absolute top-full z-40 mt-1 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-1.5 shadow-lift',
+             'w-72' => $slot->isNotEmpty(),
+             'w-60' => $slot->isEmpty(),
              'right-0 origin-top-right' => $align === 'right',
              'left-0 origin-top-left' => $align === 'left',
          ])>
+        @if ($slot->isNotEmpty())
+            {{ $slot }}
+            <div class="mx-2 my-1.5 border-t border-line" role="separator"></div>
+        @endif
         @foreach ($items as [$action, $icon, $label])
             @if ($action === 'edit-post')
                 <a href="{{ route('bu.post.edit', ['post' => $id]) }}" wire:navigate role="menuitem"
