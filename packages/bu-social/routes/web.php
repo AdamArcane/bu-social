@@ -13,6 +13,8 @@ use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureOnboarded;
 use bu\Social\Livewire\AccountStatus;
 use bu\Social\Livewire\Conversation;
+use bu\Social\Livewire\Discover;
+use bu\Social\Livewire\DiscoverPreview;
 use bu\Social\Livewire\Discussion;
 use bu\Social\Livewire\EditPost;
 use bu\Social\Livewire\EditProfile;
@@ -48,6 +50,8 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::get('/posts/{post}/video-thumbnail', [EmbedThumbnailController::class, 'post'])->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.video-thumbnail');
         Route::get('/comments/{comment}/video-thumbnail', [EmbedThumbnailController::class, 'comment'])->where('comment', '[0-9a-fA-F-]{36}')->name('bu.comment.video-thumbnail');
         Route::livewire('/people', People::class)->name('bu.people');
+        Route::livewire('/discover', Discover::class)->name('bu.discover');
+        Route::livewire('/discover/preview/{campaign}', DiscoverPreview::class)->where('campaign', '[0-9]+')->name('bu.discover.preview');
         Route::livewire('/privacy', Privacy::class)->name('bu.privacy');
         Route::livewire('/settings', Settings::class)->name('bu.settings');
         Route::livewire('/settings/profile', EditProfile::class)->name('bu.settings.profile');

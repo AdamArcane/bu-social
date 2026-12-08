@@ -6,6 +6,7 @@ namespace bu\Social\Support;
 
 use bu\Social\Donations\Donations;
 use bu\Social\Messaging\Inbox;
+use bu\Social\Promotions\Promotions;
 use bu\Social\Safety\Moderators;
 use bu\Social\Safety\Report;
 use Filament\Facades\Filament;
@@ -69,7 +70,22 @@ final class Navigation
             return [];
         }
 
-        return [...self::personal(), ...self::help(url()->current())];
+        return [...self::personal(), ...self::discover(), ...self::help(url()->current())];
+    }
+
+    /**
+     * "Discover", for phones where the Home sidebar card is not shown. Offered only while the
+     * feature is switched on and at least one campaign is eligible.
+     *
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
+     */
+    private static function discover(): array
+    {
+        if (Promotions::eligible()->isEmpty()) {
+            return [];
+        }
+
+        return [['label' => __('Explore'), 'items' => [['label' => __('Discover'), 'url' => route('bu.discover'), 'icon' => 'heroicon-o-sparkles', 'active' => request()->routeIs('bu.discover')]]]];
     }
 
     /**

@@ -131,5 +131,9 @@
         </a>
     </section>
 
+    @if (\bu\Social\Promotions\Promotions::enabled())
+        @livewire('bu::discover-more')
+    @endif
+
     <x-bu::help-links />
 </x-slot:aside>

@@ -78,7 +78,7 @@ return [
         // Files served only through the app after a permission check, such as photos in posts.
         'private_disk' => env('BU_MEDIA_PRIVATE_DISK'),
         // Longest edge, in pixels, by kind of upload.
-        'sizes' => ['avatar' => 512, 'photo' => 1600, 'cover' => 1600],
+        'sizes' => ['avatar' => 512, 'photo' => 1600, 'cover' => 1600, 'promotion' => 960],
         'quality' => 82,
     ],
 
