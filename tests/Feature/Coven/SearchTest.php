@@ -6,6 +6,7 @@ use bu\Social\Livewire\Group;
 use bu\Social\Livewire\Privacy;
 use bu\Social\Livewire\Search;
 use bu\Social\Privacy\Circle;
+use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use Illuminate\Support\Str;
@@ -14,6 +15,7 @@ use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
+use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -24,6 +26,15 @@ function searchPerson(string $name, string $handle, string $visibility = 'public
     $profile->update(['handle' => $handle, 'visibility' => $visibility]);
 
     return $profile;
+}
+
+function searchFriends(Profile $a, Profile $b): void
+{
+    Relationship::query()->create([
+        'id' => (string) Str::uuid(), 'source_profile_id' => $a->getKey(), 'target_profile_id' => $b->getKey(),
+        'relationship_type' => 'friend', 'status' => 'accepted',
+    ]);
+    app(Closeness::class)->flush();
 }
 
 function searchGroup(string $name, string $visibility = 'public'): Community
@@ -151,10 +162,8 @@ it('keeps a member out of search for people outside the level they chose', funct
     $friendOfFriend = searchPerson('Fof Viewer', 'fofv');
     $stranger = searchPerson('Stranger Viewer', 'strangerv');
     app(Circle::class)->add($rowan, $circled);
-    privacyFriends($rowan, $friend);
-    $middle = searchPerson('Middle Friend', 'middle');
-    privacyFriends($middle, $friend);
-    privacyFriends($middle, $friendOfFriend);
+    searchFriends($rowan, $friend);
+    searchFriends($friend, $friendOfFriend);
     $settings = app(PrivacySettings::class);
 
     $sees = function (Profile $viewer) {
@@ -196,7 +205,7 @@ it('lets a moderator unlist a public group from search, and members still find i
     $this->actingAs($mod->user);
     Livewire::test(Group::class, ['group' => $group->slug])->assertSet('listedInSearch', true)->set('tab', 'settings')
         ->assertSee('Show in search')->set('listedInSearch', false);
-    expect($group->refresh()->listed_in_search)->toBeFalse();
+    expect((bool) $group->refresh()->listed_in_search)->toBeFalse();
 
     $this->actingAs(buMember('Stranger Two'));
     Livewire::test(Search::class)->set('query', 'Garden')->assertDontSee('Garden Chat');
@@ -212,7 +221,7 @@ it('does not let a plain member or stranger change a group search setting', func
 
     $this->actingAs($member->user);
     expect(fn () => app(GroupModeration::class)->setListedInSearch($member->user, $group, false))->toThrow(HttpException::class);
-    expect($group->refresh()->listed_in_search)->toBeTrue();
+    expect((bool) $group->refresh()->listed_in_search)->toBeTrue();
 });
 
 it('says a private group is never in search on its settings tab', function () {
