@@ -99,7 +99,7 @@
             <p class="mt-1 mb-4 text-sm leading-relaxed text-ink-muted">
                 {{ __('People outside this level will not see your name or handle in search. They can still open your profile if they have your link, and what they see there follows your profile setting.') }}
             </p>
-            <x-bu::level-picker model="searchLevel" :levels="$profileLevels" :counts="$counts" :saved="$saved === 'search'" :label="__('Who can find you in search')" />
+            <x-bu::level-picker model="searchLevel" :levels="$searchLevels" :counts="$counts" :saved="$saved === 'search'" :label="__('Who can find you in search')" />
         </section>
 
         {{-- Posts --}}

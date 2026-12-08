@@ -148,11 +148,12 @@ it('lets a member choose who can find them, defaulting to everyone', function ()
     $this->actingAs($rowan->user);
     Livewire::test(Privacy::class)->assertSet('searchLevel', 'public')->assertSee('Who can find you in search')
         ->set('searchLevel', 'friends')->assertSet('searchLevel', 'friends')
-        ->set('postDefault', 'circle')->set('searchLevel', 'circle');
+        ->set('postDefault', 'circle')->set('searchLevel', 'friends_friends');
 
-    expect($settings->searchLevel($rowan))->toBe(Level::Circle)->and($settings->postDefault($rowan))->toBe(Level::Circle);
-    Livewire::test(Privacy::class)->set('searchLevel', 'private')->assertStatus(422);
-    expect(fn () => $settings->setSearchLevel($rowan, Level::OnlyMe))->toThrow(InvalidArgumentException::class);
+    expect($settings->searchLevel($rowan))->toBe(Level::FriendsOfFriends)->and($settings->postDefault($rowan))->toBe(Level::Circle);
+    Livewire::test(Privacy::class)->set('searchLevel', 'circle')->assertStatus(422);
+    expect(fn () => $settings->setSearchLevel($rowan, Level::Circle))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $settings->setSearchLevel($rowan, Level::OnlyMe))->toThrow(InvalidArgumentException::class);
 });
 
 it('keeps a member out of search for people outside the level they chose', function () {
@@ -182,9 +183,6 @@ it('keeps a member out of search for people outside the level they chose', funct
     $settings->setSearchLevel($rowan, Level::Friends);
     $sees($friendOfFriend)->assertDontSee('Rowan Moon');
     $sees($friend)->assertSee('Rowan Moon');
-
-    $settings->setSearchLevel($rowan, Level::Circle);
-    $sees($friend)->assertDontSee('Rowan Moon');
     $sees($circled)->assertSee('Rowan Moon');
     $sees($rowan)->assertSee('Rowan Moon');
 

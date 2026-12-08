@@ -62,7 +62,7 @@ final readonly class PrivacySettings
 
     public function setSearchLevel(Profile $profile, Level $level): void
     {
-        if (! in_array($level, Level::forSettings(), true)) {
+        if (! in_array($level, Level::forSearch(), true)) {
             throw new InvalidArgumentException('A profile cannot be found at that level.');
         }
 

@@ -62,7 +62,7 @@ final class Privacy extends Component
 
     public function updatedSearchLevel(PrivacySettings $settings): void
     {
-        $level = $this->choice($this->searchLevel, Level::forSettings());
+        $level = $this->choice($this->searchLevel, Level::forSearch());
         $settings->setSearchLevel($this->viewer(), $level);
         $this->searchLevel = $level->value;
         $this->saved = 'search';
@@ -118,6 +118,7 @@ final class Privacy extends Component
                 Level::Friends->value => count(array_unique([...$members, ...$friends])),
             ],
             'profileLevels' => Level::forSettings(),
+            'searchLevels' => Level::forSearch(),
             'postLevels' => Level::forPosts(),
         ])->layout('bu::layouts.app', ['title' => __('Privacy')]);
     }
