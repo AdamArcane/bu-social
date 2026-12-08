@@ -114,7 +114,7 @@
             <p class="mt-2 text-sm leading-relaxed text-ink-muted">{{ __('Join a group and its discussions will show up in your feed.') }}</p>
         @else
             <ul class="mt-3 space-y-1">
-                @foreach ($joinedGroups as $joined)
+                @foreach ($joinedGroups->take(5) as $joined)
                     @php($style = \bu\Social\Support\GroupStyle::for($joined->slug, $joined->icon_path))
                     <li>
                         <a href="{{ route('bu.groups.show', ['group' => $joined->slug]) }}" wire:navigate
@@ -127,7 +127,7 @@
             </ul>
         @endif
         <a href="{{ route('bu.groups') }}" wire:navigate class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-calm-text hover:underline hover:underline-offset-4">
-            {{ __('Find a group') }} <span aria-hidden="true">&rarr;</span>
+            {{ $joinedGroups->count() > 5 ? __('Show all :count groups', ['count' => $joinedGroups->count()]) : __('Find a group') }} <span aria-hidden="true">&rarr;</span>
         </a>
     </section>
 
