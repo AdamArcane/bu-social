@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace bu\Social\Livewire;
 
+use bu\Social\Embeds\Embed;
 use bu\Social\Encouragement\ReplyWish;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Feed\Edits;
@@ -11,6 +12,7 @@ use bu\Social\Feed\MixedTimeline;
 use bu\Social\Feed\PostInteractions;
 use bu\Social\Feed\PostView;
 use bu\Social\Livewire\Concerns\SendsWarmThoughts;
+use bu\Social\Livewire\Forms\VideoField;
 use bu\Social\Privacy\Directory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -42,6 +44,11 @@ final class Post extends Component
     public ?string $editingComment = null;
 
     public string $editBody = '';
+
+    /** A video on the reply being written, and on the comment being edited. */
+    public VideoField $replyVideo;
+
+    public VideoField $editVideo;
 
     public function mount(string $post): void
     {
@@ -90,7 +97,9 @@ final class Post extends Component
     {
         abort_unless(Str::isUuid($commentId), 404);
 
-        $this->editBody = (string) $edits->ownComment($this->viewer(), $this->post, $commentId)->body;
+        $comment = $edits->ownComment($this->viewer(), $this->post, $commentId);
+        $this->editBody = (string) $comment->body;
+        $this->editVideo->load(Embed::fromModel($comment));
         $this->editingComment = $commentId;
         $this->resetValidation('editBody');
     }
@@ -98,6 +107,27 @@ final class Post extends Component
     public function cancelEditing(): void
     {
         $this->reset('editingComment', 'editBody');
+        $this->editVideo->load(null);
+    }
+
+    public function addReplyVideo(): void
+    {
+        $this->replyVideo->add();
+    }
+
+    public function removeReplyVideo(): void
+    {
+        $this->replyVideo->load(null);
+    }
+
+    public function addEditVideo(): void
+    {
+        $this->editVideo->add();
+    }
+
+    public function removeEditVideo(): void
+    {
+        $this->editVideo->load(null);
     }
 
     /** Saves quietly: no one is notified that a comment changed. */
@@ -107,7 +137,7 @@ final class Post extends Component
         $this->editBody = trim($this->editBody);
         $data = $this->validate(['editBody' => ['required', 'string', 'max:'.$this->commentLimit()]], [], ['editBody' => 'comment']);
 
-        $edits->comment($this->viewer(), $this->post, $commentId, $data['editBody']);
+        $edits->comment($this->viewer(), $this->post, $commentId, $data['editBody'], $this->editVideo->embed());
         $this->cancelEditing();
     }
 
@@ -124,7 +154,7 @@ final class Post extends Component
         ], [], ['reply' => 'comment']);
 
         try {
-            $interact->comment($viewer, $this->post, $data['reply'], $data['replyTo']);
+            $interact->comment($viewer, $this->post, $data['reply'], $data['replyTo'], $this->replyVideo->embed());
         } catch (ModelNotFoundException) {
             abort(404);
         } catch (InvalidArgumentException $exception) {
@@ -134,6 +164,7 @@ final class Post extends Component
         }
 
         $this->reset('reply', 'replyTo');
+        $this->replyVideo->load(null);
     }
 
     /** A block ends the follow that made this post visible; go home rather than show a 404. */
@@ -170,6 +201,8 @@ final class Post extends Component
             'canComment' => Gate::allows('social-network.engagement.create', [$viewer]),
             'replyingTo' => $replyingTo,
             'wishes' => ReplyWish::cases(),
+            'replyEmbed' => $this->replyVideo->embed(),
+            'editEmbed' => $this->editVideo->embed(),
         ])->layout('bu::layouts.app', ['title' => $post->authorName]);
     }
 

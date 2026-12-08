@@ -395,6 +395,27 @@ function register(Alpine) {
         },
     }));
 
+    /**
+     * A video from another site. The player is only made when the member presses play, so nothing
+     * is requested from the platform before that. Its attributes are set before its address is.
+     */
+    Alpine.data('buVideo', (src, title) => ({
+        play() {
+            const frame = document.createElement('iframe');
+
+            frame.title = title;
+            frame.className = 'absolute inset-0 size-full border-0';
+            frame.allow = 'autoplay; fullscreen; picture-in-picture';
+            frame.allowFullscreen = true;
+            frame.referrerPolicy = 'strict-origin-when-cross-origin';
+            frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
+            frame.src = src;
+
+            this.$el.replaceChildren(frame);
+            frame.focus();
+        },
+    }));
+
     Alpine.data('buFeedTop', () => ({
         toTop() {
             window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace bu\Social\Feed;
 
+use bu\Social\Embeds\Embed;
+use bu\Social\Embeds\EmbedThumbnails;
 use bu\Social\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -12,6 +14,7 @@ use Liberu\SocialNetwork\Engagement\Actions\DeleteEngagement;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
+use Throwable;
 
 /**
  * Likes and comments on any post the viewer may see. The module's own version only reaches
@@ -26,6 +29,7 @@ final readonly class PostInteractions
         private CreateEngagement $create,
         private DeleteEngagement $delete,
         private Notifier $notifier,
+        private EmbedThumbnails $thumbnails,
     ) {}
 
     public function like(Profile $viewer, string $postId, bool $like): void
@@ -46,25 +50,40 @@ final readonly class PostInteractions
         });
     }
 
-    public function comment(Profile $viewer, string $postId, string $body, ?string $parentId): void
+    public function comment(Profile $viewer, string $postId, string $body, ?string $parentId, ?Embed $embed = null): void
     {
-        DB::transaction(function () use ($viewer, $postId, $body, $parentId): void {
-            $post = $this->posts->anywhere($viewer)->findOrFail($postId);
-            $parent = $parentId === null ? null : $this->module->comments($viewer, $postId)->findOrFail($parentId);
+        $thumbnail = $this->thumbnails->fetch($embed);
 
-            $this->create->handle($viewer, [
-                'kind' => $parent === null ? 'comment' : 'reply',
-                'target_type' => $parent === null ? 'publication' : 'engagement',
-                'target_id' => $parent?->getKey() ?? $post->getKey(),
-                'body' => $body,
-            ]);
+        try {
+            DB::transaction(fn () => $this->createComment($viewer, $postId, $body, $parentId, $embed, $thumbnail));
+        } catch (Throwable $exception) {
+            $this->thumbnails->forget($thumbnail);
 
-            $kind = $parent?->actor_profile_id === $post->author_profile_id ? Notifier::COMMENT_REPLY : Notifier::POST_COMMENT;
-            $this->notifier->commented($kind, $viewer, $post->author_profile_id, $postId);
+            throw $exception;
+        }
+    }
 
-            if ($parent !== null && $parent->actor_profile_id !== $post->author_profile_id) {
-                $this->notifier->commented(Notifier::COMMENT_REPLY, $viewer, $parent->actor_profile_id, $postId);
-            }
-        });
+    private function createComment(Profile $viewer, string $postId, string $body, ?string $parentId, ?Embed $embed, ?string $thumbnail): void
+    {
+        $post = $this->posts->anywhere($viewer)->findOrFail($postId);
+        $parent = $parentId === null ? null : $this->module->comments($viewer, $postId)->findOrFail($parentId);
+
+        $comment = $this->create->handle($viewer, [
+            'kind' => $parent === null ? 'comment' : 'reply',
+            'target_type' => $parent === null ? 'publication' : 'engagement',
+            'target_id' => $parent?->getKey() ?? $post->getKey(),
+            'body' => $body,
+        ]);
+
+        if ($embed !== null) {
+            $comment->forceFill(Embed::columns($embed, $thumbnail))->save();
+        }
+
+        $kind = $parent?->actor_profile_id === $post->author_profile_id ? Notifier::COMMENT_REPLY : Notifier::POST_COMMENT;
+        $this->notifier->commented($kind, $viewer, $post->author_profile_id, $postId);
+
+        if ($parent !== null && $parent->actor_profile_id !== $post->author_profile_id) {
+            $this->notifier->commented(Notifier::COMMENT_REPLY, $viewer, $parent->actor_profile_id, $postId);
+        }
     }
 }

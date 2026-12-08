@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace bu\Social\Livewire;
 
+use bu\Social\Embeds\Embed;
+use bu\Social\Embeds\EmbedThumbnails;
 use bu\Social\Encouragement\ReplyWish;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Feed\Edits;
+use bu\Social\Livewire\Forms\VideoField;
 use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
@@ -30,7 +33,7 @@ use Throwable;
 /**
  * bu's post composer. Drives the upstream publishing actions; it replaces the
  * module composer rather than editing it. Given a post of the writer's own it edits that post
- * instead, with the same rules for the words, the audience and the photo's description.
+ * instead, with the same rules for the words, the audience, the photo's description and the video.
  */
 final class Composer extends Component
 {
@@ -57,6 +60,9 @@ final class Composer extends Component
 
     public bool $removeExisting = false;
 
+    /** A video from another site, pasted as a link. */
+    public VideoField $video;
+
     public function mount(GetProfile $profiles, PrivacySettings $settings, ?string $post = null): void
     {
         $author = $profiles->forUser((int) auth()->id());
@@ -71,6 +77,8 @@ final class Composer extends Component
         $this->editing = (string) $publication->getKey();
         $this->body = (string) $publication->body;
         $this->audience = Level::read((string) $publication->audience)->value;
+
+        $this->video->load(Embed::fromModel($publication));
 
         if ($publication->photo_path !== null) {
             $this->existingPhoto = route('bu.post.photo', ['post' => $this->editing]);
@@ -87,7 +95,7 @@ final class Composer extends Component
 
     private const GIF_KB = 8192;
 
-    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images): void
+    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images, EmbedThumbnails $thumbnails): void
     {
         $this->validateInput();
 
@@ -95,12 +103,18 @@ final class Composer extends Component
         $attributes = ['kind' => 'post', 'audience' => $this->audience, 'body' => $this->body];
 
         $path = $this->storedPhoto($images);
+        $embed = $this->video->embed();
+        $thumbnail = $thumbnails->fetch($embed);
 
         try {
-            DB::transaction(function () use ($author, $attributes, $path, $create, $publish, $wishes): void {
+            DB::transaction(function () use ($author, $attributes, $path, $embed, $thumbnail, $create, $publish, $wishes): void {
                 $post = $path === null
                     ? $create->handle($author, $attributes)
                     : $create->withPhoto($author, $attributes, $path, $this->photoAlt);
+
+                if ($embed !== null) {
+                    $post->forceFill(Embed::columns($embed, $thumbnail))->save();
+                }
 
                 $publish->handle($author, $post);
 
@@ -112,11 +126,14 @@ final class Composer extends Component
                 $images->disk(private: true)->delete($path);
             }
 
+            $thumbnails->forget($thumbnail);
+
             throw $exception;
         }
 
         // The audience stays as chosen, so a run of posts to the same people needs one choice.
         $this->reset('body', 'photo', 'photoAlt', 'wish');
+        $this->video->reset();
         $this->dispatch('bu-post-published');
     }
 
@@ -129,7 +146,7 @@ final class Composer extends Component
         $path = $this->storedPhoto($images);
 
         try {
-            $edits->post($profiles->forUser((int) auth()->id()), $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting);
+            $edits->post($profiles->forUser((int) auth()->id()), $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting, $this->video->embed());
         } catch (Throwable $exception) {
             if ($path !== null) {
                 $images->disk(private: true)->delete($path);
@@ -196,6 +213,16 @@ final class Composer extends Component
         return __('That file is too big. Photos can be up to 5 MB, and GIFs up to 8 MB.');
     }
 
+    public function addVideo(): void
+    {
+        $this->video->add();
+    }
+
+    public function removeVideo(): void
+    {
+        $this->video->load(null);
+    }
+
     /** Drop the photo just chosen; with none chosen, drop the one the edited post has. */
     public function removePhoto(): void
     {
@@ -220,6 +247,7 @@ final class Composer extends Component
             'maxLength' => $this->maxLength(),
             'editing' => $this->editing !== null,
             'previewUrl' => $this->previewUrl(),
+            'embed' => $this->video->embed(),
         ]);
     }
 
