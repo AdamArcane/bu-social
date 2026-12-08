@@ -206,6 +206,7 @@ final class MemberProfile extends Component
 
         return view('bu::livewire.member-profile', [
             'name' => $name,
+            'isNew' => ! $isOwn && $canSeeDetails && $directory->isNew($profile, now()->subDays((int) config('bu.welcome.window_days'))),
             'firstName' => strtok((string) $name, ' ') ?: $name,
             'handle' => $profile->handle,
             'profileId' => (string) $profile->getKey(),

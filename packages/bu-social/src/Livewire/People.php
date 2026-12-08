@@ -66,11 +66,12 @@ final class People extends Component
         ])->layout('bu::layouts.app', ['title' => __('People')]);
     }
 
-    /** @return array{id: string, name: string, handle: string, bio: ?string, avatar: ?string, url: ?string, isSelf: bool} */
+    /** @return array{id: string, name: string, handle: string, bio: ?string, avatar: ?string, url: ?string, isSelf: bool, isNew: bool} */
     private function card(Profile $profile, Profile $viewer, Directory $directory): array
     {
         $user = $profile->getRelation('user');
-        $bio = is_string($profile->bio) && $directory->canSeeDetails($viewer, $profile) ? trim($profile->bio) : '';
+        $canSeeDetails = $directory->canSeeDetails($viewer, $profile);
+        $bio = is_string($profile->bio) && $canSeeDetails ? trim($profile->bio) : '';
 
         return [
             'id' => (string) $profile->getKey(),
@@ -80,6 +81,7 @@ final class People extends Component
             'avatar' => Avatar::url($profile, $user),
             'url' => route('bu.profile', ['handle' => $profile->handle]),
             'isSelf' => $profile->is($viewer),
+            'isNew' => ! $profile->is($viewer) && $canSeeDetails && $directory->isNew($profile, now()->subDays((int) config('bu.welcome.window_days'))),
         ];
     }
 

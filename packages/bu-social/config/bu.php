@@ -178,6 +178,15 @@ return [
         'circle_limit' => 25,
     ],
 
+    'welcome' => [
+        // Days after finishing the welcome flow that a member counts as new: they get a "New" chip
+        // and appear in the "New here" card on other members' Home.
+        'window_days' => 7,
+
+        // How many new members the "New here" card shows at most.
+        'home_limit' => 6,
+    ],
+
     'onboarding' => [
         // Days after finishing the welcome flow that the "first week" card stays on Home.
         'first_week_days' => 14,

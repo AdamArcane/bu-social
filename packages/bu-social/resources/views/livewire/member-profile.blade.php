@@ -133,6 +133,9 @@
                 <h1 id="profile-name" class="mt-4 font-display text-[1.6rem] leading-tight font-medium tracking-[-0.01em] text-ink">{{ $name }}</h1>
                 <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
                     <span>{{ '@'.$handle }}</span>
+                    @if ($isNew)
+                        <x-bu::new-chip />
+                    @endif
                     @if ($isOwn)
                         <span class="rounded-full bg-calm-soft px-2 py-0.5 text-[0.65rem] font-medium tracking-wide text-calm-text uppercase">{{ __('You') }}</span>
                     @else
