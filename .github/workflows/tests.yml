@@ -50,6 +50,9 @@ jobs:
       - name: Audit dependencies
         run: composer audit --locked
 
+      - name: JavaScript tests
+        run: node --test tests/Js
+
       - name: Check formatting
         run: vendor/bin/pint --test app packages tests
 

@@ -1,0 +1,127 @@
+[
+    {
+        "name": "a plain paragraph",
+        "markdown": "Just some words.",
+        "html": "<p>Just some words.</p>"
+    },
+    {
+        "name": "two paragraphs",
+        "markdown": "First one.\n\nSecond one.",
+        "html": "<p>First one.</p>\n<p>Second one.</p>"
+    },
+    {
+        "name": "a line break",
+        "markdown": "line one\nline two",
+        "html": "<p>line one<br>\nline two</p>"
+    },
+    {
+        "name": "bold and italic",
+        "markdown": "A **good** day with _care_",
+        "html": "<p>A <strong>good</strong> day with <em>care</em></p>"
+    },
+    {
+        "name": "bold inside italic",
+        "markdown": "_one **two** three_",
+        "html": "<p><em>one <strong>two</strong> three</em></p>"
+    },
+    {
+        "name": "italic inside bold",
+        "markdown": "**one _two_ three**",
+        "html": "<p><strong>one <em>two</em> three</strong></p>"
+    },
+    {
+        "name": "italic inside a word",
+        "markdown": "un*believ*able",
+        "html": "<p>un<em>believ</em>able</p>"
+    },
+    {
+        "name": "a bulleted list",
+        "markdown": "- tea\n- toast\n- jam",
+        "html": "<ul>\n<li>tea</li>\n<li>toast</li>\n<li>jam</li>\n</ul>"
+    },
+    {
+        "name": "a numbered list",
+        "markdown": "1. first\n2. second\n3. third",
+        "html": "<ol>\n<li>first</li>\n<li>second</li>\n<li>third</li>\n</ol>"
+    },
+    {
+        "name": "a numbered list that starts later",
+        "markdown": "3. third\n4. fourth",
+        "html": "<ol start=\"3\">\n<li>third</li>\n<li>fourth</li>\n</ol>"
+    },
+    {
+        "name": "a nested list",
+        "markdown": "- fruit\n  - apple\n  - pear\n- bread",
+        "html": "<ul>\n<li>fruit\n<ul>\n<li>apple</li>\n<li>pear</li>\n</ul>\n</li>\n<li>bread</li>\n</ul>"
+    },
+    {
+        "name": "a quote",
+        "markdown": "> a quiet thought",
+        "html": "<blockquote>\n<p>a quiet thought</p>\n</blockquote>"
+    },
+    {
+        "name": "a quote of two paragraphs",
+        "markdown": "> one\n>\n> two",
+        "html": "<blockquote>\n<p>one</p>\n<p>two</p>\n</blockquote>"
+    },
+    {
+        "name": "a link",
+        "markdown": "Read [the post](https://example.com/a?b=1) today",
+        "html": "<p>Read <a rel=\"nofollow noopener noreferrer ugc\" target=\"_blank\" href=\"https://example.com/a?b=1\">the post</a> today</p>"
+    },
+    {
+        "name": "a web address written out",
+        "markdown": "See https://example.com/page now",
+        "html": "<p>See <a rel=\"nofollow noopener noreferrer ugc\" target=\"_blank\" href=\"https://example.com/page\">https://example.com/page</a> now</p>"
+    },
+    {
+        "name": "a heading from an older post",
+        "markdown": "## Title\n\nunder it",
+        "html": "<h3>Title</h3>\n<p>under it</p>"
+    },
+    {
+        "name": "all of it together",
+        "markdown": "Intro with **bold**\n\n- a\n- b\n\n1. c\n2. d\n\n> quoted _words_\n\n[link](https://example.com)",
+        "html": "<p>Intro with <strong>bold</strong></p>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<ol>\n<li>c</li>\n<li>d</li>\n</ol>\n<blockquote>\n<p>quoted <em>words</em></p>\n</blockquote>\n<p><a rel=\"nofollow noopener noreferrer ugc\" target=\"_blank\" href=\"https://example.com\">link</a></p>"
+    },
+    {
+        "name": "syntax written as plain text",
+        "markdown": "a \\*star\\* and \\_under\\_ and \\[brackets\\]",
+        "html": "<p>a *star* and _under_ and [brackets]</p>"
+    },
+    {
+        "name": "a list marker written as plain text",
+        "markdown": "\\- not a list",
+        "html": "<p>- not a list</p>"
+    },
+    {
+        "name": "a number written as plain text",
+        "markdown": "1\\. not a list",
+        "html": "<p>1. not a list</p>"
+    },
+    {
+        "name": "a quote marker written as plain text",
+        "markdown": "\\> not a quote",
+        "html": "<p>&gt; not a quote</p>"
+    },
+    {
+        "name": "a heading marker written as plain text",
+        "markdown": "\\## not a heading",
+        "html": "<p>## not a heading</p>"
+    },
+    {
+        "name": "markup written as plain text",
+        "markdown": "a \\<b>tag\\</b> here",
+        "html": "<p>a &lt;b&gt;tag&lt;/b&gt; here</p>"
+    },
+    {
+        "name": "an ampersand",
+        "markdown": "Tom & Jerry \\&amp; friends",
+        "html": "<p>Tom &amp; Jerry &amp;amp; friends</p>"
+    },
+    {
+        "name": "snake case",
+        "markdown": "use snake_case_names here",
+        "html": "<p>use snake_case_names here</p>"
+    }
+]

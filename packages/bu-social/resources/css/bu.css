@@ -210,6 +210,8 @@
     .bu-prose ul { list-style: disc; }
     .bu-prose ol { list-style: decimal; }
     .bu-prose li + li { margin-top: 0.25em; }
+    /* In the editor a link is something to edit, not follow. */
+    .bu-prose[contenteditable] a { cursor: text; }
     .bu-prose li::marker { color: var(--color-ink-faint); }
     .bu-prose blockquote { border-inline-start: 3px solid var(--color-warm); padding-inline-start: 1em; color: var(--color-ink-muted); }
     .bu-prose a { color: var(--color-calm-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; transition: text-decoration-thickness 0.15s; }

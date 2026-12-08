@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\GroupDiscussion;
+use bu\Social\Feed\PostInteractions;
 use bu\Social\Livewire\Composer;
 use bu\Social\Livewire\Discussion;
 use bu\Social\Livewire\Group;
@@ -12,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
+use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
@@ -37,6 +39,14 @@ function richStill(string $type): string
     $type === 'png' ? imagepng($image) : imagejpeg($image);
 
     return (string) ob_get_clean();
+}
+
+/** What the editor opens with: the markup inside the contenteditable, which is all a writer sees. */
+function richEditorContent(string $html): string
+{
+    preg_match('/x-rich-editor="[^"]*">(.*?)<\/div>\s*(?:@error|<|$)/s', $html, $matches);
+
+    return $matches[1] ?? '';
 }
 
 function richPublish($user, string $body): Publication
@@ -109,11 +119,48 @@ it('renders the formatting bar beside every place a post is written', function (
 it('writes a post in a plain-text contenteditable, which phone keyboards will offer their GIFs to, not a textarea', function () {
     $composer = Livewire::actingAs($this->user)->test(Composer::class);
 
-    $composer->assertSeeHtml('contenteditable="plaintext-only"')->assertSeeHtml('role="textbox"')->assertSeeHtml('aria-multiline="true"')
-        ->assertSeeHtml('aria-label="What would you like to share?"')->assertSeeHtml("x-plain-editor=\"'body'\"")->assertDontSeeHtml('<textarea');
+    $composer->assertSeeHtml('contenteditable="true"')->assertSeeHtml('role="textbox"')->assertSeeHtml('aria-multiline="true"')
+        ->assertSeeHtml('aria-label="What would you like to share?"')->assertSeeHtml("x-rich-editor=\"'body'\"")->assertDontSeeHtml('<textarea');
 
     Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])
-        ->assertSeeHtml("x-plain-editor=\"'draftBody'\"")->assertDontSeeHtml('<textarea id="draft-body"');
+        ->assertSeeHtml("x-rich-editor=\"'draftBody'\"")->assertDontSeeHtml('<textarea id="draft-body"');
+});
+
+it('opens an empty composer with nothing in the editor, so the placeholder shows', function () {
+    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml('x-rich-editor="\'body\'"></div>');
+});
+
+it('opens a post being edited as formatting, never as the Markdown it is stored as', function () {
+    $post = richPublish($this->user, "A **good** day with _care_\n\n- tea\n- toast\n\n> calm\n\n[a link](https://example.com)");
+
+    $composer = Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->getKey()])
+        ->assertSet('body', "A **good** day with _care_\n\n- tea\n- toast\n\n> calm\n\n[a link](https://example.com)");
+    $editor = richEditorContent($composer->html());
+
+    expect($editor)->toContain('<strong>good</strong> day with <em>care</em>')->toContain('<li>tea</li>')->toContain('<blockquote>')->toContain('href="https://example.com"')
+        ->not->toContain('**')->not->toContain('_care_')->not->toContain('[a link]');
+});
+
+it('opens a comment being edited as formatting', function () {
+    $post = richPublish($this->user, 'Talk to me');
+    app(PostInteractions::class)->comment($this->profile, $post->getKey(), 'First _reaction_', null);
+    $comment = Engagement::query()->where('actor_profile_id', $this->profile->getKey())->firstOrFail();
+
+    $page = Livewire::actingAs($this->user)->test(Post::class, ['post' => $post->getKey()])->call('startEditing', $comment->getKey());
+
+    expect(richEditorContent($page->html()))->toContain('First <em>reaction</em>')->not->toContain('_reaction_');
+});
+
+it('offers exactly bold, italic, the two lists, a quote and a link, and no heading', function () {
+    $html = Livewire::actingAs($this->user)->test(Composer::class)->html();
+
+    foreach (['Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Quote', 'Link'] as $label) {
+        expect($html)->toContain('aria-label="'.$label.'"');
+    }
+
+    expect($html)->not->toContain('aria-label="Heading"')->toContain('aria-keyshortcuts="Control+K Meta+K"');
+    // The bar comes before the text it formats.
+    expect(strpos($html, 'role="toolbar"'))->toBeLessThan(strpos($html, 'role="textbox"'));
 });
 
 it('keeps an animated GIF animated, as uploaded, on the private disk', function () {
