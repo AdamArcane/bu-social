@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use bu\Social\Livewire\Home;
+use bu\Social\Notifications\Notifier;
+use bu\Social\Privacy\Level;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -111,7 +114,7 @@ it('shows only visible text posts from the viewer and followed profiles in publi
     $feed->handle($followed);
 });
 
-it('likes a followed post and notifies the right members when a conversation starts', function (): void {
+it('reacts to a followed post and notifies the right members when a conversation starts', function (): void {
     $get = app(GetProfile::class);
     $this->actingAs($authorUser = User::factory()->create());
     $author = $get->forUser($authorUser->getKey());
@@ -123,12 +126,29 @@ it('likes a followed post and notifies the right members when a conversation sta
     app(CreateRelationship::class)->follow($reader, $author);
 
     $feed = Livewire::withQueryParams(['post' => $post->getKey()])->test(Entries::class);
-    $feed->call('setLike', $post->getKey(), true)->call('setLike', $post->getKey(), true)->assertSee('Like · 1');
-    $feed->call('setLike', $post->getKey(), false)->assertSee('Like · 0');
+    // Members react in bu, which shows a post only at a closeness level, so open it up for the reactions.
+    $post->forceFill(['audience' => Level::Everyone->value])->save();
+    $reactions = fn () => Engagement::query()->where(['kind' => 'reaction', 'target_id' => $post->getKey()]);
+    $react = fn (?string $reaction) => Livewire::test(Home::class)->call('react', $post->getKey(), $reaction);
+    $react('seen')->assertOk();
+    $react('seen');
+    expect($reactions()->count())->toBe(1)->and($reactions()->sole()->reaction_type)->toBe('seen')
+        ->and($reactions()->sole()->actor_profile_id)->toBe($reader->getKey());
+    $react('hug');
+    expect($reactions()->count())->toBe(1)->and($reactions()->sole()->reaction_type)->toBe('hug');
+    $react(null);
+    expect($reactions()->count())->toBe(0);
+    $react('proud');
+    expect($reactions()->sole()->reaction_type)->toBe('proud');
+
+    $reacted = SocialNotification::query()->sole();
+    expect($reacted->profile_id)->toBe($author->getKey())->and($reacted->kind)->toBe(Notifier::POST_REACTED);
+    $post->forceFill(['audience' => 'followers'])->save();
+
     $feed->set('commentBody', 'Thanks for sharing')->call('submitComment')->assertHasNoErrors()->assertSee('Thanks for sharing');
 
-    $comment = Engagement::query()->sole();
-    $notification = SocialNotification::query()->sole();
+    $comment = Engagement::query()->where('kind', 'comment')->sole();
+    $notification = SocialNotification::query()->where('kind', 'post_comment')->sole();
     expect($notification->profile_id)->toBe($author->getKey())->and($notification->kind)->toBe('post_comment');
 
     $this->actingAs($authorUser);
@@ -142,11 +162,13 @@ it('likes a followed post and notifies the right members when a conversation sta
         ->call('submitComment')->assertHasNoErrors()->assertSee('You are welcome');
 
     expect(SocialNotification::query()
-        ->where('profile_id', $reader->getKey())->sole()->kind)->toBe('comment_reply');
+        ->where('profile_id', $reader->getKey())->sole()->kind)->toBe('comment_reply')
+        ->and(SocialNotification::query()->where('profile_id', $author->getKey())->pluck('kind')->sort()->values()->all())
+        ->toBe([Notifier::POST_REACTED, 'post_comment']);
 
     $this->actingAs($readerUser);
     app(RemoveFollow::class)->handle($reader, $author);
-    $feed->call('setLike', $post->getKey(), true)->assertStatus(404);
+    $react('seen')->assertNotFound();
     $this->get(route('filament.app.pages.entries', ['post' => $post->getKey()]))
         ->assertRedirect(route('bu.post', ['post' => $post->getKey()]));
     $readerUser->forceFill(['onboarding_completed_at' => now()])->save();
