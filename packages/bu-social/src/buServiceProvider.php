@@ -20,10 +20,13 @@ use bu\Social\Notifications\Push;
 use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
 use bu\Social\Profile\DeletedMemberFiles;
+use bu\Social\Promotions\Campaign;
+use bu\Social\Promotions\CampaignPolicy;
 use bu\Social\Releases\Releases;
 use bu\Social\Support\Markup;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Liberu\SocialNetwork\Messaging\Models\Message;
@@ -65,6 +68,7 @@ final class buServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'bu');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
+        Gate::policy(Campaign::class, CampaignPolicy::class);
         $this->acceptPrivacyLevels();
         $this->acceptReactions();
 

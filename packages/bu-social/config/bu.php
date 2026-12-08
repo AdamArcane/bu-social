@@ -78,7 +78,7 @@ return [
         // Files served only through the app after a permission check, such as photos in posts.
         'private_disk' => env('BU_MEDIA_PRIVATE_DISK'),
         // Longest edge, in pixels, by kind of upload.
-        'sizes' => ['avatar' => 512, 'photo' => 1600, 'cover' => 1600],
+        'sizes' => ['avatar' => 512, 'photo' => 1600, 'cover' => 1600, 'promotion' => 960],
         'quality' => 82,
     ],
 
@@ -108,6 +108,17 @@ return [
             'embed_host' => 'player.vimeo.com',
             'thumbnail_host' => 'i.vimeocdn.com',
         ],
+    ],
+
+    /*
+     * Discover More: one card in the Home sidebar, and a Discover page on phones, pointing to
+     * projects from the same family. Off until BU_PROMOTIONS_ENABLED is true. A campaign's link is
+     * followed only when its host is listed in `hosts`, exactly (a subdomain needs its own entry).
+     * An empty list approves nothing. Hosts are owned by code, so adding one is a reviewed change.
+     */
+    'promotions' => [
+        'enabled' => (bool) env('BU_PROMOTIONS_ENABLED', false),
+        'hosts' => ['beautifullyuncensored.com', 'www.beautifullyuncensored.com'],
     ],
 
     'donations' => [

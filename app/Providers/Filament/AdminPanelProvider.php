@@ -13,6 +13,7 @@ use bu\Social\Filament\Groups\GroupResource;
 use bu\Social\Filament\ManageDonations;
 use bu\Social\Filament\Members\MemberResource;
 use bu\Social\Filament\Posts\PostResource;
+use bu\Social\Filament\Promotions\CampaignResource;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -58,7 +59,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->resources([GroupResource::class, PostResource::class, MemberResource::class, AppealResource::class, AccountActionResource::class])
+            ->resources([GroupResource::class, PostResource::class, MemberResource::class, AppealResource::class, AccountActionResource::class, CampaignResource::class])
             ->pages([
                 Dashboard::class,
                 ManageDonations::class,
