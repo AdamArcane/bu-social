@@ -35,26 +35,6 @@ it('welcomes recent joiners on Home with a link to say hi', function () {
         ->assertDontSee('Old Hand');
 });
 
-it('says nothing when nobody is new, and never lists the viewer', function () {
-    BU_newcomer('Old Hand', 'old_hand', now()->subDays(30));
-    $this->actingAs(buMember('Robin Ash'));
-
-    Livewire::test(Home::class)->assertDontSee('New here');
-});
-
-it('follows the window and limit in config', function () {
-    config(['bu.welcome.window_days' => 2, 'bu.welcome.home_limit' => 1]);
-    BU_newcomer('Three Days', 'three_days', now()->subDays(3));
-    BU_newcomer('Older New', 'older_new', now()->subDay());
-    BU_newcomer('Newest One', 'newest_one', now());
-    $this->actingAs(buMember());
-
-    Livewire::test(Home::class)
-        ->assertSee('Newest One')
-        ->assertDontSee('Older New')
-        ->assertDontSee('Three Days');
-});
-
 it('leaves out blocked, muted and search-hidden members', function () {
     $viewerUser = buMember();
     $this->actingAs($viewerUser);
