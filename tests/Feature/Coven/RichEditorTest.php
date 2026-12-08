@@ -209,22 +209,18 @@ it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
         ->assertSee('Photos can be up to 5 MB');
 });
 
-it('names GIFs on the visible attach button, because keyboard GIF pickers are not available in Chrome on Android yet', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)->assertSee('Photo or GIF')->assertSeeHtml('image/gif');
-});
+it('offers one icon-only attachment picker for photos, GIFs and videos', function () {
+    $composer = Livewire::actingAs($this->user)->test(Composer::class)
+        ->assertSeeHtml('aria-label="Attach a photo or video"')
+        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/*"')
+        ->assertDontSee('Add a GIF from your keyboard');
 
-it('offers one Photo or GIF control, with no second GIF button or keyboard GIF field', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)
-        ->assertSee('Photo or GIF')
-        ->assertDontSee('Add a GIF from your keyboard')->assertDontSeeHtml('<textarea')
-        ->assertSeeHtml('image/gif');
-
-    expect(substr_count(Livewire::actingAs($this->user)->test(Composer::class)->html(), 'contenteditable="true"'))->toBe(1);
+    expect(substr_count($composer->html(), 'type="file"'))->toBe(1);
 });
 
 it('starts a new post collapsed to one entry line that opens the whole composer', function () {
     Livewire::actingAs($this->user)->test(Composer::class)
-        ->assertSeeHtml('open: false')
+        ->assertSet('expanded', false)
         ->assertSeeHtml('x-show="! open"')->assertSeeHtml('x-on:click="focusComposer()"')
         ->assertSeeHtml('x-show="open"')->assertSee('What is on your mind today?');
 });
@@ -232,5 +228,5 @@ it('starts a new post collapsed to one entry line that opens the whole composer'
 it('opens a post being edited already expanded', function () {
     $post = richPublish($this->user, 'Worth editing');
 
-    Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSeeHtml('open: true');
+    Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSet('expanded', true);
 });

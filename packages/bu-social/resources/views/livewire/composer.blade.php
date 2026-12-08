@@ -5,15 +5,15 @@
 @endphp
 <section id="compose"
          x-data="{
-             length: {{ mb_strlen($body) }},
              shared: false,
-             open: @js($editing !== null),
              max: {{ $maxLength }},
-             focusComposer() { this.open = true; this.$nextTick(() => { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }) },
+             get open() { return this.$wire.expanded },
+             get length() { return this.$wire.body.length },
+             focusComposer() { this.$wire.expanded = true; this.$nextTick(() => { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }) },
          }"
          x-init="if (@js($editing) || new URLSearchParams(location.search).has('compose')) { $nextTick(() => focusComposer()) }"
          x-on:bu-compose.window="focusComposer()"
-         x-on:bu-post-published.window="shared = true; length = 0; setTimeout(() => shared = false, 2600)"
+         x-on:bu-post-published.window="shared = true; setTimeout(() => shared = false, 2600)"
          aria-label="{{ __('Share something') }}"
          class="rounded-card border border-line bg-surface p-3 shadow-soft transition-shadow duration-300 focus-within:shadow-lift sm:p-5">
     {{-- Collapsed until it is wanted: one inviting line that opens the whole composer. --}}
@@ -34,23 +34,19 @@
 
             <x-bu::editor :id="$uid.'-body'" model="body" :value="$body" x-ref="body"
                           :label="__('What would you like to share?')" :placeholder="__('What is on your mind today?')" :max="$maxLength"
-                          x-on:editor-changed="length = $wire.body.length"
+                          aria-describedby="{{ $uid }}-body-error"
                           x-image-drop="'photo'"
+                          data-preview-links
                           x-on:keydown.meta.enter.prevent="$wire.{{ $action }}()"
                           x-on:keydown.ctrl.enter.prevent="$wire.{{ $action }}()"
                           class="max-h-[50vh] min-h-[3.5rem] overflow-y-auto py-1.5 text-[1.0625rem] leading-relaxed text-ink focus:outline-none" />
 
-
-            @error('body')
-                <p id="{{ $uid }}-error" role="alert" class="mt-1 text-sm text-warm-text">{{ $message }}</p>
-            @enderror
-
-            {{-- Photo preview and its description. --}}
+            {{-- Uploaded media preview. --}}
             <div wire:loading.flex wire:target="photo" class="mt-3 h-24 items-center justify-center gap-2 rounded-2xl bg-surface-sunken/60 text-sm text-ink-muted">
-                <x-bu::icon name="loader" class="size-4 animate-spin" /> {{ __('Adding your photo…') }}
+                <x-bu::icon name="loader" class="size-4 animate-spin" /> {{ __('Adding attachment…') }}
             </div>
             @if ($previewUrl)
-                <div class="mt-3 space-y-2" wire:loading.remove wire:target="photo">
+                <div class="mt-3" wire:loading.remove wire:target="photo">
                     <div class="relative overflow-hidden rounded-2xl border border-line/80 bg-surface-sunken/40">
                         <img src="{{ $previewUrl }}" alt="" class="max-h-80 w-full object-contain">
                         <button type="button" wire:click="removePhoto"
@@ -59,17 +55,54 @@
                             <span aria-hidden="true" class="text-lg leading-none">&times;</span>
                         </button>
                     </div>
-                    <label for="{{ $uid }}-alt" class="block text-xs font-medium text-ink-muted">{{ __('Describe the photo') }} <span class="font-normal text-ink-faint">{{ __('for people who use screen readers') }}</span></label>
-                    <input id="{{ $uid }}-alt" wire:model="photoAlt" maxlength="500" placeholder="{{ __('e.g. Morning light on a mug of tea') }}"
-                           @error('photoAlt') aria-invalid="true" aria-describedby="{{ $uid }}-alt-error" @enderror
-                           class="w-full rounded-xl border border-line bg-canvas/50 px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none">
-                    @error('photoAlt') <p id="{{ $uid }}-alt-error" role="alert" class="text-sm text-warm-text">{{ $message }}</p> @enderror
                 </div>
             @endif
             @error('photo') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
 
-            {{-- A video from YouTube or Vimeo, as a link. --}}
-            <x-bu::video-field class="mt-3" :id="$uid.'-video'" model="video" add="addVideo" remove="removeVideo" :embed="$embed" />
+            @if ($videoPreviewUrl || $uploadedVideoName)
+                <div class="mt-3 overflow-hidden rounded-2xl border border-line/80 bg-surface-sunken/40" wire:loading.remove wire:target="photo">
+                    @if ($videoPreviewUrl)
+                        <video wire:key="upload-preview-{{ md5($videoPreviewUrl) }}" src="{{ $videoPreviewUrl }}" controls playsinline preload="auto"
+                               aria-label="{{ __('Video preview') }}" class="max-h-80 w-full"></video>
+                    @endif
+                    <div class="flex items-center gap-2 px-3 py-1.5 text-sm text-ink-muted">
+                        <x-bu::icon name="video" class="size-4 shrink-0" />
+                        <span class="min-w-0 flex-1 truncate">{{ $uploadedVideoName ?? __('Attached video') }}</span>
+                        <button type="button" wire:click="removePhoto" class="inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-surface-sunken hover:text-ink"
+                                aria-label="{{ __('Remove uploaded video') }}">
+                            <x-bu::icon name="x" class="size-4" />
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            <div role="group" aria-label="{{ __('Attachments') }}" class="mt-3 flex flex-wrap items-center gap-1.5">
+                <button type="button" x-on:click="$refs.attachment.click()" wire:loading.attr="disabled" wire:target="photo"
+                        aria-label="{{ __('Attach a photo or video') }}" title="{{ __('Attach a photo or video') }}"
+                        class="inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm disabled:opacity-50">
+                    <x-bu::icon name="paperclip" class="size-[1.125rem]" />
+                </button>
+                <input type="file" x-ref="attachment" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif,video/*" hidden>
+            </div>
+
+            @if ($embed || $errors->has('video.link'))
+                <x-bu::video-field class="mt-2" :id="$uid.'-video'" model="video" add="addVideo" remove="removeVideo" :embed="$embed" />
+            @endif
+
+            <p wire:loading wire:target="attachExternalLink" role="status" class="mt-2 text-sm text-ink-muted">{{ __('Getting link preview…') }}</p>
+            @error('externalLink')
+                <p role="status" class="mt-2 text-sm text-ink-muted">{{ $message }}</p>
+            @enderror
+
+            @if ($linkPreview)
+                <div class="relative mt-3">
+                    <x-bu::link-preview :card="$linkPreview" :image="$linkPreviewImageUrl" />
+                    <button type="button" wire:click="removeLinkPreview" aria-label="{{ __('Remove link preview') }}"
+                            class="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-full bg-surface text-ink-muted hover:text-ink focus-visible:outline-2">
+                        <x-bu::icon name="x" class="size-4" />
+                    </button>
+                </div>
+            @endif
 
             {{-- How to respond: optional, offered once there is something to respond to. Not for notes to yourself. --}}
             @unless ($editing)
@@ -79,6 +112,10 @@
             @endunless
 
             <div class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2 border-t border-line/70 pt-3">
+                @error('body')
+                    <p id="{{ $uid }}-body-error" role="alert" class="w-full rounded-xl bg-warm-soft/60 px-3 py-2 text-sm font-medium text-warm-text">{{ $message }}</p>
+                @enderror
+
                 {{-- Audience --}}
                 <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
                     <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="listbox"
@@ -121,13 +158,6 @@
                     </div>
                 </div>
 
-                <label class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-xs whitespace-nowrap font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-within:ring-2 focus-within:ring-calm/40"
-                       title="{{ __('Add a photo or GIF') }}">
-                    <x-bu::icon name="image" class="size-4" />
-                    <span>{{ __('Photo or GIF') }}</span>
-                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
-                </label>
-
                 <div class="ml-auto flex items-center gap-2 sm:gap-3">
                     @if ($editing)
                         <a href="{{ route('bu.post', ['post' => $this->editing]) }}" wire:navigate
@@ -141,8 +171,8 @@
                           aria-live="polite"></span>
 
                     <button type="submit"
-                            wire:loading.attr="disabled" wire:target="{{ $action }}"
-                            x-bind:disabled="length === 0 && ! $wire.body && ! $wire.photo && {{ $previewUrl ? 'false' : 'true' }}"
+                            wire:loading.attr="disabled" wire:target="{{ $action }},photo,attachExternalLink"
+                            x-bind:disabled="length === 0 && ! $wire.body && ! $wire.photo && {{ ($previewUrl || $videoPreviewUrl || $embed) ? 'false' : 'true' }}"
                             class="inline-flex items-center gap-2 rounded-full bg-action px-4 py-2 text-sm sm:px-5 font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100">
                         <x-bu::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="{{ $action }}" />
                         {{ $editing ? __('Save') : __('Share') }}

@@ -74,13 +74,28 @@
             </figure>
         @endif
 
+        @if ($post->videoUrl)
+            <video src="{{ $post->videoUrl }}" controls playsinline preload="{{ $eager || ! $linked ? 'auto' : 'none' }}"
+                   @if ($linked && ! $eager) x-data x-intersect.once="$el.preload = 'auto'" @endif
+                   aria-label="{{ __('Post video') }}"
+                   class="mt-3 max-h-[32rem] w-full rounded-2xl border border-line/70 bg-surface-sunken"></video>
+        @endif
+
+        @if ($post->embed)
+            <x-bu::video-embed :embed="$post->embed" :thumbnail="$post->embedThumbnailUrl" class="mt-3" />
+        @endif
+
+        @if ($post->linkPreview)
+            <x-bu::link-preview :card="$post->linkPreview" :image="$post->linkPreviewImageUrl" class="mt-3" />
+        @endif
+
         @if ($post->reactions !== [])
             <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('Reactions') }}">
                 @foreach ($post->reactions as $key => $count)
                     @php($reaction = config('bu.reactions.'.$key))
                     <li class="inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-2 text-xs {{ $post->myReaction === $key ? 'bg-warm-soft text-warm-text' : 'bg-surface-sunken text-ink-muted' }}"
                         title="{{ __($reaction['label']) }}">
-                        <x-bu::icon :name="$reaction['icon']" class="size-3.5" />
+                        <span aria-hidden="true">{{ $reaction['emoji'] }}</span>
                         <span class="tabular-nums">{{ $count }}</span>
                         <span class="sr-only">{{ __($reaction['label']) }}</span>
                     </li>
@@ -90,24 +105,38 @@
 
         <footer class="-ml-2 mt-2 flex flex-wrap items-center gap-x-1 text-sm text-ink-muted">
             @if ($canReact)
-                @php($mine = $post->myReaction ? config('bu.reactions.'.$post->myReaction) : null)
-                <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
-                    <button type="button" x-on:click="open = ! open" aria-haspopup="true" x-bind:aria-expanded="open"
+                @php($reactions = config('bu.reactions'))
+                @php($mine = $post->myReaction ? $reactions[$post->myReaction] : null)
+                <div x-data="buReactions" data-post="{{ $post->id }}" data-default="{{ array_key_first($reactions) }}" data-mine="{{ $post->myReaction }}"
+                     x-on:pointerenter="pointerEnter($event)" x-on:pointerleave="pointerLeave($event)"
+                     x-on:keydown.escape="escape()" x-on:focusout="focusOut($event)" class="relative">
+                    <button type="button" x-ref="trigger" aria-haspopup="true" x-bind:aria-expanded="open"
+                            x-on:click="click()" x-on:contextmenu.prevent
+                            x-on:pointerdown="pressStart($event)" x-on:pointermove="pressMove($event)"
+                            x-on:pointerup="pressEnd()" x-on:pointercancel="pressCancel()"
+                            x-on:keydown.arrow-up.prevent="openWithKeys()" x-on:keydown.arrow-down.prevent="openWithKeys()"
+                            style="-webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;"
                             class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors duration-200 hover:bg-warm-soft/50 {{ $mine ? 'text-warm-text' : 'hover:text-ink' }}">
-                        <x-bu::icon :name="$mine['icon'] ?? 'heart'" class="size-[1.1rem] transition-transform duration-200 group-active:scale-90" />
-                        <span>{{ __($mine['label'] ?? 'React') }}</span>
+                        @if ($mine)
+                            <span class="w-[1.1rem] text-center text-base leading-none" aria-hidden="true">{{ $mine['emoji'] }}</span>
+                            <span>{{ __($mine['label']) }}</span>
+                        @else
+                            <x-bu::icon name="thumbs-up" class="size-[1.1rem] transition-transform duration-200 group-active:scale-90" />
+                            <span>{{ __($reactions[array_key_first($reactions)]['label']) }}</span>
+                        @endif
                     </button>
-                    <div x-show="open" x-cloak x-transition.origin.bottom.left.duration.150ms role="group" aria-label="{{ __('Choose a reaction') }}"
-                         class="absolute bottom-full left-0 z-20 mb-2 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-soft">
-                        @foreach (config('bu.reactions') as $key => $reaction)
-                            <button type="button" aria-pressed="{{ $post->myReaction === $key ? 'true' : 'false' }}"
-                                    x-on:click="open = false; $wire.react('{{ $post->id }}', {{ $post->myReaction === $key ? 'null' : "'".$key."'" }})"
-                                    class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[0.95rem] transition-colors duration-150 hover:bg-surface-sunken {{ $post->myReaction === $key ? 'bg-warm-soft/60 text-warm-text' : 'text-ink' }}">
-                                <x-bu::icon :name="$reaction['icon']" class="size-[1.1rem]" />
-                                <span class="flex-1">{{ __($reaction['label']) }}</span>
-                                @if ($post->myReaction === $key)
-                                    <x-bu::icon name="check" class="size-4" />
-                                @endif
+                    <div x-ref="picker" x-show="open" x-cloak role="group" aria-label="{{ __('Choose a reaction') }}"
+                         x-transition:enter="transition duration-150 ease-out motion-reduce:transition-none"
+                         x-transition:enter-start="translate-y-1 opacity-0 motion-reduce:translate-y-0" x-transition:enter-end="translate-y-0 opacity-100"
+                         x-transition:leave="transition duration-100 ease-in motion-reduce:transition-none" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+                         x-on:keydown.arrow-right.prevent="move(1)" x-on:keydown.arrow-left.prevent="move(-1)"
+                         x-on:keydown.home.prevent="focusEdge(false)" x-on:keydown.end.prevent="focusEdge(true)"
+                         class="absolute bottom-full left-0 z-20 mb-1 flex w-max gap-0 sm:gap-0.5 rounded-full border border-line bg-surface p-1 shadow-soft">
+                        @foreach ($reactions as $key => $reaction)
+                            <button type="button" data-key="{{ $key }}" aria-label="{{ __($reaction['label']) }}" title="{{ __($reaction['label']) }}"
+                                    aria-pressed="{{ $post->myReaction === $key ? 'true' : 'false' }}" x-on:click="choose('{{ $key }}')"
+                                    class="grid size-10 sm:size-11 place-items-center rounded-full text-[1.6rem] leading-none transition duration-150 hover:scale-125 hover:bg-surface-sunken focus-visible:scale-125 focus-visible:bg-surface-sunken motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:focus-visible:scale-100 {{ $post->myReaction === $key ? 'bg-warm-soft' : '' }}">
+                                <span aria-hidden="true">{{ $reaction['emoji'] }}</span>
                             </button>
                         @endforeach
                     </div>

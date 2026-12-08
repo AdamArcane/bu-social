@@ -2,11 +2,13 @@
 
 use bu\Social\Livewire\Composer;
 use bu\Social\Livewire\EditProfile;
+use bu\Social\Livewire\Post;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\ImageStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
@@ -185,4 +187,98 @@ it('defines the private R2 disk as its own bucket with no public url, and serves
 
     Storage::disk('r2-private')->assertExists($path);
     $this->actingAs($user)->get(route('bu.post.photo', ['post' => $post->getKey()]))->assertOk();
+});
+
+/** MP4 container signature and a free atom, sufficient to exercise MIME detection and byte ranges. */
+function bu_mp4_upload(string $name = 'clip.mp4'): UploadedFile
+{
+    return bu_upload($name, "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free")->mimeType('video/mp4');
+}
+
+it('registers a composer video on the private disk and plays it inline only for the post audience', function () {
+    Storage::fake('local');
+    $author = buMember();
+    $stranger = buMember('Someone else');
+
+    Livewire::actingAs($author)->test(Composer::class)
+        ->assertSeeHtml('aria-label="Attach a photo or video"')
+        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/*"')
+        ->set('audience', 'private')
+        ->set('body', 'My private clip')
+        ->set('photo', bu_mp4_upload())
+        ->assertSee('clip.mp4')
+        ->assertSeeHtml('controls playsinline preload="auto"')
+        ->call('publish')
+        ->assertHasNoErrors()
+        ->assertSet('photo', null);
+
+    $post = Publication::query()->sole();
+    $asset = MediaAsset::query()->findOrFail($post->video_asset_id);
+    expect($asset->disk)->toBe('local')
+        ->and($asset->state)->toBe('ready')
+        ->and($asset->mime_type)->toBe('video/mp4')
+        ->and($post->photo_path)->toBeNull();
+    Storage::disk('local')->assertExists($asset->path);
+
+    $url = route('bu.post.video', ['post' => $post->id]);
+    Livewire::actingAs($author)->test(Post::class, ['post' => $post->id])
+        ->assertSeeHtml('src="'.$url.'" controls playsinline preload="auto"');
+    $this->actingAs($author)->get($url, ['Range' => 'bytes=0-7'])
+        ->assertStatus(206)
+        ->assertHeader('Content-Type', 'video/mp4')
+        ->assertHeader('Content-Range', 'bytes 0-7/32');
+    $this->actingAs($stranger)->get($url, ['Range' => 'bytes=0-7'])->assertNotFound();
+
+    Livewire::actingAs($author)->test(Composer::class, ['post' => $post->id])
+        ->set('audience', 'public')
+        ->call('update')
+        ->assertHasNoErrors();
+    $this->actingAs($stranger)->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
+});
+
+it('keeps a video draft expanded and shows the caption error above Share', function () {
+    Storage::fake('local');
+    $composer = Livewire::actingAs(buMember())->test(Composer::class)
+        ->set('photo', bu_mp4_upload())
+        ->call('publish')
+        ->assertHasErrors(['body' => 'required'])
+        ->assertSet('expanded', true);
+
+    $composer->assertSeeHtmlInOrder(['Video preview', 'Add a caption for your video.', 'Share']);
+    expect(Publication::query()->count())->toBe(0);
+});
+
+it('replaces and removes a stored composer video when editing the post', function () {
+    Storage::fake('local');
+    $author = buMember();
+
+    Livewire::actingAs($author)->test(Composer::class)
+        ->set('body', 'A clip')->set('photo', bu_mp4_upload())
+        ->call('publish')->assertHasNoErrors();
+    $post = Publication::query()->sole();
+    $first = MediaAsset::query()->findOrFail($post->video_asset_id);
+
+    Livewire::actingAs($author)->test(Composer::class, ['post' => $post->id])
+        ->assertSee('Attached video')
+        ->set('photo', bu_mp4_upload('replacement.mp4'))
+        ->call('update')->assertHasNoErrors();
+    $replacement = MediaAsset::query()->findOrFail($post->refresh()->video_asset_id);
+    expect($replacement->id)->not->toBe($first->id);
+    Storage::disk('local')->assertMissing($first->path)->assertExists($replacement->path);
+
+    Livewire::actingAs($author)->test(Composer::class, ['post' => $post->id])
+        ->call('removePhoto')->call('update')->assertHasNoErrors();
+    expect($post->refresh()->video_asset_id)->toBeNull();
+    Storage::disk('local')->assertMissing($replacement->path);
+});
+
+it('rejects a non-media upload named like a video', function () {
+    Storage::fake('local');
+    Livewire::actingAs(buMember())->test(Composer::class)
+        ->set('body', 'The extension is misleading')
+        ->set('photo', bu_upload('fake.mp4', 'plain text')->mimeType('text/plain'))
+        ->call('publish')->assertHasErrors('photo');
+
+    expect(MediaAsset::query()->count())->toBe(0)
+        ->and(Publication::query()->count())->toBe(0);
 });
