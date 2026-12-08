@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -104,6 +105,8 @@ class GroupResource extends Resource
                 Radio::make('visibility')->label(__('Visibility'))->required()->default('public')
                     ->options(['public' => __('Public: anyone signed in can join straight away'), 'private' => __('Private: people request to join and a moderator approves')])
                     ->helperText(__('Either way, only active members can read what is said. Changing a public group to private does not remove current members.')),
+                Toggle::make('listed_in_search')->label(__('Show in search'))->default(true)
+                    ->helperText(__('Public groups only. When off, only members find the group by searching. Private groups never appear in search for non-members.')),
             ]),
         ]);
     }

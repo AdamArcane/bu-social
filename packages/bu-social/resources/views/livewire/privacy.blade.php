@@ -93,6 +93,15 @@
             <x-bu::level-picker model="profileLevel" :levels="$profileLevels" :counts="$counts" :saved="$saved === 'profile'" :label="__('Who can see your profile')" />
         </section>
 
+        {{-- Search --}}
+        <section aria-labelledby="search-level-heading" class="rounded-card border border-line/80 bg-surface p-5 sm:p-6">
+            <h2 id="search-level-heading" class="font-display text-xl font-medium text-ink">{{ __('Who can find you in search') }}</h2>
+            <p class="mt-1 mb-4 text-sm leading-relaxed text-ink-muted">
+                {{ __('People outside this level will not see your name or handle in search. They can still open your profile if they have your link, and what they see there follows your profile setting.') }}
+            </p>
+            <x-bu::level-picker model="searchLevel" :levels="$profileLevels" :counts="$counts" :saved="$saved === 'search'" :label="__('Who can find you in search')" />
+        </section>
+
         {{-- Posts --}}
         <section aria-labelledby="post-default-heading" class="rounded-card border border-line/80 bg-surface p-5 sm:p-6">
             <h2 id="post-default-heading" class="font-display text-xl font-medium text-ink">{{ __('New posts start as') }}</h2>

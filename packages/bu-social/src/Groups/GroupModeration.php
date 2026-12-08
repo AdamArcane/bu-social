@@ -137,6 +137,12 @@ final readonly class GroupModeration
         }
     }
 
+    public function setListedInSearch(Authenticatable $actor, Community $group, bool $listed): void
+    {
+        $this->authorize($actor, $group);
+        $group->forceFill(['listed_in_search' => $listed])->save();
+    }
+
     public function removeCover(Authenticatable $actor, Community $group): void
     {
         $this->authorize($actor, $group);

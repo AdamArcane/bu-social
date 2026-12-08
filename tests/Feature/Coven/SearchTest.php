@@ -1,7 +1,13 @@
 <?php
 
 use App\Models\User;
+use bu\Social\Groups\GroupModeration;
+use bu\Social\Livewire\Group;
+use bu\Social\Livewire\Privacy;
 use bu\Social\Livewire\Search;
+use bu\Social\Privacy\Circle;
+use bu\Social\Privacy\Level;
+use bu\Social\Privacy\PrivacySettings;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
@@ -120,4 +126,100 @@ it('treats percent and underscore as plain characters', function () {
     $this->actingAs(buMember());
 
     Livewire::test(Search::class)->set('query', '%%')->assertDontSee('Plain Room')->assertSee('No one and no group');
+});
+
+it('lets a member choose who can find them, defaulting to everyone', function () {
+    $rowan = searchPerson('Rowan Moon', 'rowan');
+    $settings = app(PrivacySettings::class);
+    expect($settings->searchLevel($rowan))->toBe(Level::Everyone);
+
+    $this->actingAs($rowan->user);
+    Livewire::test(Privacy::class)->assertSet('searchLevel', 'public')->assertSee('Who can find you in search')
+        ->set('searchLevel', 'friends')->assertSet('searchLevel', 'friends')
+        ->set('postDefault', 'circle')->set('searchLevel', 'circle');
+
+    expect($settings->searchLevel($rowan))->toBe(Level::Circle)->and($settings->postDefault($rowan))->toBe(Level::Circle);
+    Livewire::test(Privacy::class)->set('searchLevel', 'private')->assertStatus(422);
+    expect(fn () => $settings->setSearchLevel($rowan, Level::OnlyMe))->toThrow(InvalidArgumentException::class);
+});
+
+it('keeps a member out of search for people outside the level they chose', function () {
+    $rowan = searchPerson('Rowan Moon', 'rowan');
+    $circled = searchPerson('Circled Viewer', 'circled');
+    $friend = searchPerson('Friend Viewer', 'friendv');
+    $friendOfFriend = searchPerson('Fof Viewer', 'fofv');
+    $stranger = searchPerson('Stranger Viewer', 'strangerv');
+    app(Circle::class)->add($rowan, $circled);
+    privacyFriends($rowan, $friend);
+    $middle = searchPerson('Middle Friend', 'middle');
+    privacyFriends($middle, $friend);
+    privacyFriends($middle, $friendOfFriend);
+    $settings = app(PrivacySettings::class);
+
+    $sees = function (Profile $viewer) {
+        $this->actingAs($viewer->user);
+
+        return Livewire::test(Search::class)->set('query', 'Rowan');
+    };
+
+    $settings->setSearchLevel($rowan, Level::Everyone);
+    $sees($stranger)->assertSee('Rowan Moon');
+
+    $settings->setSearchLevel($rowan, Level::FriendsOfFriends);
+    $sees($stranger)->assertDontSee('Rowan Moon')->assertSee('No one and no group');
+    $sees($friendOfFriend)->assertSee('Rowan Moon');
+
+    $settings->setSearchLevel($rowan, Level::Friends);
+    $sees($friendOfFriend)->assertDontSee('Rowan Moon');
+    $sees($friend)->assertSee('Rowan Moon');
+
+    $settings->setSearchLevel($rowan, Level::Circle);
+    $sees($friend)->assertDontSee('Rowan Moon');
+    $sees($circled)->assertSee('Rowan Moon');
+    $sees($rowan)->assertSee('Rowan Moon');
+
+    $this->actingAs($stranger->user)->get(route('bu.people', ['q' => 'Rowan']))->assertOk()->assertDontSee('Rowan Moon');
+    $this->get(route('bu.profile', ['handle' => 'rowan']))->assertOk();
+});
+
+it('lets a moderator unlist a public group from search, and members still find it', function () {
+    $group = searchGroup('Garden Chat');
+    $mod = searchPerson('Group Mod', 'groupmod');
+    Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $mod->getKey(), 'role' => 'moderator', 'status' => 'active']);
+    $member = searchPerson('Plain Member', 'plainmember');
+    Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $member->getKey(), 'role' => 'member', 'status' => 'active']);
+
+    $this->actingAs(buMember('Stranger'));
+    Livewire::test(Search::class)->set('query', 'Garden')->assertSee('Garden Chat');
+
+    $this->actingAs($mod->user);
+    Livewire::test(Group::class, ['group' => $group->slug])->assertSet('listedInSearch', true)->set('tab', 'settings')
+        ->assertSee('Show in search')->set('listedInSearch', false);
+    expect($group->refresh()->listed_in_search)->toBeFalse();
+
+    $this->actingAs(buMember('Stranger Two'));
+    Livewire::test(Search::class)->set('query', 'Garden')->assertDontSee('Garden Chat');
+    $this->actingAs($member->user);
+    Livewire::test(Search::class)->set('query', 'Garden')->assertSee('Garden Chat');
+    Livewire::test(Group::class, ['group' => $group->slug])->assertSet('listedInSearch', false);
+});
+
+it('does not let a plain member or stranger change a group search setting', function () {
+    $group = searchGroup('Garden Chat');
+    $member = searchPerson('Plain Member', 'plainmember');
+    Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $member->getKey(), 'role' => 'member', 'status' => 'active']);
+
+    $this->actingAs($member->user);
+    expect(fn () => app(GroupModeration::class)->setListedInSearch($member->user, $group, false))->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect($group->refresh()->listed_in_search)->toBeTrue();
+});
+
+it('says a private group is never in search on its settings tab', function () {
+    $group = searchGroup('Night Owls', 'private');
+    $mod = searchPerson('Group Mod', 'groupmod');
+    Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $mod->getKey(), 'role' => 'moderator', 'status' => 'active']);
+
+    $this->actingAs($mod->user);
+    Livewire::test(Group::class, ['group' => $group->slug])->set('tab', 'settings')
+        ->assertSee('only its members and site administrators ever find it')->assertDontSee('Show in search');
 });

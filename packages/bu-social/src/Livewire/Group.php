@@ -51,6 +51,8 @@ final class Group extends Component
 
     public string $coverAlt = '';
 
+    public bool $listedInSearch = true;
+
     /** discussions|requests|members|reports|settings. The last four are for moderators. */
     #[Url(as: 'tab', except: 'discussions')]
     public string $tab = 'discussions';
@@ -63,6 +65,7 @@ final class Group extends Component
         $community = $groups->group($group);
         $this->group = $community->slug;
         $this->coverAlt = (string) $community->getAttribute('cover_alt');
+        $this->listedInSearch = (bool) $community->getAttribute('listed_in_search');
     }
 
     public function join(StarterGroupActions $groups): void
@@ -153,6 +156,11 @@ final class Group extends Component
 
         $moderation->setCover($this->actor(), $group, $this->coverPhoto, $this->coverAlt);
         $this->reset('coverPhoto');
+    }
+
+    public function updatedListedInSearch(GroupModeration $moderation, StarterGroupActions $groups): void
+    {
+        $moderation->setListedInSearch($this->actor(), $groups->group($this->group), $this->listedInSearch);
     }
 
     public function removeCover(GroupModeration $moderation, StarterGroupActions $groups): void

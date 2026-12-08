@@ -10,7 +10,8 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
  * A member's privacy choices that are not stored on a single post: who sees their profile
- * (the profile's own `visibility` column) and the audience new posts start with.
+ * (the profile's own `visibility` column), who can find them in search, and the audience new
+ * posts start with.
  */
 final readonly class PrivacySettings
 {
@@ -48,6 +49,27 @@ final readonly class PrivacySettings
             [['profile_id' => $profile->getKey(), 'post_default' => $level->value, 'created_at' => now(), 'updated_at' => now()]],
             ['profile_id'],
             ['post_default', 'updated_at'],
+        );
+    }
+
+    /** Who can find this member in search. Everyone until they choose otherwise. */
+    public function searchLevel(Profile $profile): Level
+    {
+        $stored = DB::table('BU_privacy_settings')->where('profile_id', $profile->getKey())->value('search_level');
+
+        return $stored === null ? Level::Everyone : Level::read($stored);
+    }
+
+    public function setSearchLevel(Profile $profile, Level $level): void
+    {
+        if (! in_array($level, Level::forSettings(), true)) {
+            throw new InvalidArgumentException('A profile cannot be found at that level.');
+        }
+
+        DB::table('BU_privacy_settings')->upsert(
+            [['profile_id' => $profile->getKey(), 'post_default' => $this->postDefault($profile)->value, 'search_level' => $level->value, 'created_at' => now(), 'updated_at' => now()]],
+            ['profile_id'],
+            ['search_level', 'updated_at'],
         );
     }
 
