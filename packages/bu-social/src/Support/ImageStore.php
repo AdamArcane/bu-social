@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace bu\Social\Support;
 
+use finfo;
 use GdImage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Turns an uploaded photo into the file that is kept.
@@ -80,6 +82,28 @@ final class ImageStore
     public function disk(bool $private = false)
     {
         return Storage::disk(self::diskName($private));
+    }
+
+    /**
+     * A stored private image as a response, for a route that has already checked who may see it.
+     * The type comes from the file's own first bytes: the disk's mimeType() falls back to the
+     * extension for anything it cannot place, so a text file named .webp would be served as an image.
+     */
+    public function response(string $path): StreamedResponse
+    {
+        $disk = $this->disk(private: true);
+        abort_unless($disk->exists($path), 404);
+
+        $stream = $disk->readStream($path);
+        $contentType = (new finfo(FILEINFO_MIME_TYPE))->buffer((string) fread($stream, 64));
+        fclose($stream);
+        abort_unless(in_array($contentType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true), 404);
+
+        return $disk->response($path, headers: [
+            'Content-Type' => $contentType,
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** Camera photos are often stored sideways with an orientation tag; apply it, because the tag is dropped. */

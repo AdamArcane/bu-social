@@ -74,6 +74,10 @@
             </figure>
         @endif
 
+        @if ($post->embed)
+            <x-bu::video-embed :embed="$post->embed" :thumbnail="$post->embedThumbnailUrl" class="mt-3" />
+        @endif
+
         <footer class="-ml-2 mt-3 flex items-center gap-1 text-sm text-ink-muted">
             @if ($canLike)
                 <button type="button"

@@ -1,6 +1,7 @@
 <?php
 
 use bu\Social\Http\Controllers\AccountStatusLinkController;
+use bu\Social\Http\Controllers\EmbedThumbnailController;
 use bu\Social\Http\Controllers\GroupCoverController;
 use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
@@ -40,6 +41,8 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post');
         Route::livewire('/posts/{post}/edit', EditPost::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.edit');
         Route::get('/posts/{post}/photo', PostPhotoController::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.photo');
+        Route::get('/posts/{post}/video-thumbnail', [EmbedThumbnailController::class, 'post'])->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.video-thumbnail');
+        Route::get('/comments/{comment}/video-thumbnail', [EmbedThumbnailController::class, 'comment'])->where('comment', '[0-9a-fA-F-]{36}')->name('bu.comment.video-thumbnail');
         Route::livewire('/people', People::class)->name('bu.people');
         Route::livewire('/privacy', Privacy::class)->name('bu.privacy');
         Route::livewire('/settings', Settings::class)->name('bu.settings');

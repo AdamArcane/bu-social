@@ -60,6 +60,9 @@
             @endif
             @error('photo') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
 
+            {{-- A video from YouTube or Vimeo, as a link. --}}
+            <x-bu::video-field class="mt-3" :id="$uid.'-video'" model="video" add="addVideo" remove="removeVideo" :embed="$embed" />
+
             {{-- How to respond: optional, offered once there is something to respond to. Not for notes to yourself. --}}
             @unless ($editing)
             <x-bu::wish-picker :id="$uid.'-wish'" x-cloak x-show="(length > 0 || $wire.wish) && $wire.audience !== 'private'"

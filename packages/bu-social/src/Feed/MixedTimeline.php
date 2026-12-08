@@ -6,6 +6,7 @@ namespace bu\Social\Feed;
 
 use App\Models\GroupDiscussion;
 use App\Support\StarterGroupAccess;
+use bu\Social\Embeds\Embed;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Encouragement\WarmThoughts;
 use bu\Social\Privacy\Directory;
@@ -157,6 +158,8 @@ final readonly class MixedTimeline
                 warmSent: isset($warmSent[$id]),
                 warmFrom: $warmFrom[$id] ?? [],
                 editedAt: $post->edited_at ? Carbon::parse($post->edited_at) : null,
+                embed: Embed::fromModel($post),
+                embedThumbnailUrl: $post->embed_thumbnail_path ? route('bu.post.video-thumbnail', ['post' => $id]) : null,
             );
         })->values();
     }
