@@ -212,7 +212,7 @@ it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
 it('offers one icon-only attachment picker for photos, GIFs and videos', function () {
     $composer = Livewire::actingAs($this->user)->test(Composer::class)
         ->assertSeeHtml('aria-label="Attach a photo or video"')
-        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/*"')
+        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"')
         ->assertDontSee('Add a GIF from your keyboard');
 
     expect(substr_count($composer->html(), 'type="file"'))->toBe(1);

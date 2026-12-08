@@ -7,7 +7,7 @@
         <h2>{{ __('What we collect') }}</h2>
         <ul>
             <li>{{ __('Your account: name, email address, and a password we store only in scrambled form.') }}</li>
-            <li>{{ __('What you add: your profile, posts, photos, comments, group activity, messages, and the people you follow or add to your Circle.') }}</li>
+            <li>{{ __('What you add: your profile, posts, photos, videos, comments, group activity, messages, and the people you follow or add to your Circle.') }}</li>
             <li>{{ __('Your settings: privacy levels, notification and message preferences, who you have muted or blocked.') }}</li>
             <li>{{ __('Basic technical data needed to keep you signed in and the site safe, such as your session and your IP address in server logs.') }}</li>
             <li>{{ __('Page-view statistics, such as which pages are visited and from what kind of device, counted by analytics software we run ourselves. It sets no cookies, and it is not given your name or account.') }}</li>
@@ -34,7 +34,7 @@
         <h2>{{ __('Who helps us run it') }}</h2>
         <ul>
             <li>{{ __('Our hosting provider, which stores the site and its database.') }}</li>
-            <li>{{ __('Cloudflare, which stores uploaded photos. Photos inside posts are kept private and are served only to the people the post is for.') }}</li>
+            <li>{{ __('Cloudflare, which stores uploaded photos and videos. Photos and videos inside posts are kept private and are served only to the people the post is for.') }}</li>
             <li>{{ __('YouTube or Vimeo, only if a post or comment carries a video from them and you press play. Until you do, nothing loads from them, and the picture shown before you press play is kept by us rather than fetched from them. Once you press play, the video plays from their servers, so they can see your IP address and may set their own cookies, under their own privacy policies.') }}</li>
             <li>{{ __('An email service, to send sign-in, password and safety emails.') }}</li>
             <li>{{ __('Bunny Fonts, which serves the typefaces and sees your IP address when a page loads.') }}</li>
@@ -52,7 +52,7 @@
 
     <section>
         <h2>{{ __('How long we keep it') }}</h2>
-        <p>{{ __('For as long as you have an account. When you delete your account, your profile, posts, photos and messages you sent are deleted. Conversations you started are removed for everyone in them. Server logs and backups are cleared on a rolling schedule. The one thing that can remain is the record of a closure, as described above.') }}</p>
+        <p>{{ __('For as long as you have an account. When you delete your account, your profile, posts, photos, videos and messages you sent are deleted. Conversations you started are removed for everyone in them. Server logs and backups are cleared on a rolling schedule. The one thing that can remain is the record of a closure, as described above.') }}</p>
     </section>
 
     <section>

@@ -83,6 +83,17 @@ return [
     ],
 
     /*
+     * Videos members upload. Kept as uploaded (no conversion) on the private disk, so only MP4 and
+     * WebM, which browsers play natively. Both limits are enforced on the server when the file
+     * arrives and again when the post is saved. `max_kb` also needs upload_max_filesize and
+     * post_max_size in PHP, and client_max_body_size in nginx, set above it.
+     */
+    'video' => [
+        'max_kb' => 51200,
+        'max_seconds' => 60,
+    ],
+
+    /*
      * Donations. BeU Social is free for everyone and carries no ads; members who can spare a little
      * keep it running. Nothing about donating appears anywhere until a URL is set, here or by an
      * administrator under Admin > Settings > Donations (which wins over this file).

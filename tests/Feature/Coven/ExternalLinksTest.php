@@ -12,6 +12,7 @@ use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
 use Mockery\MockInterface;
+use Tests\Support\VideoFiles;
 
 function linkPreviewPng(): string
 {
@@ -106,7 +107,7 @@ it('imports direct video links into private storage and renders an inline player
     Storage::fake('local');
     $writer = buMember();
     $url = 'https://media.example/video.mp4';
-    $bytes = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free";
+    $bytes = VideoFiles::mp4(5);
 
     $this->mock(PublicLinkFetcher::class, function (MockInterface $fetcher) use ($url, $bytes): void {
         $fetcher->shouldReceive('fetch')->once()->with($url, 12 * 1024 * 1024)

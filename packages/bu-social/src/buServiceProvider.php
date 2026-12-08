@@ -68,6 +68,9 @@ final class buServiceProvider extends ServiceProvider
         $this->acceptPrivacyLevels();
         $this->acceptReactions();
 
+        // Livewire holds every upload to 12 MB by default; the largest thing a member may upload is a video.
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.(int) config('bu.video.max_kb')]]);
+
         $this->commands([EndSuspensions::class, PruneRestrictions::class]);
         Schedule::command(EndSuspensions::class)->everyMinute()->onOneServer()->withoutOverlapping();
         Schedule::command(PruneRestrictions::class)->daily()->at('02:30')->onOneServer();
