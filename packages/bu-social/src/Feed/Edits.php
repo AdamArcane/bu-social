@@ -7,6 +7,7 @@ namespace bu\Social\Feed;
 use bu\Social\Embeds\Embed;
 use bu\Social\Embeds\EmbedThumbnails;
 use bu\Social\Support\ImageStore;
+use bu\Social\Video\StoredVideo;
 use Illuminate\Support\Facades\DB;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -26,26 +27,32 @@ final readonly class Edits
     /**
      * @param  string|null  $newPhoto  the stored path of a replacement photo
      * @param  bool  $removePhoto  drop the photo (ignored when a replacement is given)
-     * @param  Embed|null  $embed  the video the post has afterwards: null for none, the current one to keep it
+     * @param  Embed|null  $embed  the video link the post has afterwards: null for none, the current one to keep it
+     * @param  StoredVideo|null  $newVideo  an uploaded video the post did not have
+     * @param  bool  $removeVideo  drop the uploaded video the post has
      */
-    public function post(Profile $author, string $postId, string $body, string $audience, ?string $photoAlt, ?string $newPhoto = null, bool $removePhoto = false, ?Embed $embed = null): Publication
+    public function post(Profile $author, string $postId, string $body, string $audience, ?string $photoAlt, ?string $newPhoto = null, bool $removePhoto = false, ?Embed $embed = null, ?StoredVideo $newVideo = null, bool $removeVideo = false): Publication
     {
         $post = Publication::query()->where('kind', 'post')->where('author_profile_id', $author->getKey())->findOrFail($postId);
         $oldPhoto = $post->photo_path;
         $replaced = $newPhoto !== null;
         $keepsPhoto = $replaced || ($oldPhoto !== null && ! $removePhoto);
         $oldThumbnail = $post->embed_thumbnail_path;
+        $oldVideo = $post->video_path;
+        $video = $newVideo ?? ($removeVideo || $oldVideo === null ? null : new StoredVideo($oldVideo, (int) $post->video_seconds));
 
         $post->forceFill([
             'body' => $body,
             'audience' => $audience,
             'photo_path' => $keepsPhoto ? ($newPhoto ?? $oldPhoto) : null,
             'photo_alt' => $keepsPhoto ? $photoAlt : null,
+            'video_path' => $video?->path,
+            'video_seconds' => $video?->seconds,
             ...$this->thumbnails->columnsFor($post, $embed),
         ]);
 
         // Moving a post to other people is not editing its words, so it does not say "edited".
-        if ($post->isDirty(['body', 'photo_path', 'photo_alt', 'embed_platform', 'embed_id', 'embed_hash'])) {
+        if ($post->isDirty(['body', 'photo_path', 'photo_alt', 'video_path', 'embed_platform', 'embed_id', 'embed_hash'])) {
             $post->forceFill(['edited_at' => now()]);
         }
 
@@ -53,6 +60,10 @@ final readonly class Edits
 
         if ($oldPhoto !== null && $oldPhoto !== $post->photo_path) {
             $this->images->disk(private: true)->delete($oldPhoto);
+        }
+
+        if ($oldVideo !== null && $oldVideo !== $post->video_path) {
+            $this->images->disk(private: true)->delete($oldVideo);
         }
 
         return $post;

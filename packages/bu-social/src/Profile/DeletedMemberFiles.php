@@ -13,7 +13,7 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
 
 /**
  * Deleting an account removes the member's rows through foreign keys, which know nothing about
- * files. This removes what they uploaded, their avatar and the photos in their posts and the thumbnails of videos on their posts and comments, once the
+ * files. This removes what they uploaded, their avatar and the photos and videos in their posts and the thumbnails of videos on their posts and comments, once the
  * deletion has committed, so a rolled-back deletion never loses a photo.
  */
 final readonly class DeletedMemberFiles
@@ -32,14 +32,17 @@ final readonly class DeletedMemberFiles
         $photos = Publication::withTrashed()->whereIn('author_profile_id', $profiles->clone()->select('id'))
             ->whereNotNull('photo_path')->pluck('photo_path')->all();
 
+        $videos = Publication::withTrashed()->whereIn('author_profile_id', $profiles->clone()->select('id'))
+            ->whereNotNull('video_path')->pluck('video_path')->all();
+
         $thumbnails = [
             ...Publication::withTrashed()->whereIn('author_profile_id', $profiles->clone()->select('id'))->whereNotNull('embed_thumbnail_path')->pluck('embed_thumbnail_path')->all(),
             ...Engagement::query()->whereIn('actor_profile_id', $profiles->clone()->select('id'))->whereNotNull('embed_thumbnail_path')->pluck('embed_thumbnail_path')->all(),
         ];
 
-        DB::afterCommit(function () use ($avatars, $photos, $thumbnails): void {
+        DB::afterCommit(function () use ($avatars, $photos, $videos, $thumbnails): void {
             $this->images->disk()->delete($avatars);
-            $this->images->disk(private: true)->delete([...$photos, ...$thumbnails]);
+            $this->images->disk(private: true)->delete([...$photos, ...$videos, ...$thumbnails]);
         });
     }
 }
