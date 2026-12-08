@@ -229,7 +229,9 @@ describe('showing a video', function () {
             ->not->toContain('<iframe')
             ->not->toContain('i.ytimg.com')
             ->toContain(route('bu.post.video-thumbnail', ['post' => $post->id]))
-            ->toContain('Plays from YouTube. Nothing loads from YouTube until you press play.')
+            ->toContain('Plays from YouTube. Nothing loads from YouTube until you press play. Opening it there leaves BeU Social.')
+            ->toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer"')
+            ->toContain('Open on YouTube')
             ->toContain('aria-label="Play video from YouTube"')
             ->toContain('aspect-video')
             ->toContain('https:\/\/www.youtube-nocookie.com\/embed\/dQw4w9WgXcQ?autoplay=1');
@@ -598,6 +600,14 @@ describe('the rest of the app', function () {
         }
         Storage::disk('local')->assertExists($keep->embed_thumbnail_path);
         Storage::disk('local')->assertExists($keptThumbnail);
+    });
+
+    it('offers each video on its own platform, in a new tab, labelled as leaving the site', function () {
+        $post = videoPostBy($this->ash, 'Vimeo card', VIMEO_LINK);
+
+        $this->actingAs($this->ash->user)->get(route('bu.post', ['post' => $post->id]))->assertOk()
+            ->assertSee('Open on Vimeo')->assertSee('(opens in a new tab)')
+            ->assertSeeHtml('href="https://vimeo.com/76979871/a1b2c3d4e5" target="_blank" rel="noopener noreferrer"');
     });
 
     it('says in the privacy policy that videos load from their platform only on play', function () {
