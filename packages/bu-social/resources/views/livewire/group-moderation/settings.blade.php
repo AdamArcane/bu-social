@@ -37,14 +37,14 @@
         <span class="text-xs text-ink-faint">{{ __('JPEG, PNG or WebP, at least :width pixels wide, up to 5 MB.', ['width' => \bu\Social\Support\GroupCover::MIN_WIDTH]) }}</span>
     </div>
     @error('coverPhoto') <p role="alert" class="text-sm text-warm-text">{{ $message }}</p> @enderror
-
+{{-- 
     <div class="space-y-1.5">
         <label for="cover-alt" class="block text-xs font-medium text-ink-muted">{{ __('Describe the photo') }} <span class="font-normal text-ink-faint">{{ __('for people who use screen readers') }}</span></label>
         <input id="cover-alt" wire:model="coverAlt" maxlength="500" placeholder="{{ __('e.g. A long wooden table set for supper') }}"
                @error('coverAlt') aria-invalid="true" aria-describedby="cover-alt-error" @enderror
                class="w-full rounded-xl border border-line bg-canvas/50 px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none">
         @error('coverAlt') <p id="cover-alt-error" role="alert" class="text-sm text-warm-text">{{ $message }}</p> @enderror
-    </div>
+    </div> --}}
 
     <div class="flex flex-wrap items-center justify-between gap-2">
         <button type="button" wire:click="saveCover" wire:loading.attr="disabled" wire:target="saveCover,coverPhoto" class="cs-btn cs-btn--primary">

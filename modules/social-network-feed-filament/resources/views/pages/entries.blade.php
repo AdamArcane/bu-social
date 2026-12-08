@@ -29,14 +29,14 @@
                     @error('photo')
                         <p class="text-sm text-danger-600" role="alert">{{ $message }}</p>
                     @enderror
-                    @if ($photo)
+                    {{-- @if ($photo)
                         <label for="feed-post-alt" class="text-sm font-semibold">{{ __('Alt text') }}</label>
                         <input id="feed-post-alt" type="text" wire:model="photoAlt" maxlength="500" required
                             placeholder="{{ __('Describe what is in the photo') }}" class="rounded-lg border border-gray-500 bg-transparent p-2 text-sm" />
                         @error('photoAlt')
                             <p class="text-sm text-danger-600" role="alert">{{ $message }}</p>
                         @enderror
-                    @endif
+                    @endif --}}
                     <footer class="flex flex-wrap items-center justify-between gap-2">
                         <span class="bu-composer-audience inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                             <x-filament::icon icon="heroicon-o-user-group" class="h-4 w-4" aria-hidden="true" />
