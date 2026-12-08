@@ -48,7 +48,7 @@ it('leaves out blocked, muted and search-hidden members', function () {
     Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $viewer->getKey(), 'target_profile_id' => $blocked->getKey()]);
     Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $blocker->getKey(), 'target_profile_id' => $viewer->getKey()]);
     app(Mutes::class)->muteProfile($viewer, $muted);
-    app(PrivacySettings::class)->setSearchLevel($hidden, Level::Circle);
+    app(PrivacySettings::class)->setSearchLevel($hidden, Level::Friends);
 
     Livewire::test(Home::class)
         ->assertSee('Visible Vale')
