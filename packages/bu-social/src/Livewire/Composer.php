@@ -14,6 +14,9 @@ use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Support\ImageStore;
+use bu\Social\Video\InvalidVideo;
+use bu\Social\Video\StoredVideo;
+use bu\Social\Video\VideoStore;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -63,6 +66,21 @@ final class Composer extends Component
     /** A video from another site, pasted as a link. */
     public VideoField $video;
 
+    /** A video file the writer chose. Its length is read when it arrives, so a wrong one is refused at once. */
+    public ?UploadedFile $videoFile = null;
+
+    #[Locked]
+    public ?int $videoSeconds = null;
+
+    /** The edited post's uploaded video, shown from the app's own address. */
+    #[Locked]
+    public ?string $existingVideo = null;
+
+    #[Locked]
+    public ?int $existingVideoSeconds = null;
+
+    public bool $removeExistingVideo = false;
+
     public function mount(GetProfile $profiles, PrivacySettings $settings, ?string $post = null): void
     {
         $author = $profiles->forUser((int) auth()->id());
@@ -80,6 +98,11 @@ final class Composer extends Component
 
         $this->video->load(Embed::fromModel($publication));
 
+        if ($publication->video_path !== null) {
+            $this->existingVideo = route('bu.post.video', ['post' => $this->editing]);
+            $this->existingVideoSeconds = (int) $publication->video_seconds;
+        }
+
         if ($publication->photo_path !== null) {
             $this->existingPhoto = route('bu.post.photo', ['post' => $this->editing]);
             $this->existingAlt = (string) $publication->photo_alt;
@@ -95,7 +118,7 @@ final class Composer extends Component
 
     private const GIF_KB = 8192;
 
-    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images, EmbedThumbnails $thumbnails): void
+    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images, EmbedThumbnails $thumbnails, VideoStore $videos): void
     {
         $this->validateInput();
 
@@ -105,15 +128,20 @@ final class Composer extends Component
         $path = $this->storedPhoto($images);
         $embed = $this->video->embed();
         $thumbnail = $thumbnails->fetch($embed);
+        $video = $this->storedVideo($videos);
 
         try {
-            DB::transaction(function () use ($author, $attributes, $path, $embed, $thumbnail, $create, $publish, $wishes): void {
+            DB::transaction(function () use ($author, $attributes, $path, $embed, $thumbnail, $video, $create, $publish, $wishes): void {
                 $post = $path === null
                     ? $create->handle($author, $attributes)
                     : $create->withPhoto($author, $attributes, $path, $this->photoAlt);
 
                 if ($embed !== null) {
                     $post->forceFill(Embed::columns($embed, $thumbnail))->save();
+                }
+
+                if ($video !== null) {
+                    $post->forceFill(['video_path' => $video->path, 'video_seconds' => $video->seconds])->save();
                 }
 
                 $publish->handle($author, $post);
@@ -128,29 +156,32 @@ final class Composer extends Component
 
             $thumbnails->forget($thumbnail);
 
+            if ($video !== null) {
+                $images->disk(private: true)->delete($video->path);
+            }
+
             throw $exception;
         }
 
         // The audience stays as chosen, so a run of posts to the same people needs one choice.
-        $this->reset('body', 'photo', 'photoAlt', 'wish');
+        $this->reset('body', 'photo', 'photoAlt', 'wish', 'videoFile', 'videoSeconds');
         $this->video->reset();
         $this->dispatch('bu-post-published');
     }
 
     /** Save the changes to the post being edited, then go back to it. Nobody is told. */
-    public function update(GetProfile $profiles, Edits $edits, ImageStore $images): void
+    public function update(GetProfile $profiles, Edits $edits, ImageStore $images, VideoStore $videos): void
     {
         $post = $this->editing ?? abort(404);
         $this->validateInput();
 
         $path = $this->storedPhoto($images);
+        $video = $this->storedVideo($videos);
 
         try {
-            $edits->post($profiles->forUser((int) auth()->id()), $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting, $this->video->embed());
+            $edits->post($profiles->forUser((int) auth()->id()), $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting, $this->video->embed(), $video, $this->removeExistingVideo);
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                $images->disk(private: true)->delete($path);
-            }
+            $images->disk(private: true)->delete(array_filter([$path, $video?->path]));
 
             throw $exception;
         }
@@ -163,6 +194,7 @@ final class Composer extends Component
         $this->body = trim($this->body);
         $this->photoAlt = trim($this->photoAlt);
         $hasPhoto = $this->hasPhoto();
+        $hasVideoFile = $this->hasVideoFile();
 
         $this->validate([
             'body' => [$hasPhoto ? 'nullable' : 'required', 'string', 'max:'.$this->maxLength()],
@@ -170,14 +202,67 @@ final class Composer extends Component
             'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
             'photoAlt' => [$hasPhoto ? 'required' : 'nullable', 'string', 'max:500'],
             'wish' => ['nullable', Rule::enum(ReplyWish::class)],
-        ], [
+        ], array_merge([
             'body.required' => __('Write something first.'),
             'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
             'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
             'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
             'photo.max' => self::tooBig(),
             'photoAlt.required' => __('Describe the photo in a few words, so everyone can enjoy it.'),
-        ]);
+        ], $hasVideoFile ? ['body.required' => __('Say a few words about your video. They also describe it for people who cannot watch it.')] : []));
+
+        // One kind of media per post: an uploaded video does not share a post with a photo or a video link.
+        if ($hasVideoFile && ($hasPhoto || $this->video->embed() !== null)) {
+            throw ValidationException::withMessages(['videoFile' => __('A video file cannot go with a photo or a video link. Remove one to continue.')]);
+        }
+    }
+
+    /** A video file is chosen, or an edited post keeps the one it has. */
+    private function hasVideoFile(): bool
+    {
+        return $this->videoFile !== null || ($this->existingVideo !== null && ! $this->removeExistingVideo);
+    }
+
+    /**
+     * Checked here as well as when it arrived, because what arrived is only what the browser sent
+     * and a component can be called with anything. Kept as uploaded, on the private disk.
+     */
+    private function storedVideo(VideoStore $videos): ?StoredVideo
+    {
+        if ($this->videoFile === null) {
+            return null;
+        }
+
+        try {
+            return $videos->store($this->videoFile);
+        } catch (InvalidVideo $invalid) {
+            throw ValidationException::withMessages(['videoFile' => $invalid->getMessage()]);
+        }
+    }
+
+    /** Looked at the moment it arrives, so a file that is too long or not a video is refused before the writer types more. */
+    public function updatedVideoFile(VideoStore $videos): void
+    {
+        $this->resetValidation('videoFile');
+
+        if ($this->videoFile === null) {
+            return;
+        }
+
+        try {
+            $this->videoSeconds = $videos->inspect($this->videoFile)['seconds'];
+        } catch (InvalidVideo $invalid) {
+            $this->reset('videoFile', 'videoSeconds');
+            $this->addError('videoFile', $invalid->getMessage());
+        }
+    }
+
+    /** Drop the video file just chosen; with none chosen, drop the one the edited post has. */
+    public function removeVideoFile(): void
+    {
+        $this->removeExistingVideo = $this->videoFile === null && $this->existingVideo !== null;
+        $this->reset('videoFile', 'videoSeconds');
+        $this->resetValidation('videoFile');
     }
 
     /** A photo is chosen, or an edited post keeps the one it has. */
@@ -248,6 +333,10 @@ final class Composer extends Component
             'editing' => $this->editing !== null,
             'previewUrl' => $this->previewUrl(),
             'embed' => $this->video->embed(),
+            'hasVideoFile' => $this->hasVideoFile(),
+            'videoFileName' => $this->videoFile?->getClientOriginalName(),
+            'videoFileSeconds' => $this->videoFile !== null ? $this->videoSeconds : ($this->removeExistingVideo ? null : $this->existingVideoSeconds),
+            'hasOtherMedia' => $this->hasPhoto() || $this->video->embed() !== null,
         ]);
     }
 

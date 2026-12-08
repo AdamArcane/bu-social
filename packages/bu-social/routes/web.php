@@ -7,6 +7,7 @@ use bu\Social\Http\Controllers\InviteController;
 use bu\Social\Http\Controllers\LiveController;
 use bu\Social\Http\Controllers\ManifestController;
 use bu\Social\Http\Controllers\PostPhotoController;
+use bu\Social\Http\Controllers\PostVideoController;
 use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureOnboarded;
 use bu\Social\Livewire\AccountStatus;
@@ -41,6 +42,7 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
         Route::livewire('/posts/{post}', Post::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post');
         Route::livewire('/posts/{post}/edit', EditPost::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.edit');
         Route::get('/posts/{post}/photo', PostPhotoController::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.photo');
+        Route::get('/posts/{post}/video', PostVideoController::class)->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.video');
         Route::get('/posts/{post}/video-thumbnail', [EmbedThumbnailController::class, 'post'])->where('post', '[0-9a-fA-F-]{36}')->name('bu.post.video-thumbnail');
         Route::get('/comments/{comment}/video-thumbnail', [EmbedThumbnailController::class, 'comment'])->where('comment', '[0-9a-fA-F-]{36}')->name('bu.comment.video-thumbnail');
         Route::livewire('/people', People::class)->name('bu.people');

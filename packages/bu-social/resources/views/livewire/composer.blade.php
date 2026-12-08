@@ -68,8 +68,25 @@
             @endif
             @error('photo') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
 
-            {{-- A video from YouTube or Vimeo, as a link. --}}
-            <x-bu::video-field class="mt-3" :id="$uid.'-video'" model="video" add="addVideo" remove="removeVideo" :embed="$embed" />
+            {{-- A video from YouTube or Vimeo as a link, or a video file. A post carries one kind of media, so both wait while a video file is added. --}}
+            @unless ($hasVideoFile)
+                <x-bu::video-field class="mt-3" :id="$uid.'-video'" model="video" add="addVideo" remove="removeVideo" :embed="$embed">
+                <label x-show="! videoUploading && ! open"
+                       @class([
+                           'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors focus-within:ring-2 focus-within:ring-calm/40',
+                           'cursor-pointer text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $hasOtherMedia,
+                           'cursor-not-allowed text-ink-faint' => $hasOtherMedia,
+                       ])
+                       title="{{ $hasOtherMedia ? __('A post can carry a photo, a video file or a video link, one at a time.') : __('Add a video, up to :seconds seconds and :size MB', ['seconds' => (int) config('bu.video.max_seconds'), 'size' => intdiv((int) config('bu.video.max_kb'), 1024)]) }}">
+                    <x-bu::icon name="video" class="size-4" />
+                    <span>{{ __('Video file') }}</span>
+                    <input type="file" accept="video/mp4,video/webm" class="sr-only" x-on:change="pickVideo($event)" @disabled($hasOtherMedia)>
+                </label>
+                </x-bu::video-field>
+            @endunless
+
+            {{-- A video file: sending, kept or refused. The button to choose one sits beside "Add a video". --}}
+            <x-bu::video-upload class="mt-3" model="videoFile" :kept="$hasVideoFile" :name="$videoFileName" :seconds="$videoFileSeconds" />
 
             {{-- How to respond: optional, offered once there is something to respond to. Not for notes to yourself. --}}
             @unless ($editing)
@@ -125,7 +142,7 @@
                        title="{{ __('Add a photo or GIF') }}">
                     <x-bu::icon name="image" class="size-4" />
                     <span>{{ __('Photo or GIF') }}</span>
-                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" @disabled($hasVideoFile)>
                 </label>
 
                 <div class="ml-auto flex items-center gap-2 sm:gap-3">

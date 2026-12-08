@@ -74,6 +74,14 @@
             </figure>
         @endif
 
+        @if ($post->videoUrl)
+            <x-bu::uploaded-video :url="$post->videoUrl" :seconds="$post->videoSeconds" :description="$post->body" class="mt-3" />
+        @endif
+
+        @if ($post->embed)
+            <x-bu::video-embed :embed="$post->embed" :thumbnail="$post->embedThumbnailUrl" class="mt-3" />
+        @endif
+
         @if ($post->reactions !== [])
             <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('Reactions') }}">
                 @foreach ($post->reactions as $key => $count)

@@ -162,6 +162,8 @@ final readonly class MixedTimeline
                 editedAt: $post->edited_at ? Carbon::parse($post->edited_at) : null,
                 embed: Embed::fromModel($post),
                 embedThumbnailUrl: $post->embed_thumbnail_path ? route('bu.post.video-thumbnail', ['post' => $id]) : null,
+                videoUrl: $post->video_path ? route('bu.post.video', ['post' => $id]) : null,
+                videoSeconds: $post->video_seconds,
             );
         })->values();
     }

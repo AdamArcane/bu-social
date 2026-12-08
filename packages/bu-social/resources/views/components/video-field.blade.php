@@ -1,9 +1,10 @@
 @props(['model', 'add', 'remove', 'embed' => null, 'id'])
+{{-- A slot may add a neighbour to the "Add a video" button, such as choosing a video file. --}}
 {{-- Adding a video to a post or comment: paste its link, then see it as a chip that can be removed.
      The link is checked on the server, so the only video ever kept is one from an allowed site. --}}
-<div x-data="{ open: false }" x-on:keydown.escape="open = false" {{ $attributes }}>
+<div x-data="{ open: false }" x-on:keydown.escape="open = false" {{ $attributes->class('flex flex-wrap items-center gap-x-1') }}>
     @if ($embed)
-        <div x-init="open = false" class="flex items-center gap-3 rounded-2xl border border-line/80 bg-surface-sunken/50 py-2 pr-2 pl-2.5">
+        <div x-init="open = false" class="flex basis-full items-center gap-3 rounded-2xl border border-line/80 bg-surface-sunken/50 py-2 pr-2 pl-2.5">
             <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-calm-soft text-calm-text"><x-bu::icon name="video" class="size-[1.1rem]" /></span>
             <span class="min-w-0 flex-1 leading-tight">
                 <span class="block text-sm font-medium text-ink">{{ __(':platform video', ['platform' => $embed->name()]) }}</span>
@@ -20,7 +21,8 @@
                 class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm">
             <x-bu::icon name="video" class="size-4" /> {{ __('Add a video') }}
         </button>
-        <div x-cloak x-show="open || @js($errors->has($model.'.link'))" x-transition.opacity.duration.200ms>
+        {{ $slot }}
+        <div x-cloak x-show="open || @js($errors->has($model.'.link'))" x-transition.opacity.duration.200ms class="basis-full">
             <label for="{{ $id }}" class="block text-xs font-medium text-ink-muted">{{ __('Video link') }} <span class="font-normal text-ink-faint">{{ __('from YouTube or Vimeo') }}</span></label>
             <div class="mt-1.5 flex items-center gap-2">
                 <input id="{{ $id }}" x-ref="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
