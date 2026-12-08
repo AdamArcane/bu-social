@@ -1,4 +1,5 @@
 import registerEditor from './editor.js';
+import reactions from './reactions.js';
 
 /**
  * Live updates for the bu shell.
@@ -415,6 +416,8 @@ function register(Alpine) {
             frame.focus();
         },
     }));
+
+    Alpine.data('buReactions', reactions);
 
     Alpine.data('buFeedTop', () => ({
         toTop() {
