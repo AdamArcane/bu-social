@@ -1,154 +1,230 @@
 import { CATEGORY_ICON, EMOJI } from './emoji.js';
+import { toMarkdown } from './markdown.js';
 
 /**
  * The post editor and the formatting bar over it.
  *
- * Posts are stored as a small, fixed set of Markdown (see Markup on the server). The editor is a
- * contenteditable="plaintext-only" element rather than a textarea, because phone keyboards only offer
- * their GIF and sticker pickers in a field that accepts images, and a textarea never does. Its
- * textContent is the Markdown source, exactly what the textarea's value was, and the caret is a pair of
- * offsets into that text. The bar only ever types that syntax into it, it never holds a document of its
- * own. Text goes in through execCommand, which is what keeps the browser's own undo working; it also
- * fires the input event, so the Livewire property and the composer's counter see every change.
+ * Posts are stored as a small, fixed set of Markdown (see Markup on the server), but a writer never
+ * sees it. The editor is a contenteditable that shows the formatting itself: paragraphs, bold, italic,
+ * links, bulleted and numbered lists and quotes. The browser does the editing, through execCommand,
+ * which is what keeps its own undo working, and every change is turned back into Markdown (markdown.js)
+ * and set on the Livewire property. The server renders the saved Markdown into the editor when it
+ * opens, and renders it again for readers, so a saved post looks as it did while it was written.
+ * It is contenteditable rather than a textarea because phone keyboards only offer their GIF and
+ * sticker pickers in a field that accepts images, and a textarea never does.
  */
 
 const RECENT_KEY = 'bu.emoji.recent';
 const RECENT_MAX = 16;
 const COLUMNS = 8;
 
-const LINE_KINDS = {
-    heading: { marker: /^#{1,6} /, prefix: () => '## ' },
-    quote: { marker: /^> ?/, prefix: () => '> ' },
-    bullet: { marker: /^[-*+] /, prefix: () => '- ' },
-    numbered: { marker: /^\d+\. /, prefix: (n) => `${n}. ` },
-};
+const exec = (command, value) => document.execCommand(command, false, value);
 
-/** The characters of the editor before a point in it. */
-const offsetOf = (field, node, offset) => {
-    const range = document.createRange();
-    range.setStart(field, 0);
-    range.setEnd(node, offset);
-
-    return range.toString().length;
-};
-
-/** The point (a text node and an offset in it) that is `offset` characters into the editor. */
-const pointAt = (field, offset) => {
-    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
-    let remaining = offset;
-
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (remaining <= node.length) {
-            return [node, remaining];
-        }
-
-        remaining -= node.length;
-    }
-
-    return [field, field.childNodes.length];
-};
-
-/** The selection as [start, end] offsets into the text; the end of the text when it is not in the editor. */
-const selectionOf = (field) => {
+const rangeIn = (field) => {
     const selection = getSelection();
-    const end = field.textContent.length;
 
-    if (!selection.rangeCount || !field.contains(selection.anchorNode) || !field.contains(selection.focusNode)) {
-        return [end, end];
-    }
-
-    const range = selection.getRangeAt(0);
-
-    return [offsetOf(field, range.startContainer, range.startOffset), offsetOf(field, range.endContainer, range.endOffset)];
+    return selection.rangeCount && field.contains(selection.anchorNode) ? selection.getRangeAt(0) : null;
 };
 
-const select = (field, start, end) => {
+const elementAt = (node) => (node.nodeType === 3 ? node.parentElement : node);
+
+const select = (node, start, end) => {
     const range = document.createRange();
-    range.setStart(...pointAt(field, start));
-    range.setEnd(...pointAt(field, end));
+    range.setStart(node, start);
+    range.setEnd(node, end);
     getSelection().removeAllRanges();
     getSelection().addRange(range);
 };
 
-/**
- * Replace the selection with text as one edit. In a plaintext-only element insertText turns a newline
- * into a block, so a text of several lines goes in with a line break between its lines.
- */
-const type = (text) => {
-    if (text === '') {
-        return document.execCommand('delete');
+/** An empty editor has no paragraph for the browser to continue, so the first edit gets one to start in. */
+const ensureParagraph = (field) => {
+    if (field.firstChild !== null) {
+        return;
     }
 
-    text.split('\n').forEach((line, index) => {
+    const paragraph = document.createElement('div');
+    paragraph.append(document.createElement('br'));
+    field.append(paragraph);
+    select(paragraph, 0, 0);
+};
+
+/** Plain text into the document: a blank line starts a paragraph, a single newline is a line break. */
+const insertPlain = (text) => {
+    text.replace(/\r\n?/g, '\n').split(/\n{2,}/).forEach((paragraph, index) => {
         if (index) {
-            document.execCommand('insertLineBreak');
+            exec('insertParagraph');
         }
 
-        if (line) {
-            document.execCommand('insertText', false, line);
-        }
+        paragraph.split('\n').forEach((line, row) => {
+            if (row) {
+                exec('insertLineBreak');
+            }
+
+            if (line) {
+                exec('insertText', line);
+            }
+        });
     });
 };
 
+/** A quote is the block the caret is in, wrapped; in a quote already, it is unwrapped. */
+const toggleQuote = (field) => {
+    const range = rangeIn(field);
+
+    if (range && elementAt(range.startContainer).closest('blockquote')) {
+        exec('outdent');
+    } else {
+        exec('formatBlock', 'blockquote');
+    }
+};
+
+/** What typing at the start of a line turns into, the way Markdown would have been written. */
+const BLOCK_RULES = [
+    [/^[-*+]\s$/, () => exec('insertUnorderedList')],
+    [/^1\.\s$/, () => exec('insertOrderedList')],
+    [/^>\s$/, (field) => toggleQuote(field)],
+];
+
+const BOLD = /(^|[^*])\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/;
+const ITALIC = /(^|[^*])\*([^*\s](?:[^*]*[^*\s])?)\*$/;
+
+/** "- ", "1. " and "> " at the very start of a line become a list or a quote. */
+const applyBlockRule = (field, node, offset) => {
+    const parent = node.parentNode;
+    const previous = node.previousSibling;
+    const startsParagraph = (previous === null || /^(UL|OL|BLOCKQUOTE|P|DIV|BR)$/.test(previous.nodeName)) && (parent === field || /^(P|DIV)$/.test(parent.nodeName)) && !parent.closest('li, blockquote');
+    const rule = startsParagraph && BLOCK_RULES.find(([pattern]) => pattern.test(node.data.slice(0, offset)));
+
+    if (rule) {
+        select(node, 0, offset);
+        exec('delete');
+        rule[1](field);
+    }
+};
+
+/** Closing a **bold** or *italic* pair swaps the asterisks for the formatting, and typing carries on plain. */
+const applyInlineRule = (node, offset) => {
+    const before = node.data.slice(0, offset);
+    const [match, command] = [[BOLD, 'bold'], [ITALIC, 'italic']].map(([pattern, name]) => [pattern.exec(before), name]).find(([found]) => found) ?? [];
+
+    if (!match) {
+        return;
+    }
+
+    select(node, match.index + match[1].length, offset);
+    exec('insertText', match[2]);
+
+    const { anchorNode, anchorOffset } = getSelection();
+    select(anchorNode, anchorOffset - match[2].length, anchorOffset);
+    exec(command);
+    getSelection().collapseToEnd();
+
+    if (document.queryCommandState(command)) {
+        exec(command);
+    }
+};
+
 export default function registerEditor(Alpine) {
+    exec('defaultParagraphSeparator', 'div');
+
     /**
-     * x-plain-editor="'body'": a contenteditable="plaintext-only" element that holds the Markdown of the
-     * Livewire property of that name, as wire:model did for the textarea. The property is set as the
-     * writer types (deferred, so it is sent with the next action) and the text follows the property when
-     * the server changes it, such as being emptied once the post is shared. Text pasted in is plain, and
-     * data-max stops the writer going past the length the server allows.
+     * x-rich-editor="'body'": a contenteditable that shows the Markdown of the Livewire property of
+     * that name as formatting, and writes the Markdown back as the writer types (deferred, so it is
+     * sent with the next action). It opens with the server's rendering of the property, and is emptied
+     * when the server empties the property, such as once the post is shared. Whatever is pasted or
+     * dropped goes in as plain text, so markup cannot reach the page, and data-max stops the writer
+     * going past the length the server allows.
      */
-    Alpine.directive('plain-editor', (el, { expression }, { evaluate, effect, cleanup }) => {
+    Alpine.directive('rich-editor', (el, { expression }, { evaluate, effect, cleanup }) => {
         const property = evaluate(expression);
         const wire = evaluate('$wire');
         const max = Number(el.dataset.max);
+        let applyingRule = false;
 
-        // Emptying the editor leaves a stray <br>, which would keep :empty, and so the placeholder, from matching.
         const push = () => {
-            if (el.textContent === '') {
+            // Emptying the editor leaves a stray <br>, which would keep :empty, and so the placeholder, from matching.
+            if (el.textContent === '' && !el.querySelector('li, blockquote')) {
                 el.replaceChildren();
             }
 
-            wire[property] = el.textContent;
+            wire[property] = toMarkdown(el);
+            el.dispatchEvent(new CustomEvent('editor-changed'));
+        };
+        const room = () => max - wire[property].length + (rangeIn(el)?.toString().length ?? 0);
+        const applyRules = () => {
+            const selection = getSelection();
+            const node = selection.anchorNode;
+
+            if (applyingRule || !selection.isCollapsed || node?.nodeType !== 3 || !el.contains(node)) {
+                return;
+            }
+
+            const typed = node.data[selection.anchorOffset - 1];
+            applyingRule = true;
+
+            if (typed === '*') {
+                applyInlineRule(node, selection.anchorOffset);
+            } else if (/\s/.test(typed ?? '')) {
+                applyBlockRule(el, node, selection.anchorOffset);
+            }
+
+            applyingRule = false;
         };
         const onInput = (event) => {
             // An IME is still composing: its half-written text is not the post yet.
             if (!event.isComposing) {
+                applyRules();
                 push();
             }
         };
+        const onCompositionEnd = () => {
+            applyRules();
+            push();
+        };
         const onBeforeInput = (event) => {
-            if (!event.inputType.startsWith('insert') || event.isComposing) {
+            ensureParagraph(el);
+
+            if (event.isComposing) {
                 return;
             }
 
-            const [start, end] = selectionOf(el);
-            const room = max - el.textContent.length + (end - start);
-            const incoming = event.data ?? event.dataTransfer?.getData('text/plain') ?? '\n';
-
-            if (incoming.length > room) {
+            // Pasted and dropped content arrives as a data transfer: only its text goes in.
+            if (event.dataTransfer) {
                 event.preventDefault();
+                insertPlain(event.dataTransfer.getData('text/plain').slice(0, Math.max(0, room())));
+            } else if (event.inputType === 'insertText' && event.data.length > room()) {
+                event.preventDefault();
+            }
+        };
+        const onKeydown = (event) => {
+            if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.isComposing) {
+                return;
+            }
 
-                if (event.inputType === 'insertFromPaste') {
-                    type(incoming.slice(0, room));
-                }
+            // Enter on an empty line of a quote leaves the quote, as it does for a list.
+            const range = rangeIn(el);
+            const quote = range?.collapsed && elementAt(range.startContainer).closest('blockquote');
+
+            if (quote && elementAt(range.startContainer).closest('p, div, blockquote').textContent === '') {
+                event.preventDefault();
+                exec('outdent');
             }
         };
 
         el.addEventListener('input', onInput);
-        el.addEventListener('compositionend', push);
+        el.addEventListener('compositionend', onCompositionEnd);
         el.addEventListener('beforeinput', onBeforeInput);
+        el.addEventListener('keydown', onKeydown);
         cleanup(() => {
             el.removeEventListener('input', onInput);
-            el.removeEventListener('compositionend', push);
+            el.removeEventListener('compositionend', onCompositionEnd);
             el.removeEventListener('beforeinput', onBeforeInput);
+            el.removeEventListener('keydown', onKeydown);
         });
 
         effect(() => {
-            const value = wire[property] ?? '';
-
-            if (value !== el.textContent) {
-                el.textContent = value;
+            if (wire[property] === '' && toMarkdown(el) !== '') {
+                el.replaceChildren();
             }
         });
     });
@@ -190,12 +266,22 @@ export default function registerEditor(Alpine) {
     Alpine.data('buFormatBar', (fieldId) => ({
         field: null,
         mod: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl',
+        active: {},
+        range: null,
+        linkOpen: false,
+        linkExists: false,
+        linkInvalid: false,
+        url: '',
         open: false,
         dropUp: false,
         category: 'smileys',
         recent: [],
-        caret: [0, 0],
-        keydown: null,
+        touch: null,
+        focused: false,
+        docked: false,
+        dockedHeight: 0,
+        keyboardHeight: 0,
+        listeners: [],
 
         init() {
             this.field = document.getElementById(fieldId);
@@ -206,150 +292,176 @@ export default function registerEditor(Alpine) {
 
             this.recent = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
             this.category = this.recent.length ? 'recent' : 'smileys';
-            this.keydown = (event) => this.onKeydown(event);
-            this.field.addEventListener('keydown', this.keydown);
+            this.touch = matchMedia('(pointer: coarse)');
+
+            const viewport = window.visualViewport;
+            this.listeners = [
+                [this.field, 'keydown', (event) => this.onKeydown(event)],
+                [document, 'selectionchange', () => this.refresh()],
+                [document, 'focusin', (event) => this.focus(event.target)],
+                [document, 'focusout', (event) => this.focus(event.relatedTarget)],
+                [viewport, 'resize', () => this.dock()],
+                [viewport, 'scroll', () => this.dock()],
+            ];
+            this.listeners.forEach(([target, name, handler]) => target.addEventListener(name, handler));
         },
 
         destroy() {
-            this.field?.removeEventListener('keydown', this.keydown);
+            this.listeners.forEach(([target, name, handler]) => target.removeEventListener(name, handler));
         },
 
         tip(label, key) {
             return key ? `${label} (${this.mod}+${key})` : label;
         },
 
-        // Text ----------------------------------------------------------------
+        // Docking -------------------------------------------------------------
 
-        /** The text and the selection, in the terms a textarea gave: the selection is a pair of offsets into the text. */
-        state() {
-            const [selectionStart, selectionEnd] = selectionOf(this.field);
-
-            return { selectionStart, selectionEnd, value: this.field.textContent };
+        /** The bar is "in use" while focus is in the editor or in the bar itself. */
+        focus(target) {
+            this.focused = !!target && (this.field.contains(target) || this.$root.contains(target));
+            this.dock();
         },
 
-        /** Replace a range and select another, as one undoable edit. */
-        edit(start, end, text, selectStart, selectEnd) {
-            const field = this.field;
-            field.focus();
-            select(field, start, end);
-            type(text);
-            select(field, selectStart, selectEnd);
-        },
+        /**
+         * On a phone the keyboard covers the bottom of the page, and the bar over the text can be
+         * scrolled out of sight. While the writer is typing it is docked to the bottom of what is
+         * still visible, just above the keyboard; the visual viewport says where that is.
+         */
+        dock() {
+            const dock = this.focused && this.touch.matches;
 
-        /** Bold and italic: wrap the selection, or unwrap it when it is already wrapped. */
-        wrap(mark, placeholder) {
-            const { selectionStart: start, selectionEnd: end, value } = this.state();
-            const selected = value.slice(start, end);
-
-            if (start !== end && value.slice(start - mark.length, start) === mark && value.slice(end, end + mark.length) === mark) {
-                return this.edit(start - mark.length, end + mark.length, selected, start - mark.length, end - mark.length);
+            if (dock && !this.docked) {
+                this.dockedHeight = this.$refs.bar.offsetHeight;
             }
 
-            const text = selected || placeholder;
-            this.edit(start, end, mark + text + mark, start + mark.length, start + mark.length + text.length);
+            this.docked = dock;
+            this.keyboardHeight = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop);
         },
 
-        /** Headings, quotes and lists: the same prefix on every line touched, or taken off when all have it. */
-        lines(kind) {
-            const { marker, prefix } = LINE_KINDS[kind];
-            const { selectionStart: start, selectionEnd: end, value } = this.state();
-            const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
-            const last = end > start && value[end - 1] === '\n' ? end - 1 : end;
-            const next = value.indexOf('\n', last);
-            const to = next === -1 ? value.length : next;
-            const lines = value.slice(from, to).split('\n');
-            // Blank lines between items are left alone, but a lone blank line is where the writer is.
-            const several = lines.length > 1;
-            const targets = several ? lines.filter((line) => line.trim() !== '') : lines;
-            const allMarked = targets.length > 0 && targets.every((line) => marker.test(line));
+        // Formatting ----------------------------------------------------------
 
-            let number = 0;
-            const result = lines.map((line) => {
-                if (several && line.trim() === '') {
-                    return line;
-                }
+        /** Which formats the caret is in, for the buttons that show it. */
+        refresh() {
+            const range = rangeIn(this.field);
 
-                if (allMarked) {
-                    return line.replace(marker, '');
-                }
-
-                number += 1;
-
-                return prefix(number) + (kind === 'heading' ? line.replace(marker, '') : line);
-            }).join('\n');
-
-            // A caret keeps its place in the text; a selection stays selected.
-            const caret = start === end ? Math.max(from, start + result.length - (to - from)) : null;
-            this.edit(from, to, result, caret ?? from, caret ?? from + result.length);
-        },
-
-        link() {
-            const { selectionStart: start, selectionEnd: end, value } = this.state();
-            const selected = value.slice(start, end);
-
-            if (/^https?:\/\/\S+$/.test(selected)) {
-                return this.edit(start, end, `[link](${selected})`, start + 1, start + 5);
+            if (!range) {
+                return;
             }
 
-            const text = selected || 'link';
-            this.edit(start, end, `[${text}](https://)`, start + text.length + 3, start + text.length + 11);
+            const element = elementAt(range.startContainer);
+            this.active = {
+                bold: document.queryCommandState('bold'),
+                italic: document.queryCommandState('italic'),
+                bullet: document.queryCommandState('insertUnorderedList'),
+                numbered: document.queryCommandState('insertOrderedList'),
+                quote: !!element.closest('blockquote'),
+                link: !!element.closest('a'),
+            };
         },
 
         run(action) {
+            this.field.focus();
+            ensureParagraph(this.field);
+
             const actions = {
-                bold: () => this.wrap('**', 'bold'),
-                italic: () => this.wrap('_', 'italic'),
-                link: () => this.link(),
+                bold: () => exec('bold'),
+                italic: () => exec('italic'),
+                bullet: () => exec('insertUnorderedList'),
+                numbered: () => exec('insertOrderedList'),
+                quote: () => toggleQuote(this.field),
+                link: () => this.openLink(),
             };
 
-            (actions[action] ?? (() => this.lines(action)))();
+            actions[action]();
+            this.refresh();
         },
 
         onKeydown(event) {
-            if (event.isComposing) {
+            if (event.isComposing || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) {
                 return;
             }
 
-            if (event.ctrlKey || event.metaKey) {
-                const action = { b: 'bold', i: 'italic', k: 'link' }[event.key.toLowerCase()];
+            const action = { b: 'bold', i: 'italic', k: 'link' }[event.key.toLowerCase()];
 
-                if (action && !event.shiftKey && !event.altKey) {
-                    event.preventDefault();
-                    this.run(action);
-                }
-
-                return;
-            }
-
-            if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
-                this.continueList(event);
+            if (action) {
+                event.preventDefault();
+                this.run(action);
             }
         },
 
-        /** Enter in a list or quote starts the next item; Enter on an empty item ends the list. */
-        continueList(event) {
-            const { selectionStart: start, selectionEnd: end, value } = this.state();
+        // Links ---------------------------------------------------------------
 
-            if (start !== end) {
+        /** The selection as it was in the editor, which is lost while the address is typed. */
+        keepRange() {
+            this.range = rangeIn(this.field)?.cloneRange() ?? this.range;
+        },
+
+        restoreRange() {
+            this.field.focus();
+
+            if (!this.range) {
+                this.range = document.createRange();
+                this.range.selectNodeContents(this.field);
+                this.range.collapse(false);
+            }
+
+            getSelection().removeAllRanges();
+            getSelection().addRange(this.range);
+        },
+
+        /** A link asks for its address; a caret in an existing link edits that link as a whole. */
+        openLink() {
+            this.keepRange();
+
+            const anchor = this.range && elementAt(this.range.startContainer).closest('a');
+
+            if (anchor) {
+                this.range = document.createRange();
+                this.range.selectNodeContents(anchor);
+            }
+
+            this.linkExists = !!anchor;
+            this.url = anchor?.getAttribute('href') ?? '';
+            this.linkInvalid = false;
+            this.linkOpen = true;
+            this.$nextTick(() => this.$refs.url.focus());
+        },
+
+        closeLink() {
+            this.linkOpen = false;
+            this.restoreRange();
+        },
+
+        applyLink() {
+            const typed = this.url.trim();
+            const href = /^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`;
+
+            this.linkInvalid = !/^https?:\/\/[^\s/$.?#]\S*$/i.test(href);
+
+            if (this.linkInvalid) {
                 return;
             }
 
-            const from = value.lastIndexOf('\n', start - 1) + 1;
-            const match = /^(\s*)([-*+]|\d+\.|>) (.*)$/.exec(value.slice(from, start));
+            this.linkOpen = false;
+            this.restoreRange();
 
-            if (!match) {
-                return;
+            // With nothing selected, the address is the text of the link.
+            if (this.range.collapsed) {
+                exec('insertText', href);
+                const { anchorNode, anchorOffset } = getSelection();
+                select(anchorNode, anchorOffset - href.length, anchorOffset);
             }
 
-            event.preventDefault();
+            exec('createLink', href);
+            getSelection().collapseToEnd();
+            this.refresh();
+        },
 
-            if (match[3] === '') {
-                return this.edit(from, start, '', from, from);
-            }
-
-            const marker = /^\d+\.$/.test(match[2]) ? `${parseInt(match[2], 10) + 1}.` : match[2];
-            const text = `\n${match[1]}${marker} `;
-            this.edit(start, end, text, start + text.length, start + text.length);
+        removeLink() {
+            this.linkOpen = false;
+            this.restoreRange();
+            exec('unlink');
+            this.refresh();
         },
 
         // Emoji ---------------------------------------------------------------
@@ -371,11 +483,12 @@ export default function registerEditor(Alpine) {
                 return this.closeEmoji();
             }
 
-            this.caret = selectionOf(this.field);
+            this.keepRange();
 
             // Open upward when the room below (the visible area, so not under a phone keyboard) is short.
-            const below = (window.visualViewport?.height ?? window.innerHeight) - this.$root.getBoundingClientRect().bottom;
-            this.dropUp = below < 320 && this.$root.getBoundingClientRect().top > 320;
+            const bar = this.$refs.bar.getBoundingClientRect();
+            const below = visualViewport.offsetTop + visualViewport.height - bar.bottom;
+            this.dropUp = below < 320 && bar.top > 320;
             this.open = true;
             this.$nextTick(() => this.$refs.grid.querySelector('button')?.focus());
         },
@@ -386,7 +499,8 @@ export default function registerEditor(Alpine) {
         },
 
         pick(glyph) {
-            this.edit(this.caret[0], this.caret[1], glyph, this.caret[0] + glyph.length, this.caret[0] + glyph.length);
+            this.restoreRange();
+            exec('insertText', glyph);
             this.recent = [glyph, ...this.recent.filter((item) => item !== glyph)].slice(0, RECENT_MAX);
             localStorage.setItem(RECENT_KEY, JSON.stringify(this.recent));
             this.open = false;

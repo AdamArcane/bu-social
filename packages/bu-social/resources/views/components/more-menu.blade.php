@@ -39,6 +39,10 @@
                 </button>
             </div>
 
+            <div class="shrink-0 px-6 pb-3 sm:px-7 lg:hidden">
+                @livewire('bu::search', ['variant' => 'sheet'])
+            </div>
+
             <nav aria-label="{{ __('More') }}" class="overflow-y-auto overscroll-contain px-3 pb-5 sm:px-4 sm:pb-6">
                 <div class="grid gap-x-3 gap-y-5 sm:grid-cols-2">
                     @foreach ($groups as $group)

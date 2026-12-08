@@ -18,7 +18,8 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Component;
 
 /**
- * One place for who sees what: the Circle, who sees your profile, and where new posts start.
+ * One place for who sees what: the Circle, who sees your profile, who can find you in search,
+ * and where new posts start.
  * Choices save as soon as they are made.
  */
 final class Privacy extends Component
@@ -26,6 +27,8 @@ final class Privacy extends Component
     public string $profileLevel = '';
 
     public string $postDefault = '';
+
+    public string $searchLevel = '';
 
     public string $find = '';
 
@@ -38,6 +41,7 @@ final class Privacy extends Component
         $viewer = $this->viewer();
         $this->profileLevel = $settings->profileLevel($viewer)->value;
         $this->postDefault = $settings->postDefault($viewer)->value;
+        $this->searchLevel = $settings->searchLevel($viewer)->value;
     }
 
     public function updatedProfileLevel(PrivacySettings $settings): void
@@ -54,6 +58,14 @@ final class Privacy extends Component
         $settings->setPostDefault($this->viewer(), $level);
         $this->postDefault = $level->value;
         $this->saved = 'posts';
+    }
+
+    public function updatedSearchLevel(PrivacySettings $settings): void
+    {
+        $level = $this->choice($this->searchLevel, Level::forSearch());
+        $settings->setSearchLevel($this->viewer(), $level);
+        $this->searchLevel = $level->value;
+        $this->saved = 'search';
     }
 
     public function addToCircle(string $profileId, Circle $circle): void
@@ -106,6 +118,7 @@ final class Privacy extends Component
                 Level::Friends->value => count(array_unique([...$members, ...$friends])),
             ],
             'profileLevels' => Level::forSettings(),
+            'searchLevels' => Level::forSearch(),
             'postLevels' => Level::forPosts(),
         ])->layout('bu::layouts.app', ['title' => __('Privacy')]);
     }

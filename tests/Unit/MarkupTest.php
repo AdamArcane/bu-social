@@ -61,3 +61,14 @@ it('reduces writing to its words for previews', function () {
 it('gives nothing for empty writing', function () {
     expect($this->markup->plain("  \n\n "))->toBe('')->and((string) $this->markup->html(''))->toBe('');
 });
+
+it('renders the Markdown of every editor round-trip fixture as the HTML the editor is opened with', function () {
+    // tests/Js/markdown.test.mjs turns the same HTML back into the same Markdown.
+    $fixtures = json_decode((string) file_get_contents(__DIR__.'/../Fixtures/markdown-roundtrip.json'), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($fixtures)->not->toBeEmpty();
+
+    foreach ($fixtures as $fixture) {
+        expect((string) $this->markup->html($fixture['markdown']))->toBe($fixture['html'], $fixture['name']);
+    }
+});

@@ -7,24 +7,34 @@
          x-data="{
              length: {{ mb_strlen($body) }},
              shared: false,
-             gif: false,
+             open: @js($editing !== null),
              max: {{ $maxLength }},
-             focusComposer() { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
+             focusComposer() { this.open = true; this.$nextTick(() => { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }) },
          }"
          x-init="if (@js($editing) || new URLSearchParams(location.search).has('compose')) { $nextTick(() => focusComposer()) }"
          x-on:bu-compose.window="focusComposer()"
          x-on:bu-post-published.window="shared = true; length = 0; setTimeout(() => shared = false, 2600)"
          aria-label="{{ __('Share something') }}"
-         class="rounded-card border border-line bg-surface p-4 shadow-soft transition-shadow duration-300 focus-within:shadow-lift sm:p-5">
-    <form wire:submit="{{ $action }}" class="flex gap-3.5">
+         class="rounded-card border border-line bg-surface p-3 shadow-soft transition-shadow duration-300 focus-within:shadow-lift sm:p-5">
+    {{-- Collapsed until it is wanted: one inviting line that opens the whole composer. --}}
+    <button type="button" x-cloak x-show="! open" x-on:click="focusComposer()"
+            class="group flex w-full items-center gap-3 rounded-full border border-line bg-surface-sunken/50 py-2 pr-3.5 pl-2 text-left transition-colors duration-200 hover:border-calm hover:bg-calm-soft/40 focus-visible:outline-2">
+        <x-bu::avatar size="sm" :name="$user->name" :url="$user->profile_photo_path ? $user->profile_photo_url : null" />
+        <span class="min-w-0 flex-1 truncate text-base sm:text-[1.0625rem] text-ink-muted">{{ __('What is on your mind today?') }}</span>
+        <x-bu::icon name="pen" class="size-4 shrink-0 text-calm-text transition-transform duration-200 group-hover:-rotate-12" />
+    </button>
+
+    <form wire:submit="{{ $action }}" x-cloak x-show="open" class="flex gap-3.5">
         <div class="mt-0.5 hidden shrink-0 sm:block">
             <x-bu::avatar :name="$user->name" :url="$user->profile_photo_path ? $user->profile_photo_url : null" />
         </div>
 
         <div class="min-w-0 flex-1">
-            <x-bu::editor :id="$uid.'-body'" model="body" x-ref="body"
+            <x-bu::format-bar :for="$uid.'-body'" class="mb-2 border-b border-line/70 pb-1.5" />
+
+            <x-bu::editor :id="$uid.'-body'" model="body" :value="$body" x-ref="body"
                           :label="__('What would you like to share?')" :placeholder="__('What is on your mind today?')" :max="$maxLength"
-                          x-on:input="length = $el.textContent.length"
+                          x-on:editor-changed="length = $wire.body.length"
                           x-image-drop="'photo'"
                           x-on:keydown.meta.enter.prevent="$wire.{{ $action }}()"
                           x-on:keydown.ctrl.enter.prevent="$wire.{{ $action }}()"
@@ -34,8 +44,6 @@
             @error('body')
                 <p id="{{ $uid }}-error" role="alert" class="mt-1 text-sm text-warm-text">{{ $message }}</p>
             @enderror
-
-            <x-bu::format-bar :for="$uid.'-body'" class="mt-1.5" />
 
             {{-- Photo preview and its description. --}}
             <div wire:loading.flex wire:target="photo" class="mt-3 h-24 items-center justify-center gap-2 rounded-2xl bg-surface-sunken/60 text-sm text-ink-muted">
@@ -70,20 +78,12 @@
                                   class="mt-3" />
             @endunless
 
-            {{-- Phone keyboards offer their GIF tab only in a field that accepts images, which a textarea is not. --}}
-            <div x-cloak x-show="gif" x-on:image-dropped="gif = false" class="mt-3">
-                <div x-ref="gif" contenteditable="true" role="textbox" aria-label="{{ __('Pick a GIF from your keyboard') }}"
-                     data-placeholder="{{ __('Tap GIF on your keyboard and pick one…') }}"
-                     x-image-drop="'photo'" x-on:input="$el.replaceChildren()" x-on:blur="gif = false" x-on:keydown.escape="gif = false"
-                     class="rounded-xl border border-dashed border-line-strong/70 px-3.5 py-2.5 text-sm text-ink focus:border-calm focus:outline-none empty:before:text-ink-faint empty:before:content-[attr(data-placeholder)]"></div>
-            </div>
-
-            <div class="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
+            <div class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2 border-t border-line/70 pt-3">
                 {{-- Audience --}}
                 <div x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false" class="relative">
                     <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="listbox"
                             x-bind:class="$wire.audience === 'public' ? 'border-bu-gold/70 bg-warm-soft/60 text-warm-text' : 'border-line text-calm-text hover:border-calm hover:bg-calm-soft/60'"
-                            class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-200">
+                            class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs whitespace-nowrap font-medium transition-colors duration-200">
                         @foreach ($audiences as $key => $option)
                             <span class="inline-flex items-center gap-1.5" x-show="$wire.audience === '{{ $key }}'" @if ($key !== $audience) x-cloak @endif>
                                 <x-bu::icon :name="$option['icon']" class="size-3.5" /> {{ $option['label'] }}
@@ -121,21 +121,14 @@
                     </div>
                 </div>
 
-                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-within:ring-2 focus-within:ring-calm/40"
+                <label class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-xs whitespace-nowrap font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-within:ring-2 focus-within:ring-calm/40"
                        title="{{ __('Add a photo or GIF') }}">
                     <x-bu::icon name="image" class="size-4" />
                     <span>{{ __('Photo or GIF') }}</span>
                     <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
                 </label>
 
-                <button type="button" x-on:mousedown.prevent x-on:click="gif = true; $nextTick(() => $refs.gif.focus())"
-                        class="hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink pointer-coarse:inline-flex"
-                        title="{{ __('Add a GIF from your keyboard') }}">
-                    <span aria-hidden="true" class="rounded border border-current px-1 text-[0.65rem] leading-4 font-semibold">GIF</span>
-                    <span class="sr-only">{{ __('Add a GIF from your keyboard') }}</span>
-                </button>
-
-                <div class="ml-auto flex items-center gap-3">
+                <div class="ml-auto flex items-center gap-2 sm:gap-3">
                     @if ($editing)
                         <a href="{{ route('bu.post', ['post' => $this->editing]) }}" wire:navigate
                            class="rounded-full px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">{{ __('Cancel') }}</a>
@@ -150,7 +143,7 @@
                     <button type="submit"
                             wire:loading.attr="disabled" wire:target="{{ $action }}"
                             x-bind:disabled="length === 0 && ! $wire.body && ! $wire.photo && {{ $previewUrl ? 'false' : 'true' }}"
-                            class="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2 text-sm font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100">
+                            class="inline-flex items-center gap-2 rounded-full bg-action px-4 py-2 text-sm sm:px-5 font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100">
                         <x-bu::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="{{ $action }}" />
                         {{ $editing ? __('Save') : __('Share') }}
                     </button>
