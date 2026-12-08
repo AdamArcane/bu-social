@@ -216,7 +216,10 @@ it('names GIFs on the visible attach button, because keyboard GIF pickers are no
 it('offers one Photo or GIF control, with no second GIF button or keyboard GIF field', function () {
     Livewire::actingAs($this->user)->test(Composer::class)
         ->assertSee('Photo or GIF')
-        ->assertDontSee('Add a GIF from your keyboard')->assertDontSeeHtml('contenteditable="true"');
+        ->assertDontSee('Add a GIF from your keyboard')->assertDontSeeHtml('<textarea')
+        ->assertSeeHtml('image/gif');
+
+    expect(substr_count(Livewire::actingAs($this->user)->test(Composer::class)->html(), 'contenteditable="true"'))->toBe(1);
 });
 
 it('starts a new post collapsed to one entry line that opens the whole composer', function () {
