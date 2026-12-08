@@ -41,11 +41,11 @@ it('shows the More sheet in the shell', function () {
         ->assertSee('href="'.route('bu.kind-words').'"', false);
 });
 
-it('puts More in the desktop rail and as the last phone tab, not in the phone header', function () {
+it('puts More in the desktop header and as the last phone tab, not in the phone header', function () {
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
 
     $html = $this->get(route('bu.home'))->assertOk()->getContent();
-    $header = str($html)->between('<header', '</header>');
+    $header = str($html)->after('<header class="pt-safe')->before('</header>');
     $tabBar = str($html)->after('fixed inset-x-0 bottom-0')->before('</nav>');
 
     expect(substr_count($html, "\$dispatch('bu-more', { opener: \$el })"))->toBe(2)
