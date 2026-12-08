@@ -9,7 +9,6 @@ use bu\Social\Livewire\Home;
 use bu\Social\Livewire\Notifications;
 use bu\Social\Livewire\Post;
 use bu\Social\Notifications\Notifier;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
@@ -46,15 +45,37 @@ beforeEach(function () {
     $this->rows = fn () => Engagement::query()->where(['kind' => 'reaction', 'target_id' => $this->post->getKey()]);
 });
 
-it('offers the configured set, each with an icon that exists', function () {
+it('offers the configured set with Like first, as the default', function () {
     $reactions = config('bu.reactions');
 
-    expect(array_keys($reactions))->toBe(['seen', 'strength', 'hug', 'proud', 'me-too'])
+    expect(array_keys($reactions))->toBe(['like', 'hug', 'strength', 'proud', 'seen', 'me-too'])
         ->and(config('social-network-engagement.reaction_types'))->toBe(array_keys($reactions));
 
     foreach ($reactions as $reaction) {
-        expect(Blade::render('<x-bu::icon :name="$name" />', ['name' => $reaction['icon']]))->toContain('<path');
+        expect($reaction['label'])->not->toBeEmpty()->and($reaction['emoji'])->not->toBeEmpty();
     }
+});
+
+it('renders a Like default, and a picker of emoji named only for screen readers', function () {
+    $page = Livewire::actingAs($this->anaUser)->test(Post::class, ['post' => $this->post->getKey()]);
+
+    $page->assertSeeHtml('data-default="like"')->assertSeeHtml('data-mine=""')
+        ->assertSeeHtml('aria-label="Hug"')->assertSeeHtml('title="Sending strength"')->assertSeeHtml('>👍<');
+
+    $page->call('react', $this->post->getKey(), 'hug')->assertSeeHtml('data-mine="hug"');
+});
+
+it('likes with the default and takes any reaction back', function () {
+    $react = fn (?string $reaction) => Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $this->post->getKey(), $reaction);
+
+    $react('like');
+    expect(reactionView($this->anaUser, $this->post)->myReaction)->toBe('like');
+
+    $react('strength');
+    expect(reactionView($this->anaUser, $this->post)->myReaction)->toBe('strength');
+
+    $react(null);
+    expect(reactionView($this->anaUser, $this->post)->myReaction)->toBeNull();
 });
 
 it('gives each member one reaction they can change and take back', function () {
@@ -76,7 +97,7 @@ it('counts every reaction for everyone who can see the post, and marks your own'
     Livewire::actingAs($this->benUser)->test(Post::class, ['post' => $this->post->getKey()])->call('react', $this->post->getKey(), 'seen');
     Livewire::actingAs($this->ownerUser)->test(Home::class)->call('react', $this->post->getKey(), 'hug');
 
-    expect(reactionView($this->anaUser, $this->post)->reactions)->toBe(['seen' => 2, 'hug' => 1])
+    expect(reactionView($this->anaUser, $this->post)->reactions)->toBe(['hug' => 1, 'seen' => 2])
         ->and(reactionView($this->anaUser, $this->post)->myReaction)->toBe('seen');
 
     Livewire::actingAs($this->benUser)->test(Post::class, ['post' => $this->post->getKey()])
@@ -86,7 +107,7 @@ it('counts every reaction for everyone who can see the post, and marks your own'
 it('refuses a reaction that is not in the set', function () {
     $this->actingAs($this->anaUser);
 
-    expect(fn () => app(PostInteractions::class)->react($this->ana, (string) $this->post->getKey(), 'like'))->toThrow(InvalidArgumentException::class)
+    expect(fn () => app(PostInteractions::class)->react($this->ana, (string) $this->post->getKey(), 'adore'))->toThrow(InvalidArgumentException::class)
         ->and(($this->rows)()->count())->toBe(0);
 });
 
@@ -96,7 +117,7 @@ it('hides reactions from blocked members and keeps unseen posts closed', functio
     Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->ben->getKey(), 'target_profile_id' => $this->ana->getKey()]);
 
     expect(reactionView($this->benUser, $this->post)->reactions)->toBe(['hug' => 1])
-        ->and(reactionView($this->ownerUser, $this->post)->reactions)->toBe(['seen' => 1, 'hug' => 1]);
+        ->and(reactionView($this->ownerUser, $this->post)->reactions)->toBe(['hug' => 1, 'seen' => 1]);
 
     Livewire::actingAs($this->ownerUser)->test(Composer::class)->set('body', 'Only for me.')->set('audience', 'private')->call('publish');
     $mine = Publication::query()->where('body', 'Only for me.')->firstOrFail();

@@ -143,16 +143,18 @@ return [
         'fan_out_chunk' => 500,
     ],
 
-    // The reactions a member can leave on a post, in the order they are offered. This is the one
-    // place to change them: `key` is stored, `label` is shown, `icon` is a name from
-    // components/icon.blade.php. Keys are at most 24 characters. Removing a key does not convert
-    // reactions already stored under it, so they stop being counted; change a key with a migration.
+    // The reactions a member can leave on a post, in the order the picker shows them. This is the
+    // one place to change them. `key` is stored (at most 24 characters), `label` names the emoji for
+    // screen readers and tooltips, `emoji` is all the picker and the counts show. The first entry is
+    // the default: a plain tap on a post reacts with it. Removing a key does not convert reactions
+    // already stored under it, so they stop being counted; change a key with a migration.
     'reactions' => [
-        'seen' => ['label' => 'I see you', 'icon' => 'eye'],
-        'strength' => ['label' => 'Sending strength', 'icon' => 'sun'],
-        'hug' => ['label' => 'Hug', 'icon' => 'heart'],
-        'proud' => ['label' => 'Proud of you', 'icon' => 'sparkles'],
-        'me-too' => ['label' => 'Me too', 'icon' => 'users'],
+        'like' => ['label' => 'Like', 'emoji' => '👍'],
+        'hug' => ['label' => 'Hug', 'emoji' => '🫂'],
+        'strength' => ['label' => 'Sending strength', 'emoji' => '💪'],
+        'proud' => ['label' => 'Proud of you', 'emoji' => '🌟'],
+        'seen' => ['label' => 'I see you', 'emoji' => '👀'],
+        'me-too' => ['label' => 'Me too', 'emoji' => '🙋'],
     ],
 
     'privacy' => [
