@@ -25,6 +25,13 @@
     </div>
     <figcaption class="flex items-start gap-2 border-t border-line/70 px-3.5 py-2.5 text-xs leading-snug text-ink-muted">
         <x-bu::icon name="shield" class="mt-px size-3.5 shrink-0 text-calm-text" />
-        <span>{{ __('Plays from :platform. Nothing loads from :platform until you press play.', ['platform' => $name]) }}</span>
+        <div class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <span>{{ __('Plays from :platform. Nothing loads from :platform until you press play. Opening it there leaves BeU Social.', ['platform' => $name]) }}</span>
+            <a href="{{ $embed->canonicalUrl() }}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex shrink-0 items-center gap-1 self-start font-medium text-calm-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-calm sm:self-auto">
+                {{ __('Open on :platform', ['platform' => $name]) }}<x-bu::icon name="external" class="size-3" />
+                <span class="sr-only">{{ __('(opens in a new tab)') }}</span>
+            </a>
+        </div>
     </figcaption>
 </figure>
