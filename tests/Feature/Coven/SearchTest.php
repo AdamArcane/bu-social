@@ -15,6 +15,7 @@ use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function searchPerson(string $name, string $handle, string $visibility = 'public'): Profile
 {
@@ -210,7 +211,7 @@ it('does not let a plain member or stranger change a group search setting', func
     Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $member->getKey(), 'role' => 'member', 'status' => 'active']);
 
     $this->actingAs($member->user);
-    expect(fn () => app(GroupModeration::class)->setListedInSearch($member->user, $group, false))->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => app(GroupModeration::class)->setListedInSearch($member->user, $group, false))->toThrow(HttpException::class);
     expect($group->refresh()->listed_in_search)->toBeTrue();
 });
 
