@@ -145,22 +145,23 @@ it('opens a post with threaded comments, and old feed links land there', functio
     $this->get(route('bu.post', ['post' => '00000000-0000-0000-0000-000000000000']))->assertNotFound();
 });
 
-it('shares a photo with alt text from the composer', function () {
+it('shares a PNG from the composer without a description', function () {
     Storage::fake('local');
-    $photo = UploadedFile::fake()->image('tea.jpg', 800, 600);
+    $photo = UploadedFile::fake()->image('tea.png', 800, 600);
 
     Livewire::actingAs($this->authorUser)->test(Composer::class)
         ->set('audience', 'public')
-        ->set('photo', $photo)->call('publish')->assertHasErrors('photoAlt')
-        ->set('photoAlt', 'A mug of tea on a windowsill')->call('publish')->assertHasNoErrors()
+        ->set('photo', $photo)
+        ->assertSeeHtml('aria-label="Remove photo"')
+        ->assertDontSeeHtml('wire:model="photoAlt"')
+        ->call('publish')->assertHasNoErrors()
         ->assertSet('photo', null)->assertDispatched('bu-post-published');
 
     $post = Publication::query()->sole();
-    expect($post->photo_alt)->toBe('A mug of tea on a windowsill');
+    expect($post->photo_alt)->toBe('');
     Storage::disk('local')->assertExists($post->photo_path);
 
     Livewire::actingAs($this->viewerUser)->test(Home::class)
-        ->assertSeeHtml('alt="A mug of tea on a windowsill"')
         ->assertSeeHtml(route('bu.post.photo', ['post' => $post->getKey()]));
 });
 

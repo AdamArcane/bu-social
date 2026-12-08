@@ -191,10 +191,10 @@ describe('adding a video to a post', function () {
             ->assertSet('video.video', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')->assertSet('video.link', '')
             ->assertSee('YouTube video')->assertSee('Remove video')
             ->call('removeVideo')
-            ->assertSet('video.video', null)->assertDontSee('YouTube video')->assertSee('Add a video');
+            ->assertSet('video.video', null)->assertDontSee('YouTube video')->assertSeeHtml('aria-label="Attach a photo or video"');
     });
 
-    it('needs words with the video, like a post with a photo needs a description', function () {
+    it('needs a caption for a linked video', function () {
         Livewire::actingAs($this->rowan->user)->test(Composer::class)
             ->set('video.link', VIDEO_LINK)->call('addVideo')->call('publish')
             ->assertHasErrors(['body']);

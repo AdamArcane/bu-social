@@ -7,7 +7,9 @@ namespace bu\Social\Profile;
 use App\Models\User;
 use bu\Social\Support\ImageStore;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
+use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 
@@ -34,12 +36,20 @@ final readonly class DeletedMemberFiles
 
         $thumbnails = [
             ...Publication::withTrashed()->whereIn('author_profile_id', $profiles->clone()->select('id'))->whereNotNull('embed_thumbnail_path')->pluck('embed_thumbnail_path')->all(),
+            ...Publication::withTrashed()->whereIn('author_profile_id', $profiles->clone()->select('id'))->whereNotNull('link_preview_image_path')->pluck('link_preview_image_path')->all(),
             ...Engagement::query()->whereIn('actor_profile_id', $profiles->clone()->select('id'))->whereNotNull('embed_thumbnail_path')->pluck('embed_thumbnail_path')->all(),
         ];
 
-        DB::afterCommit(function () use ($avatars, $photos, $thumbnails): void {
+        $videos = MediaAsset::query()->whereIn('owner_profile_id', $profiles->clone()->select('id'))
+            ->whereIn('id', Publication::withTrashed()->whereNotNull('video_asset_id')->select('video_asset_id'))
+            ->get(['disk', 'path'])->groupBy('disk');
+
+        DB::afterCommit(function () use ($avatars, $photos, $thumbnails, $videos): void {
             $this->images->disk()->delete($avatars);
             $this->images->disk(private: true)->delete([...$photos, ...$thumbnails]);
+            foreach ($videos as $disk => $assets) {
+                Storage::disk($disk)->delete($assets->pluck('path')->all());
+            }
         });
     }
 }
