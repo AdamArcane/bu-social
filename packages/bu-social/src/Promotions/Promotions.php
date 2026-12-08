@@ -14,7 +14,7 @@ final class Promotions
 {
     public static function enabled(): bool
     {
-        return (bool) config('bu.promotions.enabled');
+        return app(PromotionSettings::class)->enabled;
     }
 
     /** @return Collection<int, Campaign> */

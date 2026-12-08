@@ -14,6 +14,7 @@ use bu\Social\Filament\ManageDonations;
 use bu\Social\Filament\Members\MemberResource;
 use bu\Social\Filament\Posts\PostResource;
 use bu\Social\Filament\Promotions\CampaignResource;
+use bu\Social\Filament\Promotions\ManagePromotions;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -63,6 +64,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
                 ManageDonations::class,
+                ManagePromotions::class,
             ])
             ->userMenuItems([
                 'api-tokens' => MenuItem::make()

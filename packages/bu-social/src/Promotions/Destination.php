@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /**
  * Where a campaign may send a member: an absolute https address on an approved host, and nothing
  * else. No username or password, no port other than the default, no whitespace. The host is
- * compared in lower case against config('bu.promotions.hosts') exactly, so a lookalike, a
+ * compared in lower case against PromotionSettings::$hosts exactly, so a lookalike, a
  * subdomain nobody listed, or a punycode twin is refused, and an empty list refuses everything.
  *
  * Checked when a campaign is saved and again every time one is about to be shown.
@@ -89,6 +89,6 @@ final class Destination
     /** @return list<string> */
     private static function approvedHosts(): array
     {
-        return array_values(array_map(self::host(...), (array) config('bu.promotions.hosts')));
+        return array_values(array_map(self::host(...), app(PromotionSettings::class)->hosts));
     }
 }

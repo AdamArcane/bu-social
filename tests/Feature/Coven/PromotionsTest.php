@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use bu\Social\Filament\Promotions\CampaignResource;
+use bu\Social\Filament\Promotions\ManagePromotions;
 use bu\Social\Filament\Promotions\Pages\CreateCampaign;
 use bu\Social\Filament\Promotions\Pages\EditCampaign;
 use bu\Social\Filament\Promotions\Pages\ListCampaigns;
@@ -12,8 +13,10 @@ use bu\Social\Promotions\Campaign;
 use bu\Social\Promotions\CampaignImage;
 use bu\Social\Promotions\CampaignStatus;
 use bu\Social\Promotions\Destination;
+use bu\Social\Promotions\Hosts;
 use bu\Social\Promotions\InvalidDestination;
 use bu\Social\Promotions\Promotions;
+use bu\Social\Promotions\PromotionSettings;
 use bu\Social\Support\Navigation;
 use Database\Seeders\PromotionCampaignsSeeder;
 use Filament\Facades\Filament;
@@ -41,6 +44,19 @@ function promo(array $attributes = []): Campaign
     ]);
 }
 
+/** What a super admin saves on the settings page, as the next request will read it. */
+function promoSettings(array $values): void
+{
+    $settings = app(PromotionSettings::class);
+
+    foreach ($values as $key => $value) {
+        $settings->{$key} = $value;
+    }
+
+    $settings->save();
+    app()->forgetInstance(PromotionSettings::class);
+}
+
 /** A member with a role in a team of their own, the way the admin panel sees them. */
 function promoUserWithRole(?string $role, ?string $email = null): User
 {
@@ -62,19 +78,40 @@ function promoUserWithRole(?string $role, ?string $email = null): User
 
 beforeEach(function () {
     Carbon::setTestNow('2030-01-01 12:00:00');
-    config(['bu.promotions.enabled' => true, 'bu.promotions.hosts' => ['beautifullyuncensored.com', 'www.beautifullyuncensored.com']]);
+    promoSettings(['enabled' => true]);
 });
 
 afterEach(fn () => Carbon::setTestNow());
 
 describe('the switch', function () {
-    it('is off unless the environment turns it on', function () {
-        expect(include base_path('packages/bu-social/config/bu.php'))->promotions->enabled->toBeFalse();
+    it('is off, with only the parent site approved, until a super admin changes it', function () {
+        promoSettings(['enabled' => false]);
+        $fresh = app(PromotionSettings::class);
+
+        expect($fresh->enabled)->toBeFalse()->and(Promotions::enabled())->toBeFalse()
+            ->and($fresh->hosts)->toBe(['beautifullyuncensored.com', 'www.beautifullyuncensored.com']);
+    });
+
+    it('has no environment or config source', function () {
+        expect(config('bu.promotions'))->toBeNull();
+    });
+
+    it('follows the setting on the next render, off and on', function () {
+        promo(['title' => 'Switch me']);
+        $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
+
+        $this->get(route('bu.home'))->assertSee('Switch me');
+
+        promoSettings(['enabled' => false]);
+        $this->get(route('bu.home'))->assertDontSee('Switch me');
+
+        promoSettings(['enabled' => true]);
+        $this->get(route('bu.home'))->assertSee('Switch me');
     });
 
     it('shows nothing at all while off', function () {
         promo(['title' => 'Hidden gem']);
-        config(['bu.promotions.enabled' => false]);
+        promoSettings(['enabled' => false]);
         $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
 
         expect(Promotions::eligible())->toBeEmpty()
@@ -106,9 +143,21 @@ describe('who is eligible', function () {
 
     it('drops a campaign whose address is no longer approved', function () {
         $campaign = promo();
-        config(['bu.promotions.hosts' => []]);
+        promoSettings(['hosts' => []]);
 
         expect(Promotions::eligible())->toBeEmpty()->and(Promotions::find($campaign->id))->toBeNull();
+    });
+
+    it('follows the approved hosts on the next render', function () {
+        $campaign = promo();
+        $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
+        $this->get(route('bu.home'))->assertSee($campaign->title);
+
+        promoSettings(['hosts' => ['elsewhere.example']]);
+        $this->get(route('bu.home'))->assertDontSee($campaign->title);
+
+        promoSettings(['hosts' => ['beautifullyuncensored.com']]);
+        $this->get(route('bu.home'))->assertSee($campaign->title);
     });
 
     it('works out its status from the switch and the dates', function () {
@@ -160,7 +209,7 @@ describe('the address', function () {
     ]);
 
     it('refuses everything when no host is approved', function () {
-        config(['bu.promotions.hosts' => []]);
+        promoSettings(['hosts' => []]);
 
         expect(Destination::problem('https://beautifullyuncensored.com/'))->toContain('none');
     });
@@ -175,7 +224,7 @@ describe('the address', function () {
 
     it('refuses to tag an address that is no longer approved', function () {
         $campaign = promo();
-        config(['bu.promotions.hosts' => []]);
+        promoSettings(['hosts' => []]);
 
         expect(fn () => Destination::tagged($campaign))->toThrow(InvalidDestination::class);
     });
@@ -269,8 +318,8 @@ describe('the Home card', function () {
         match ($reason) {
             'paused' => $campaign->update(['is_active' => false]),
             'expired' => Carbon::setTestNow(now()->addYear()),
-            'host removed' => config(['bu.promotions.hosts' => ['elsewhere.example']]),
-            'switched off' => config(['bu.promotions.enabled' => false]),
+            'host removed' => promoSettings(['hosts' => ['elsewhere.example']]),
+            'switched off' => promoSettings(['enabled' => false]),
             'deleted' => $campaign->delete(),
         };
 
@@ -526,5 +575,93 @@ describe('administration', function () {
                 Livewire::actingAs($user)->test(ListCampaigns::class)->assertForbidden();
             }
         });
+    });
+});
+
+describe('the settings page', function () {
+    beforeEach(function () {
+        $this->super = promoUserWithRole('super_admin');
+        $this->tenant = Team::query()->where('user_id', $this->super->id)->firstOrFail();
+        $this->actingAs($this->super);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::setTenant($this->tenant);
+    });
+
+    it('sits under Community, beside Promotions, for super admins', function () {
+        $this->get(ManagePromotions::getUrl(tenant: $this->tenant))->assertOk()->assertSee('Promotions settings')->assertSee('Show Discover More to members');
+        expect(ManagePromotions::getNavigationGroup())->toBe('Community')->and(ManagePromotions::getNavigationLabel())->toBe('Promotions settings')
+            ->and(ManagePromotions::canAccess())->toBeTrue();
+    });
+
+    it('saves the switch and normalized hosts', function () {
+        promoSettings(['enabled' => false, 'hosts' => []]);
+
+        Livewire::test(ManagePromotions::class)
+            ->fillForm(['enabled' => true, 'hosts' => ['  Example.COM. ', 'www.example.com', 'example.com', 'xn--bcher-kva.example']])
+            ->call('save')->assertHasNoFormErrors();
+
+        app()->forgetInstance(PromotionSettings::class);
+        $saved = app(PromotionSettings::class);
+
+        expect($saved->enabled)->toBeTrue()->and($saved->hosts)->toBe(['example.com', 'www.example.com', 'xn--bcher-kva.example']);
+    });
+
+    it('accepts an empty list, after which every destination is refused', function () {
+        Livewire::test(ManagePromotions::class)->fillForm(['hosts' => []])->call('save')->assertHasNoFormErrors();
+        app()->forgetInstance(PromotionSettings::class);
+
+        expect(app(PromotionSettings::class)->hosts)->toBe([])
+            ->and(Destination::problem('https://beautifullyuncensored.com/'))->toContain('not approved');
+    });
+
+    it('refuses what is not a plain host name', function (string $host) {
+        Livewire::test(ManagePromotions::class)->fillForm(['hosts' => [$host]])->call('save')->assertHasFormErrors(['hosts.0']);
+        app()->forgetInstance(PromotionSettings::class);
+
+        expect(app(PromotionSettings::class)->hosts)->toBe(['beautifullyuncensored.com', 'www.beautifullyuncensored.com']);
+    })->with([
+        'a scheme' => 'https://example.com',
+        'a path' => 'example.com/podcast',
+        'a port' => 'example.com:8443',
+        'userinfo' => 'me@example.com',
+        'a wildcard' => '*.example.com',
+        'no dot' => 'localhost',
+        'an address' => '192.168.0.1',
+        'unicode' => 'bücher.example',
+        'a space' => 'exam ple.com',
+        'a leading hyphen' => '-example.com',
+        'an empty label' => 'example..com',
+        'too long' => str_repeat('a', 64).'.com',
+    ]);
+
+    it('normalizes and checks hosts in one place', function () {
+        expect(Hosts::normalize([' A.com. ', '', 'a.com', 'B.com']))->toBe(['a.com', 'b.com'])
+            ->and(Hosts::problem('Example.com.'))->toBeNull()
+            ->and(Hosts::problem('bücher.example'))->toContain('punycode');
+    });
+
+    it('is closed to everyone else, with or without a team context', function () {
+        $this->member = User::factory()->create(['onboarding_completed_at' => now()]);
+        config(['app.admin_emails' => ['keeper@example.test']]);
+        $others = ['a member' => $this->member, 'an email-listed moderator' => promoUserWithRole(null, 'keeper@example.test'), 'a team admin' => promoUserWithRole('admin')];
+
+        foreach ([false, true] as $noTeam) {
+            foreach ($others as $who => $user) {
+                $noTeam ? app(PermissionRegistrar::class)->setPermissionsTeamId(null) : Filament::setTenant(Team::query()->where('user_id', $user->id)->first() ?? $this->tenant);
+                $this->actingAs($user);
+
+                expect(ManagePromotions::canAccess())->toBeFalse("{$who} reached the settings");
+                $this->get(ManagePromotions::getUrl(tenant: Team::query()->where('user_id', $user->id)->first() ?? $this->tenant))->assertForbidden();
+                Livewire::actingAs($user)->test(ManagePromotions::class)->assertForbidden();
+            }
+        }
+
+        expect(app(PromotionSettings::class)->enabled)->toBeTrue();
+    });
+
+    it('is closed to guests', function () {
+        auth()->logout();
+
+        expect(ManagePromotions::canAccess())->toBeFalse();
     });
 });

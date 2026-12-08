@@ -110,17 +110,6 @@ return [
         ],
     ],
 
-    /*
-     * Discover More: one card in the Home sidebar, and a Discover page on phones, pointing to
-     * projects from the same family. Off until BU_PROMOTIONS_ENABLED is true. A campaign's link is
-     * followed only when its host is listed in `hosts`, exactly (a subdomain needs its own entry).
-     * An empty list approves nothing. Hosts are owned by code, so adding one is a reviewed change.
-     */
-    'promotions' => [
-        'enabled' => (bool) env('BU_PROMOTIONS_ENABLED', false),
-        'hosts' => ['beautifullyuncensored.com', 'www.beautifullyuncensored.com'],
-    ],
-
     'donations' => [
         // An external page that takes the money. Defaults to the Stripe payment links on the Arcane Tech
         // account (any amount, preset $5; and $5 a month). Set the env value empty to turn donations off.

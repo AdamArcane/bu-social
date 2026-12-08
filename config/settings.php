@@ -1,6 +1,7 @@
 <?php
 
 use bu\Social\Donations\DonationSettings;
+use bu\Social\Promotions\PromotionSettings;
 use Liberu\Foundation\Settings\Settings\SiteSettings;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelSettings\SettingsCasts\DataCast;
@@ -18,6 +19,7 @@ return [
     'settings' => [
         SiteSettings::class,
         DonationSettings::class,
+        PromotionSettings::class,
     ],
 
     /*
