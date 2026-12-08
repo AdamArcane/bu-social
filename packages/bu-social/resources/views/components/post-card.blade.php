@@ -64,7 +64,11 @@
             <h2 class="mb-1.5 font-display text-lg leading-snug font-medium text-ink">{{ $post->title }}</h2>
         @endif
         @if (trim($post->body) !== '')
-            <x-bu::prose :text="$post->body" class="text-[1.0625rem] leading-relaxed text-ink" />
+            @if ($linked)
+                <x-bu::post-preview :text="$post->body" class="text-[1.0625rem] leading-relaxed text-ink" />
+            @else
+                <x-bu::prose :text="$post->body" class="text-[1.0625rem] leading-relaxed text-ink" />
+            @endif
         @endif
 
         @if ($post->photoUrl)

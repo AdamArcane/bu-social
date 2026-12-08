@@ -13,7 +13,6 @@ use bu\Social\Encouragement\WarmThoughts;
 use bu\Social\Privacy\Directory;
 use bu\Social\Safety\Mutes;
 use bu\Social\Support\Avatar;
-use bu\Social\Support\Markup;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -44,7 +43,6 @@ final readonly class MixedTimeline
         private ReplyWishes $wishes,
         private WarmThoughts $warmThoughts,
         private Mutes $mutes,
-        private Markup $markup,
     ) {}
 
     /**
@@ -208,7 +206,7 @@ final readonly class MixedTimeline
             groupSlug: (string) $item->community->slug,
             groupName: (string) $item->community->name,
             title: (string) $item->title,
-            excerpt: Str::limit($this->markup->plain((string) $item->body), 220),
+            body: (string) $item->body,
             author: $item->profile,
             authorViewable: isset($viewable[$item->profile_id]),
             isOwn: $item->profile_id === $viewer->getKey(),

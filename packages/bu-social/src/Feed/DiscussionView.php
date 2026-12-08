@@ -16,7 +16,7 @@ final readonly class DiscussionView
         public string $groupSlug,
         public string $groupName,
         public string $title,
-        public string $excerpt,
+        public string $body,
         public Profile $author,
         public bool $authorViewable,
         public bool $isOwn,

@@ -33,8 +33,8 @@
     @if ($item->wish)
         <p class="mt-2"><x-bu::wish-chip :wish="$item->wish" /></p>
     @endif
-    @if ($item->excerpt !== '')
-        <p class="mt-1.5 line-clamp-3 text-[0.975rem] leading-relaxed text-ink-muted">{{ $item->excerpt }}</p>
+    @if (trim($item->body) !== '')
+        <x-bu::post-preview :text="$item->body" class="relative z-10 mt-1.5 text-[0.975rem] leading-relaxed text-ink-muted" />
     @endif
 
     <div class="mt-3.5 flex items-center justify-between gap-3">
