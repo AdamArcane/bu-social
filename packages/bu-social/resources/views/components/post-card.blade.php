@@ -74,6 +74,21 @@
             </figure>
         @endif
 
+        @if ($post->videoUrl)
+            <video src="{{ $post->videoUrl }}" controls playsinline preload="{{ $eager || ! $linked ? 'auto' : 'none' }}"
+                   @if ($linked && ! $eager) x-data x-intersect.once="$el.preload = 'auto'" @endif
+                   aria-label="{{ __('Post video') }}"
+                   class="mt-3 max-h-[32rem] w-full rounded-2xl border border-line/70 bg-surface-sunken"></video>
+        @endif
+
+        @if ($post->embed)
+            <x-bu::video-embed :embed="$post->embed" :thumbnail="$post->embedThumbnailUrl" class="mt-3" />
+        @endif
+
+        @if ($post->linkPreview)
+            <x-bu::link-preview :card="$post->linkPreview" :image="$post->linkPreviewImageUrl" class="mt-3" />
+        @endif
+
         @if ($post->reactions !== [])
             <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="{{ __('Reactions') }}">
                 @foreach ($post->reactions as $key => $count)

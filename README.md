@@ -75,7 +75,7 @@ Polling works without Reverb. To enable WebSockets, give `REVERB_APP_ID`, `REVER
 ## Development
 
 ```bash
-composer validate --strict
+composer validate --strictd
 php artisan test
 vendor/bin/pint --test
 npm run build

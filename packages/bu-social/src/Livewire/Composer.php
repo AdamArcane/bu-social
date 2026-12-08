@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace bu\Social\Livewire;
 
 use bu\Social\Embeds\Embed;
+use bu\Social\Embeds\EmbedParser;
 use bu\Social\Embeds\EmbedThumbnails;
+use bu\Social\Embeds\InvalidEmbed;
+use bu\Social\Embeds\LinkPreviews;
 use bu\Social\Encouragement\ReplyWish;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Feed\Edits;
+use bu\Social\Feed\PostVideos;
 use bu\Social\Livewire\Forms\VideoField;
 use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
@@ -18,15 +22,18 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Actions\CreatePublication;
 use Liberu\SocialNetwork\Publishing\Actions\PublishPublication;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Throwable;
 
@@ -41,7 +48,10 @@ final class Composer extends Component
 
     public string $body = '';
 
-    public ?UploadedFile $photo = null;
+    public bool $expanded = false;
+
+    /** The single photo or video upload, also used by image paste and drop. */
+    public ?TemporaryUploadedFile $photo = null;
 
     public string $photoAlt = '';
 
@@ -56,12 +66,28 @@ final class Composer extends Component
     public ?string $existingPhoto = null;
 
     #[Locked]
+    public ?string $existingVideoUrl = null;
+
+    #[Locked]
     public string $existingAlt = '';
 
     public bool $removeExisting = false;
 
     /** A video from another site, pasted as a link. */
     public VideoField $video;
+
+    /** @var array{url: string, title: string, description: ?string}|null */
+    #[Locked]
+    public ?array $linkPreview = null;
+
+    #[Locked]
+    public ?TemporaryUploadedFile $linkPreviewImage = null;
+
+    #[Locked]
+    public ?string $savedLinkPreviewImage = null;
+
+    #[Locked]
+    public bool $linkPreviewChanged = false;
 
     public function mount(GetProfile $profiles, PrivacySettings $settings, ?string $post = null): void
     {
@@ -75,10 +101,18 @@ final class Composer extends Component
         // Looked up among the writer's own posts: upstream's gate does not check who wrote one.
         $publication = Publication::query()->where('kind', 'post')->where('author_profile_id', $author->getKey())->findOrFail($post);
         $this->editing = (string) $publication->getKey();
+        $this->expanded = true;
         $this->body = (string) $publication->body;
         $this->audience = Level::read((string) $publication->audience)->value;
 
         $this->video->load(Embed::fromModel($publication));
+        $this->linkPreview = LinkPreviews::card($publication);
+        $this->savedLinkPreviewImage = $publication->link_preview_image_path
+            ? route('bu.post.link-preview-image', ['post' => $this->editing]) : null;
+
+        if ($publication->video_asset_id !== null && MediaAsset::query()->whereKey($publication->video_asset_id)->exists()) {
+            $this->existingVideoUrl = route('bu.post.video', ['post' => $this->editing]);
+        }
 
         if ($publication->photo_path !== null) {
             $this->existingPhoto = route('bu.post.photo', ['post' => $this->editing]);
@@ -95,25 +129,37 @@ final class Composer extends Component
 
     private const GIF_KB = 8192;
 
-    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images, EmbedThumbnails $thumbnails): void
+    public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images, EmbedThumbnails $thumbnails, PostVideos $videos): void
     {
         $this->validateInput();
 
         $author = $profiles->forUser((int) auth()->id());
         $attributes = ['kind' => 'post', 'audience' => $this->audience, 'body' => $this->body];
 
-        $path = $this->storedPhoto($images);
         $embed = $this->video->embed();
-        $thumbnail = $thumbnails->fetch($embed);
+        $path = $videoPath = $thumbnail = $link = null;
 
         try {
-            DB::transaction(function () use ($author, $attributes, $path, $embed, $thumbnail, $create, $publish, $wishes): void {
+            $videoPath = $this->storedVideo($videos);
+            $path = $this->storedPhoto($images);
+            $thumbnail = $thumbnails->fetch($embed);
+            $link = $this->storedLinkPreview($images);
+            DB::transaction(function () use ($author, $attributes, $path, $videoPath, $embed, $thumbnail, $link, $create, $publish, $wishes, $videos): void {
                 $post = $path === null
                     ? $create->handle($author, $attributes)
                     : $create->withPhoto($author, $attributes, $path, $this->photoAlt);
 
+                if ($videoPath !== null) {
+                    $asset = $videos->register($author, $videoPath, $this->photo);
+                    $post->forceFill(['video_asset_id' => $asset->getKey()])->save();
+                }
+
                 if ($embed !== null) {
                     $post->forceFill(Embed::columns($embed, $thumbnail))->save();
+                }
+
+                if ($link !== null) {
+                    $post->forceFill($link)->save();
                 }
 
                 $publish->handle($author, $post);
@@ -122,35 +168,38 @@ final class Composer extends Component
                 $wishes->set(ReplyWishes::POST, (string) $post->getKey(), Level::read($this->audience) === Level::OnlyMe ? null : ReplyWish::tryFromInput($this->wish));
             });
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                $images->disk(private: true)->delete($path);
-            }
-
+            $this->discardUploads($images, $path, $videoPath, $link['link_preview_image_path'] ?? null);
             $thumbnails->forget($thumbnail);
 
             throw $exception;
         }
 
         // The audience stays as chosen, so a run of posts to the same people needs one choice.
-        $this->reset('body', 'photo', 'photoAlt', 'wish');
+        $this->reset('body', 'photo', 'photoAlt', 'wish', 'linkPreview', 'linkPreviewImage', 'linkPreviewChanged');
         $this->video->reset();
         $this->dispatch('bu-post-published');
     }
 
     /** Save the changes to the post being edited, then go back to it. Nobody is told. */
-    public function update(GetProfile $profiles, Edits $edits, ImageStore $images): void
+    public function update(GetProfile $profiles, Edits $edits, ImageStore $images, PostVideos $videos): void
     {
         $post = $this->editing ?? abort(404);
         $this->validateInput();
 
-        $path = $this->storedPhoto($images);
+        $author = $profiles->forUser((int) auth()->id());
+        $path = $videoPath = $link = null;
 
         try {
-            $edits->post($profiles->forUser((int) auth()->id()), $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting, $this->video->embed());
+            $videoPath = $this->storedVideo($videos);
+            $path = $this->storedPhoto($images);
+
+            $link = $this->storedLinkPreview($images);
+            DB::transaction(function () use ($author, $post, $path, $videoPath, $link, $edits, $videos): void {
+                $asset = $videoPath === null ? null : $videos->register($author, $videoPath, $this->photo);
+                $edits->post($author, $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting, $this->video->embed(), $asset, $link);
+            });
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                $images->disk(private: true)->delete($path);
-            }
+            $this->discardUploads($images, $path, $videoPath, $link['link_preview_image_path'] ?? null);
 
             throw $exception;
         }
@@ -158,32 +207,51 @@ final class Composer extends Component
         $this->redirectRoute('bu.post', ['post' => $post], navigate: true);
     }
 
+    private function discardUploads(ImageStore $images, ?string ...$paths): void
+    {
+        foreach (array_filter($paths) as $path) {
+            rescue(fn () => $images->disk(private: true)->delete($path));
+        }
+    }
+
+    private function storedVideo(PostVideos $videos): ?string
+    {
+        return PostVideos::accepts($this->photo) ? $videos->store($this->photo) : null;
+    }
+
     private function validateInput(): void
     {
+        $this->expanded = true;
         $this->body = trim($this->body);
         $this->photoAlt = trim($this->photoAlt);
         $hasPhoto = $this->hasPhoto();
+        $videoUpload = PostVideos::accepts($this->photo);
+        $hasVideo = $videoUpload || $this->video->video !== null
+            || ($this->photo === null && ! $this->removeExisting && $this->existingVideoUrl !== null);
 
         $this->validate([
             'body' => [$hasPhoto ? 'nullable' : 'required', 'string', 'max:'.$this->maxLength()],
             'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
-            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
-            'photoAlt' => [$hasPhoto ? 'required' : 'nullable', 'string', 'max:500'],
+            'photo' => $videoUpload
+                ? ['bail', 'required', 'file', 'mimetypes:video/*', 'max:'.PostVideos::MAX_KB]
+                : ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
+            'photoAlt' => ['nullable', 'string', 'max:500'],
             'wish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [
-            'body.required' => __('Write something first.'),
+            'body.required' => $hasVideo ? __('Add a caption for your video.') : __('Write something first.'),
             'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
-            'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
-            'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
-            'photo.max' => self::tooBig(),
-            'photoAlt.required' => __('Describe the photo in a few words, so everyone can enjoy it.'),
+            'photo.image' => __('Choose a JPEG, PNG, WebP, GIF, or video file.'),
+            'photo.mimetypes' => __('Choose a JPEG, PNG, WebP, GIF, or video file.'),
+            'photo.max' => $videoUpload ? __('Videos can be up to 12 MB.') : self::tooBig(),
         ]);
     }
 
     /** A photo is chosen, or an edited post keeps the one it has. */
     private function hasPhoto(): bool
     {
-        return $this->photo !== null || ($this->existingPhoto !== null && ! $this->removeExisting);
+        return $this->photo !== null
+            ? ! PostVideos::accepts($this->photo)
+            : $this->existingPhoto !== null && ! $this->removeExisting;
     }
 
     /**
@@ -192,7 +260,7 @@ final class Composer extends Component
      */
     private function storedPhoto(ImageStore $images): ?string
     {
-        if ($this->photo === null) {
+        if ($this->photo === null || PostVideos::accepts($this->photo)) {
             return null;
         }
 
@@ -213,6 +281,70 @@ final class Composer extends Component
         return __('That file is too big. Photos can be up to 5 MB, and GIFs up to 8 MB.');
     }
 
+    public function attachExternalLink(string $url, EmbedParser $parser, LinkPreviews $previews): void
+    {
+        $this->expanded = true;
+        $url = trim($url);
+        $this->resetValidation('externalLink');
+
+        if (strlen($url) > 2048) {
+            return;
+        }
+
+        try {
+            $embed = $parser->parse($url);
+        } catch (InvalidEmbed) {
+            $embed = null;
+        }
+
+        if ($embed !== null) {
+            $this->video->load($embed);
+
+            return;
+        }
+
+        $result = RateLimiter::attempt('composer-link:'.auth()->id(), 12, fn () => $previews->resolve($url), 60);
+        if (! is_array($result)) {
+            $this->addError('externalLink', __('A preview is unavailable for that link.'));
+
+            return;
+        }
+
+        if (isset($result['upload'])) {
+            $this->photo = $result['upload'];
+            $this->updatedPhoto();
+
+            return;
+        }
+
+        $this->linkPreview = $result['card'];
+        $this->linkPreviewImage = $result['image'];
+        $this->linkPreviewChanged = true;
+    }
+
+    public function removeLinkPreview(): void
+    {
+        $this->reset('linkPreview', 'linkPreviewImage');
+        $this->linkPreviewChanged = true;
+    }
+
+    /** @return array{link_preview_url: ?string, link_preview_title: ?string, link_preview_description: ?string, link_preview_image_path: ?string}|null */
+    private function storedLinkPreview(ImageStore $images): ?array
+    {
+        if (! $this->linkPreviewChanged) {
+            return null;
+        }
+
+        return [
+            'link_preview_url' => $this->linkPreview['url'] ?? null,
+            'link_preview_title' => $this->linkPreview['title'] ?? null,
+            'link_preview_description' => $this->linkPreview['description'] ?? null,
+            'link_preview_image_path' => $this->linkPreviewImage === null
+                ? null
+                : $images->store($this->linkPreviewImage, 'link-previews', 'photo', private: true),
+        ];
+    }
+
     public function addVideo(): void
     {
         $this->video->add();
@@ -223,10 +355,23 @@ final class Composer extends Component
         $this->video->load(null);
     }
 
-    /** Drop the photo just chosen; with none chosen, drop the one the edited post has. */
+    public function updatedPhoto(): void
+    {
+        $this->expanded = true;
+
+        if ($this->existingPhoto !== null) {
+            $this->photoAlt = '';
+        }
+
+        $this->resetValidation(['photo', 'photoAlt']);
+    }
+
+    /** Drop the selected upload, or the saved attachment when nothing new is selected. */
     public function removePhoto(): void
     {
-        $this->removeExisting = $this->photo === null && $this->existingPhoto !== null;
+        if ($this->photo === null) {
+            $this->removeExisting = $this->existingPhoto !== null || $this->existingVideoUrl !== null;
+        }
         $this->reset('photo');
         $this->photoAlt = $this->existingPhoto !== null && ! $this->removeExisting ? $this->existingAlt : '';
         $this->resetValidation(['photo', 'photoAlt']);
@@ -247,7 +392,13 @@ final class Composer extends Component
             'maxLength' => $this->maxLength(),
             'editing' => $this->editing !== null,
             'previewUrl' => $this->previewUrl(),
+            'videoPreviewUrl' => $this->videoPreviewUrl(),
+            'uploadedVideoName' => PostVideos::accepts($this->photo) && ! $this->getErrorBag()->has('photo')
+                ? $this->photo->getClientOriginalName() : null,
             'embed' => $this->video->embed(),
+            'linkPreviewImageUrl' => $this->linkPreviewChanged
+                ? $this->linkPreviewImage?->temporaryUrl()
+                : $this->savedLinkPreviewImage,
         ]);
     }
 
@@ -255,10 +406,25 @@ final class Composer extends Component
     private function previewUrl(): ?string
     {
         if ($this->photo !== null && ! $this->getErrorBag()->has('photo')) {
-            return $this->photo->temporaryUrl();
+            if (PostVideos::accepts($this->photo)) {
+                return null;
+            }
+
+            if ($this->photo->isPreviewable()) {
+                return $this->photo->temporaryUrl();
+            }
         }
 
         return $this->removeExisting ? null : $this->existingPhoto;
+    }
+
+    private function videoPreviewUrl(): ?string
+    {
+        if ($this->photo !== null && ! $this->getErrorBag()->has('photo')) {
+            return PostVideos::accepts($this->photo) && $this->photo->isPreviewable() ? $this->photo->temporaryUrl() : null;
+        }
+
+        return $this->removeExisting ? null : $this->existingVideoUrl;
     }
 
     /** @return array<string, array{label: string, hint: string, icon: string}> */

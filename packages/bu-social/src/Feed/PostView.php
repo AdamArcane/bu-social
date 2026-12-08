@@ -37,6 +37,10 @@ final readonly class PostView
         public ?CarbonInterface $editedAt = null,
         public ?Embed $embed = null,
         public ?string $embedThumbnailUrl = null,
+        public ?string $videoUrl = null,
+        /** @var array{url: string, title: string, description: ?string}|null */
+        public ?array $linkPreview = null,
+        public ?string $linkPreviewImageUrl = null,
     ) {}
 
     public function initials(): string

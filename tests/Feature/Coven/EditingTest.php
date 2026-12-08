@@ -209,11 +209,12 @@ describe('the photo on an edited post', function () {
         Storage::disk('local')->assertExists($path);
     });
 
-    it('still asks for a description of a photo it keeps', function () {
+    it('keeps the existing photo description when the post text is edited', function () {
         $post = editPhotoPost($this->rowan);
 
         Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->set('photoAlt', '  ')->call('update')->assertHasErrors(['photoAlt' => 'required']);
+            ->assertDontSeeHtml('wire:model="photoAlt"')
+            ->set('body', 'Updated text')->call('update')->assertHasNoErrors();
 
         expect($post->refresh()->photo_alt)->toBe('A first photo');
     });

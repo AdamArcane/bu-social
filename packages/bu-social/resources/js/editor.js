@@ -196,6 +196,27 @@ export default function registerEditor(Alpine) {
                 event.preventDefault();
             }
         };
+        const onPaste = (event) => {
+            const clipboard = event.clipboardData;
+            if (event.defaultPrevented || !clipboard || clipboard.files.length) {
+                return;
+            }
+
+            event.preventDefault();
+            ensureParagraph(el);
+
+            const text = clipboard.getData('text/plain');
+            const available = Math.max(0, room());
+            insertPlain(text.slice(0, available));
+            push();
+
+            const url = text.trim();
+            if (el.hasAttribute('data-preview-links') && text.length <= available
+                && url.length <= 2048 && /^https?:\/\/[^\s]+$/i.test(url)) {
+                wire.attachExternalLink(url);
+            }
+        };
+
         const onKeydown = (event) => {
             if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.isComposing) {
                 return;
@@ -214,11 +235,13 @@ export default function registerEditor(Alpine) {
         el.addEventListener('input', onInput);
         el.addEventListener('compositionend', onCompositionEnd);
         el.addEventListener('beforeinput', onBeforeInput);
+        el.addEventListener('paste', onPaste);
         el.addEventListener('keydown', onKeydown);
         cleanup(() => {
             el.removeEventListener('input', onInput);
             el.removeEventListener('compositionend', onCompositionEnd);
             el.removeEventListener('beforeinput', onBeforeInput);
+            el.removeEventListener('paste', onPaste);
             el.removeEventListener('keydown', onKeydown);
         });
 

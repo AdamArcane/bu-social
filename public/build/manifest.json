@@ -1,19 +1,4 @@
 {
-  "../../node_modules/laravel-echo/dist/echo.js": {
-    "file": "assets/echo-pVs5u8hc.js",
-    "name": "echo",
-    "src": "../../node_modules/laravel-echo/dist/echo.js",
-    "isDynamicEntry": true
-  },
-  "../../node_modules/pusher-js/dist/web/pusher.js": {
-    "file": "assets/pusher-CuqOCtkG.js",
-    "name": "pusher",
-    "src": "../../node_modules/pusher-js/dist/web/pusher.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "packages/bu-social/resources/js/bu.js"
-    ]
-  },
   "_fonts-DVc2bFbY.css": {
     "file": "assets/fonts-DVc2bFbY.css",
     "src": "_fonts-DVc2bFbY.css"
@@ -81,7 +66,7 @@
     "isDynamicEntry": true
   },
   "node_modules/pusher-js/dist/web/pusher.js": {
-    "file": "assets/pusher-C4AiSIti.js",
+    "file": "assets/pusher-nzk06KvK.js",
     "name": "pusher",
     "src": "node_modules/pusher-js/dist/web/pusher.js",
     "isDynamicEntry": true,
@@ -90,7 +75,7 @@
     ]
   },
   "packages/bu-social/resources/css/bu.css": {
-    "file": "assets/bu-CTWYQaJd.css",
+    "file": "assets/bu-BtDS2vSo.css",
     "name": "bu",
     "names": [
       "bu.css"
@@ -99,17 +84,17 @@
     "isEntry": true
   },
   "packages/bu-social/resources/js/bu.js": {
-    "file": "assets/bu-AiGfiL9r.js",
+    "file": "assets/bu-DHh23wit.js",
     "name": "bu",
     "src": "packages/bu-social/resources/js/bu.js",
     "isEntry": true,
     "dynamicImports": [
-      "../../node_modules/laravel-echo/dist/echo.js",
-      "../../node_modules/pusher-js/dist/web/pusher.js"
+      "node_modules/laravel-echo/dist/echo.js",
+      "node_modules/pusher-js/dist/web/pusher.js"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BU9PVk0i.css",
+    "file": "assets/app-DdjxHQ0Z.css",
     "name": "app",
     "names": [
       "app.css"
