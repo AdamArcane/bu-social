@@ -102,7 +102,7 @@ it('lists a discussion in its group, and in the Home feed, as plain words', func
 });
 
 it('renders the formatting bar beside every place a post is written', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml("x-image-drop=\"'photo'\"")->assertSeeHtml('contenteditable="true"')->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
+    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml("x-image-drop=\"'photo'\"")->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
     Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])->assertSeeHtml("buFormatBar('draft-body')");
 });
 
@@ -164,4 +164,23 @@ it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
 
 it('names GIFs on the visible attach button, because keyboard GIF pickers are not available in Chrome on Android yet', function () {
     Livewire::actingAs($this->user)->test(Composer::class)->assertSee('Photo or GIF')->assertSeeHtml('image/gif');
+});
+
+it('offers one Photo or GIF control, with no second GIF button or keyboard GIF field', function () {
+    Livewire::actingAs($this->user)->test(Composer::class)
+        ->assertSee('Photo or GIF')
+        ->assertDontSee('Add a GIF from your keyboard')->assertDontSeeHtml('contenteditable="true"');
+});
+
+it('starts a new post collapsed to one entry line that opens the whole composer', function () {
+    Livewire::actingAs($this->user)->test(Composer::class)
+        ->assertSeeHtml('open: false')
+        ->assertSeeHtml('x-show="! open"')->assertSeeHtml('x-on:click="focusComposer()"')
+        ->assertSeeHtml('x-show="open"')->assertSee('What is on your mind today?');
+});
+
+it('opens a post being edited already expanded', function () {
+    $post = richPublish($this->user, 'Worth editing');
+
+    Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSeeHtml('open: true');
 });
