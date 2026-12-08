@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace bu\Social\Livewire;
 
-use App\Support\StarterGroupAccess;
 use bu\Social\Encouragement\CheckIns;
 use bu\Social\Encouragement\Feeling;
 use bu\Social\Feed\MixedTimeline;
@@ -127,9 +126,6 @@ final class Home extends Component
             'filters' => ['all' => __('Everything'), 'people' => __('People'), 'groups' => __('Groups')],
             'newCap' => $this->newCap(),
             'pollSeconds' => ClientConfig::pollSeconds('feed'),
-            'joinedGroups' => StarterGroupAccess::groups()
-                ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
-                ->orderBy('name')->get(['id', 'slug', 'name', 'icon_path']),
         ])->layout('bu::layouts.app', ['title' => __('Home')]);
     }
 

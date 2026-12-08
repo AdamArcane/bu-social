@@ -5,6 +5,7 @@
     $directory = Navigation::directory();
     $directoryActive = collect($directory)->flatMap(fn ($group) => $group['items'])->contains('active', true);
     $brand = config('bu.brand.name');
+    $joinedGroups = Navigation::joinedGroups();
     $live = app(\bu\Social\Live\ClientConfig::class)->for(auth()->user());
 @endphp
 <!DOCTYPE html>
@@ -51,16 +52,49 @@
         </div>
     </header>
 
+    {{-- Desktop: one bar across the top. Logo, search, then the member's own places. --}}
+    <header class="sticky top-0 z-30 hidden h-16 border-b border-line/70 bg-canvas/85 backdrop-blur-md lg:block">
+        <div class="mx-auto grid h-full max-w-[1180px] grid-cols-[1fr_minmax(0,26rem)_1fr] items-center gap-6 px-6">
+            <x-bu::brand class="justify-self-start" />
+
+            @livewire('bu::search', ['variant' => 'rail'])
+
+            <div class="flex items-center justify-end gap-1">
+                @foreach ($more as $item)
+                    <a href="{{ route($item['route']) }}"
+                       @if ($item['active']) aria-current="page" @endif
+                       @class([
+                           'relative inline-flex size-10 items-center justify-center rounded-full transition-colors duration-200',
+                           'bg-surface text-ink shadow-soft' => $item['active'],
+                           'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $item['active'],
+                       ])>
+                        <x-bu::icon :name="$item['icon']" class="size-[1.3rem]" />
+                        <x-bu::live-count :live="$item['live']" :count="$item['count']" :label="$item['label']" variant="dot" />
+                    </a>
+                @endforeach
+                @if ($directory !== [])
+                    <button type="button" x-data="{ sheetOpen: false }"
+                            x-on:click="$dispatch('bu-more', { opener: $el })"
+                            x-on:bu-more-state.window="sheetOpen = $event.detail.open"
+                            aria-haspopup="dialog" x-bind:aria-expanded="sheetOpen"
+                            @class([
+                                'relative inline-flex size-10 items-center justify-center rounded-full transition-colors duration-200',
+                                'bg-surface text-ink shadow-soft' => $directoryActive,
+                                'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $directoryActive,
+                            ])>
+                        <x-bu::icon name="grid" class="size-[1.3rem]" />
+                        <span class="sr-only">{{ __('More') }}</span>
+                    </button>
+                @endif
+                <x-bu::account-menu placement="down" class="ml-1" />
+            </div>
+        </div>
+    </header>
+
     <div class="mx-auto flex max-w-[1180px] justify-center gap-10 px-0 sm:px-6">
         {{-- Desktop: left rail. --}}
-        <aside class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col py-7 lg:flex" aria-label="{{ __('Primary') }}">
-            <x-bu::brand class="px-3" />
-
-            <div class="mt-8">
-                @livewire('bu::search', ['variant' => 'rail'])
-            </div>
-
-            <nav class="mt-6 flex flex-col gap-1">
+        <aside class="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col py-6 lg:flex" aria-label="{{ __('Primary') }}">
+            <nav class="flex flex-col gap-1">
                 @foreach ($nav as $item)
                     <a href="{{ route($item['route']) }}" wire:navigate
                        @if ($item['active']) aria-current="page" @endif
@@ -73,43 +107,33 @@
                         {{ $item['label'] }}
                     </a>
                 @endforeach
-
-                @if ($more !== [])
-                    <span class="mx-4 my-2 h-px bg-line/80" aria-hidden="true"></span>
-                    @foreach ($more as $item)
-                        <a href="{{ route($item['route']) }}"
-                           @if ($item['active']) aria-current="page" @endif
-                           @class([
-                               'group flex items-center gap-3.5 rounded-full px-4 py-2.5 text-[0.95rem] transition-colors duration-200',
-                               'bg-surface font-medium text-ink shadow-soft' => $item['active'],
-                               'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $item['active'],
-                           ])>
-                            <x-bu::icon :name="$item['icon']" @class(['size-5', 'text-calm-text' => $item['active']]) />
-                            <span class="flex-1">{{ $item['label'] }}</span>
-                            <x-bu::live-count :live="$item['live']" :count="$item['count']" :label="$item['label']" variant="pill" />
-                        </a>
-                    @endforeach
-                @endif
-
-                @if ($directory !== [])
-                    <button type="button" x-data="{ sheetOpen: false }"
-                            x-on:click="$dispatch('bu-more', { opener: $el })"
-                            x-on:bu-more-state.window="sheetOpen = $event.detail.open"
-                            aria-haspopup="dialog" x-bind:aria-expanded="sheetOpen"
-                            @class([
-                                'group flex items-center gap-3.5 rounded-full px-4 py-2.5 text-left text-[0.95rem] transition-colors duration-200',
-                                'bg-surface font-medium text-ink shadow-soft' => $directoryActive,
-                                'text-ink-muted hover:bg-surface-sunken/70 hover:text-ink' => ! $directoryActive,
-                            ])>
-                        <x-bu::icon name="grid" @class(['size-5', 'text-calm-text' => $directoryActive]) />
-                        {{ __('More') }}
-                    </button>
-                @endif
             </nav>
 
             <x-bu::compose-trigger variant="rail" />
 
-            <x-bu::account-menu placement="up" class="mt-auto" />
+            <section class="mt-8 flex min-h-0 flex-1 flex-col" aria-labelledby="your-groups-heading">
+                <h2 id="your-groups-heading" class="px-4 text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{{ __('Your groups') }}</h2>
+                @if ($joinedGroups->isEmpty())
+                    <p class="mt-2 px-4 text-sm leading-relaxed text-ink-muted">{{ __('Join a group and its discussions will show up in your feed.') }}</p>
+                @else
+                    <ul class="mt-2 min-h-0 space-y-0.5 overflow-y-auto overscroll-contain">
+                        @foreach ($joinedGroups as $joined)
+                            @php($style = \bu\Social\Support\GroupStyle::for($joined->slug, $joined->icon_path))
+                            <li>
+                                <a href="{{ route('bu.groups.show', ['group' => $joined->slug]) }}" wire:navigate
+                                   @if (request()->route('group') === $joined->slug) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-full px-4 py-1.5 text-sm text-ink-muted transition-colors duration-200 hover:bg-surface-sunken/70 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink">
+                                    <x-bu::group-tile :style="$style" glyph="size-3.5" class="size-7 rounded-full" />
+                                    <span class="truncate">{{ $joined->name }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                <a href="{{ route('bu.groups') }}" wire:navigate class="mt-3 inline-flex shrink-0 items-center gap-1.5 px-4 text-sm font-medium text-calm-text hover:underline hover:underline-offset-4">
+                    {{ __('Find a group') }} <span aria-hidden="true">&rarr;</span>
+                </a>
+            </section>
         </aside>
 
         <main id="main" tabindex="-1" class="w-full max-w-[600px] min-w-0 pb-28 lg:pb-16 focus:outline-none">

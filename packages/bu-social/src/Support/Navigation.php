@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace bu\Social\Support;
 
+use App\Support\StarterGroupAccess;
 use bu\Social\Donations\Donations;
 use bu\Social\Messaging\Inbox;
 use bu\Social\Promotions\Promotions;
@@ -11,6 +12,8 @@ use bu\Social\Safety\Moderators;
 use bu\Social\Safety\Report;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 use Liberu\SocialNetwork\Notifications\Filament\Pages\Notifications;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
@@ -56,6 +59,20 @@ final class Navigation
         $items[] = ['label' => __('Messages'), 'route' => 'bu.messages', 'icon' => 'message', 'also' => ['bu.messages.*'], 'count' => self::unreadMessages(), 'live' => 'messages'];
 
         return self::resolve($items);
+    }
+
+    /**
+     * The groups the signed-in member has joined, for the desktop rail, alphabetical.
+     *
+     * @return Collection<int, Model>
+     */
+    public static function joinedGroups(): Collection
+    {
+        $viewer = app(GetProfile::class)->forUser((int) auth()->id());
+
+        return StarterGroupAccess::groups()
+            ->whereIn('id', StarterGroupAccess::memberships($viewer)->where('status', 'active')->select('community_id'))
+            ->orderBy('name')->get(['id', 'slug', 'name', 'icon_path']);
     }
 
     /**
