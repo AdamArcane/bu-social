@@ -6,6 +6,7 @@ namespace bu\Social\Livewire;
 
 use bu\Social\Encouragement\ReplyWish;
 use bu\Social\Encouragement\ReplyWishes;
+use bu\Social\Feed\Edits;
 use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
@@ -20,13 +21,16 @@ use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Actions\CreatePublication;
 use Liberu\SocialNetwork\Publishing\Actions\PublishPublication;
+use Liberu\SocialNetwork\Publishing\Models\Publication;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Throwable;
 
 /**
  * bu's post composer. Drives the upstream publishing actions; it replaces the
- * module composer rather than editing it.
+ * module composer rather than editing it. Given a post of the writer's own it edits that post
+ * instead, with the same rules for the words, the audience and the photo's description.
  */
 final class Composer extends Component
 {
@@ -40,9 +44,39 @@ final class Composer extends Component
 
     public string $audience = 'friends';
 
-    public function mount(GetProfile $profiles, PrivacySettings $settings): void
+    /** The post being edited, when this is not a new one. */
+    #[Locked]
+    public ?string $editing = null;
+
+    /** Where the edited post's current photo is shown from, and what describes it. */
+    #[Locked]
+    public ?string $existingPhoto = null;
+
+    #[Locked]
+    public string $existingAlt = '';
+
+    public bool $removeExisting = false;
+
+    public function mount(GetProfile $profiles, PrivacySettings $settings, ?string $post = null): void
     {
-        $this->audience = $settings->postDefault($profiles->forUser((int) auth()->id()))->value;
+        $author = $profiles->forUser((int) auth()->id());
+        $this->audience = $settings->postDefault($author)->value;
+
+        if ($post === null) {
+            return;
+        }
+
+        // Looked up among the writer's own posts: upstream's gate does not check who wrote one.
+        $publication = Publication::query()->where('kind', 'post')->where('author_profile_id', $author->getKey())->findOrFail($post);
+        $this->editing = (string) $publication->getKey();
+        $this->body = (string) $publication->body;
+        $this->audience = Level::read((string) $publication->audience)->value;
+
+        if ($publication->photo_path !== null) {
+            $this->existingPhoto = route('bu.post.photo', ['post' => $this->editing]);
+            $this->existingAlt = (string) $publication->photo_alt;
+            $this->photoAlt = $this->existingAlt;
+        }
     }
 
     /** How the writer would like people to respond: a ReplyWish value, or null for no preference. */
@@ -55,36 +89,12 @@ final class Composer extends Component
 
     public function publish(GetProfile $profiles, CreatePublication $create, PublishPublication $publish, ReplyWishes $wishes, ImageStore $images): void
     {
-        $this->body = trim($this->body);
-        $this->photoAlt = trim($this->photoAlt);
-
-        $this->validate([
-            'body' => [$this->photo === null ? 'required' : 'nullable', 'string', 'max:'.$this->maxLength()],
-            'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
-            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
-            'photoAlt' => ['required_with:photo', 'string', 'max:500'],
-            'wish' => ['nullable', Rule::enum(ReplyWish::class)],
-        ], [
-            'body.required' => __('Write something first.'),
-            'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
-            'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
-            'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
-            'photo.max' => self::tooBig(),
-            'photoAlt.required_with' => __('Describe the photo in a few words, so everyone can enjoy it.'),
-        ]);
+        $this->validateInput();
 
         $author = $profiles->forUser((int) auth()->id());
         $attributes = ['kind' => 'post', 'audience' => $this->audience, 'body' => $this->body];
 
-        // Resized and re-encoded, then kept on the private disk: the photo route serves it
-        // only to people the post is for. The upload itself is never kept.
-        $path = null;
-        if ($this->photo !== null) {
-            $path = $images->store($this->photo, 'following-photos', 'photo', private: true, keepAnimation: true);
-            if ($path === null) {
-                throw ValidationException::withMessages(['photo' => __('The photo could not be saved. Try again.')]);
-            }
-        }
+        $path = $this->storedPhoto($images);
 
         try {
             DB::transaction(function () use ($author, $attributes, $path, $create, $publish, $wishes): void {
@@ -110,6 +120,69 @@ final class Composer extends Component
         $this->dispatch('bu-post-published');
     }
 
+    /** Save the changes to the post being edited, then go back to it. Nobody is told. */
+    public function update(GetProfile $profiles, Edits $edits, ImageStore $images): void
+    {
+        $post = $this->editing ?? abort(404);
+        $this->validateInput();
+
+        $path = $this->storedPhoto($images);
+
+        try {
+            $edits->post($profiles->forUser((int) auth()->id()), $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting);
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                $images->disk(private: true)->delete($path);
+            }
+
+            throw $exception;
+        }
+
+        $this->redirectRoute('bu.post', ['post' => $post], navigate: true);
+    }
+
+    private function validateInput(): void
+    {
+        $this->body = trim($this->body);
+        $this->photoAlt = trim($this->photoAlt);
+        $hasPhoto = $this->hasPhoto();
+
+        $this->validate([
+            'body' => [$hasPhoto ? 'nullable' : 'required', 'string', 'max:'.$this->maxLength()],
+            'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
+            'photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
+            'photoAlt' => [$hasPhoto ? 'required' : 'nullable', 'string', 'max:500'],
+            'wish' => ['nullable', Rule::enum(ReplyWish::class)],
+        ], [
+            'body.required' => __('Write something first.'),
+            'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
+            'photo.image' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
+            'photo.mimetypes' => __('That file is not a photo we can show. Try a JPEG, PNG, WebP or GIF.'),
+            'photo.max' => self::tooBig(),
+            'photoAlt.required' => __('Describe the photo in a few words, so everyone can enjoy it.'),
+        ]);
+    }
+
+    /** A photo is chosen, or an edited post keeps the one it has. */
+    private function hasPhoto(): bool
+    {
+        return $this->photo !== null || ($this->existingPhoto !== null && ! $this->removeExisting);
+    }
+
+    /**
+     * Resized and re-encoded, then kept on the private disk: the photo route serves it
+     * only to people the post is for. The upload itself is never kept.
+     */
+    private function storedPhoto(ImageStore $images): ?string
+    {
+        if ($this->photo === null) {
+            return null;
+        }
+
+        return $images->store($this->photo, 'following-photos', 'photo', private: true, keepAnimation: true)
+            ?? throw ValidationException::withMessages(['photo' => __('The photo could not be saved. Try again.')]);
+    }
+
     /** Still photos are shrunk and re-encoded, so they stay at 5 MB; only a GIF may go up to 8. */
     private function photoWithinItsLimit(string $attribute, mixed $photo, Closure $fail): void
     {
@@ -123,9 +196,12 @@ final class Composer extends Component
         return __('That file is too big. Photos can be up to 5 MB, and GIFs up to 8 MB.');
     }
 
+    /** Drop the photo just chosen; with none chosen, drop the one the edited post has. */
     public function removePhoto(): void
     {
-        $this->reset('photo', 'photoAlt');
+        $this->removeExisting = $this->photo === null && $this->existingPhoto !== null;
+        $this->reset('photo');
+        $this->photoAlt = $this->existingPhoto !== null && ! $this->removeExisting ? $this->existingAlt : '';
         $this->resetValidation(['photo', 'photoAlt']);
     }
 
@@ -142,7 +218,19 @@ final class Composer extends Component
             'audiences' => $audiences,
             'privacyUrl' => Route::has('bu.privacy') ? route('bu.privacy') : null,
             'maxLength' => $this->maxLength(),
+            'editing' => $this->editing !== null,
+            'previewUrl' => $this->previewUrl(),
         ]);
+    }
+
+    /** What the writer sees as the photo: the one just chosen, else the one the edited post keeps. */
+    private function previewUrl(): ?string
+    {
+        if ($this->photo !== null && ! $this->getErrorBag()->has('photo')) {
+            return $this->photo->temporaryUrl();
+        }
+
+        return $this->removeExisting ? null : $this->existingPhoto;
     }
 
     /** @return array<string, array{label: string, hint: string, icon: string}> */

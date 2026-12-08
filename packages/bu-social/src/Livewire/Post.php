@@ -6,6 +6,7 @@ namespace bu\Social\Livewire;
 
 use bu\Social\Encouragement\ReplyWish;
 use bu\Social\Encouragement\ReplyWishes;
+use bu\Social\Feed\Edits;
 use bu\Social\Feed\MixedTimeline;
 use bu\Social\Feed\PostInteractions;
 use bu\Social\Feed\PostView;
@@ -35,6 +36,12 @@ final class Post extends Component
     public string $reply = '';
 
     public ?string $replyTo = null;
+
+    /** The comment or reply being edited in place, and its words so far. */
+    #[Locked]
+    public ?string $editingComment = null;
+
+    public string $editBody = '';
 
     public function mount(string $post): void
     {
@@ -79,6 +86,31 @@ final class Post extends Component
         $this->replyTo = null;
     }
 
+    public function startEditing(string $commentId, Edits $edits): void
+    {
+        abort_unless(Str::isUuid($commentId), 404);
+
+        $this->editBody = (string) $edits->ownComment($this->viewer(), $this->post, $commentId)->body;
+        $this->editingComment = $commentId;
+        $this->resetValidation('editBody');
+    }
+
+    public function cancelEditing(): void
+    {
+        $this->reset('editingComment', 'editBody');
+    }
+
+    /** Saves quietly: no one is notified that a comment changed. */
+    public function saveEdit(Edits $edits): void
+    {
+        $commentId = $this->editingComment ?? abort(404);
+        $this->editBody = trim($this->editBody);
+        $data = $this->validate(['editBody' => ['required', 'string', 'max:'.$this->commentLimit()]], [], ['editBody' => 'comment']);
+
+        $edits->comment($this->viewer(), $this->post, $commentId, $data['editBody']);
+        $this->cancelEditing();
+    }
+
     public function postReply(PostInteractions $interact): void
     {
         $viewer = $this->viewer();
@@ -87,7 +119,7 @@ final class Post extends Component
         $this->reply = trim($this->reply);
         $this->replyTo = $this->replyTo ?: null;
         $data = $this->validate([
-            'reply' => ['required', 'string', 'max:'.min(2000, (int) config('social-network-engagement.comment_max_length', 10000))],
+            'reply' => ['required', 'string', 'max:'.$this->commentLimit()],
             'replyTo' => ['nullable', 'uuid'],
         ], [], ['reply' => 'comment']);
 
@@ -139,6 +171,11 @@ final class Post extends Component
             'replyingTo' => $replyingTo,
             'wishes' => ReplyWish::cases(),
         ])->layout('bu::layouts.app', ['title' => $post->authorName]);
+    }
+
+    private function commentLimit(): int
+    {
+        return min(2000, (int) config('social-network-engagement.comment_max_length', 10000));
     }
 
     private function view(): ?PostView

@@ -14,6 +14,7 @@ use bu\Social\Support\Avatar;
 use bu\Social\Support\Markup;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -155,6 +156,7 @@ final readonly class MixedTimeline
                 wish: $post->audience === 'private' ? null : ($wishes[$id] ?? null),
                 warmSent: isset($warmSent[$id]),
                 warmFrom: $warmFrom[$id] ?? [],
+                editedAt: $post->edited_at ? Carbon::parse($post->edited_at) : null,
             );
         })->values();
     }
