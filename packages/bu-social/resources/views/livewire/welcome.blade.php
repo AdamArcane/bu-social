@@ -123,7 +123,7 @@
             @php
                 $principles = [
                     ['icon' => 'home', 'tint' => 'bg-calm-soft text-calm-text', 'title' => __('Nothing is ranked'), 'body' => __('Your feed is simply newest first. No algorithm decides what you see, and nothing is built to keep you scrolling.')],
-                    ['icon' => 'heart', 'tint' => 'bg-warm-soft text-warm-text', 'title' => __('Kindness first'), 'body' => __('Encourage, listen, disagree gently. Likes are a way of saying thank you, not a scoreboard.')],
+                    ['icon' => 'heart', 'tint' => 'bg-warm-soft text-warm-text', 'title' => __('Kindness first'), 'body' => __('Encourage, listen, disagree gently. Reactions are a way of saying thank you, not a scoreboard.')],
                     ['icon' => 'users', 'tint' => 'bg-surface-sunken text-ink-muted', 'title' => __('Small rooms, real talk'), 'body' => __('Groups are where the conversations happen. Join a few that feel right, and leave quietly whenever you like.')],
                     ['icon' => 'shield', 'tint' => 'bg-calm-soft text-calm-text', 'title' => __('You decide what you see'), 'body' => __('You can mute or block anyone, and report anything that worries you. Nobody is told.')],
                 ];

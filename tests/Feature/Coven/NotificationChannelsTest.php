@@ -74,7 +74,7 @@ describe('what a member has chosen', function () {
         $all = $this->prefs->all((string) $this->owner->getKey());
 
         expect($all['friend_request'])->toBe(['in_app' => true, 'email' => false, 'push' => false])
-            ->and($all['likes'])->toBe(['in_app' => true]);
+            ->and($all['reactions'])->toBe(['in_app' => true]);
     });
 
     it('remembers a choice, and never lets likes leave the app', function () {
@@ -82,8 +82,8 @@ describe('what a member has chosen', function () {
         $this->prefs->set($id, Kind::Comments, Channel::Email, true);
 
         expect($this->prefs->enabled($id, Kind::Comments, Channel::Email))->toBeTrue()
-            ->and($this->prefs->enabled($id, Kind::Likes, Channel::Email))->toBeFalse()
-            ->and(fn () => $this->prefs->set($id, Kind::Likes, Channel::Email, true))->toThrow(InvalidArgumentException::class);
+            ->and($this->prefs->enabled($id, Kind::Reactions, Channel::Email))->toBeFalse()
+            ->and(fn () => $this->prefs->set($id, Kind::Reactions, Channel::Email, true))->toThrow(InvalidArgumentException::class);
     });
 });
 
@@ -233,7 +233,7 @@ describe('the settings page', function () {
 
     it('saves each switch as it moves', function () {
         Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)
-            ->assertSee('Friend requests')->assertSee('Likes')
+            ->assertSee('Friend requests')->assertSee('Reactions')
             ->set('choices.comments.email', true)->set('choices.friend_request.in_app', false);
 
         $id = (string) $this->owner->getKey();
@@ -245,7 +245,7 @@ describe('the settings page', function () {
     it('refuses a switch that does not exist', function () {
         $page = Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class);
 
-        expect(fn () => $page->set('choices.likes.email', true))->toThrow(InvalidArgumentException::class);
+        expect(fn () => $page->set('choices.reactions.email', true))->toThrow(InvalidArgumentException::class);
     });
 
     it('says push is not set up when there are no keys, and offers no push switches', function () {
@@ -257,7 +257,7 @@ describe('the settings page', function () {
         ncConfigurePush();
 
         Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)
-            ->assertSeeHtml('buPush')->assertSeeHtml('choice-comments-push')->assertDontSeeHtml('choice-likes-push');
+            ->assertSeeHtml('buPush')->assertSeeHtml('choice-comments-push')->assertDontSeeHtml('choice-reactions-push');
     });
 
     it('registers a device, turning push on for the first one only', function () {
@@ -268,7 +268,7 @@ describe('the settings page', function () {
         $page = Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)->call('subscribePush', $subscription);
         expect(app(PushSubscriptions::class)->any($id))->toBeTrue()
             ->and($this->prefs->enabled($id, Kind::Comments, Channel::Push))->toBeTrue()
-            ->and($this->prefs->enabled($id, Kind::Likes, Channel::Push))->toBeFalse();
+            ->and($this->prefs->enabled($id, Kind::Reactions, Channel::Push))->toBeFalse();
 
         $page->set('choices.comments.push', false)->call('subscribePush', [...$subscription, 'endpoint' => 'https://push.example.test/other']);
         expect($this->prefs->enabled($id, Kind::Comments, Channel::Push))->toBeFalse()

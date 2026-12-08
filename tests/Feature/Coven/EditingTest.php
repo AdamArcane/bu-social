@@ -176,7 +176,7 @@ describe('editing a post', function () {
         $post = editPostBy($this->rowan, 'Quiet change');
         editComment($this->ash, $post, 'I like this');
         $this->actingAs($this->ash->user);
-        app(PostInteractions::class)->like($this->ash, $post->id, true);
+        app(PostInteractions::class)->react($this->ash, $post->id, 'seen');
         SocialNotification::query()->delete();
 
         Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])->set('body', 'Quiet change, edited')->call('update');

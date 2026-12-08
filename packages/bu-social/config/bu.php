@@ -143,6 +143,18 @@ return [
         'fan_out_chunk' => 500,
     ],
 
+    // The reactions a member can leave on a post, in the order they are offered. This is the one
+    // place to change them: `key` is stored, `label` is shown, `icon` is a name from
+    // components/icon.blade.php. Keys are at most 24 characters. Removing a key does not convert
+    // reactions already stored under it, so they stop being counted; change a key with a migration.
+    'reactions' => [
+        'seen' => ['label' => 'I see you', 'icon' => 'eye'],
+        'strength' => ['label' => 'Sending strength', 'icon' => 'sun'],
+        'hug' => ['label' => 'Hug', 'icon' => 'heart'],
+        'proud' => ['label' => 'Proud of you', 'icon' => 'sparkles'],
+        'me-too' => ['label' => 'Me too', 'icon' => 'users'],
+    ],
+
     'privacy' => [
         // The audience a new member's posts start with, until they choose their own default.
         'post_default' => 'friends',

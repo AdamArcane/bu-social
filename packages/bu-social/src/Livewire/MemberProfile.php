@@ -119,10 +119,10 @@ final class MemberProfile extends Component
         $this->limit += $this->pageSize();
     }
 
-    public function toggleLike(string $postId, bool $like, PostInteractions $interact): void
+    public function react(string $postId, ?string $reaction, PostInteractions $interact): void
     {
         try {
-            $interact->like($this->profiles()[0], $postId, $like);
+            $interact->react($this->profiles()[0], $postId, $reaction);
         } catch (ModelNotFoundException) {
             abort(404);
         } catch (InvalidArgumentException) {
@@ -230,7 +230,7 @@ final class MemberProfile extends Component
             'circleFull' => $circle->count($viewer) >= Circle::limit(),
             'posts' => $posts['items'],
             'hasMore' => $posts['hasMore'],
-            'canLike' => Gate::allows('social-network.engagement.create', [$viewer]),
+            'canReact' => Gate::allows('social-network.engagement.create', [$viewer]),
             'messageUrl' => ! $isOwn && Route::has('bu.messages.new.to') && app(Messenger::class)->canMessage($viewer, $profile)
                 ? route('bu.messages.new.to', ['handle' => $profile->handle])
                 : null,
