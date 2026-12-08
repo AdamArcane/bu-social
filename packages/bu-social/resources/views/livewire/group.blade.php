@@ -192,7 +192,7 @@
                             <p class="mt-1.5"><x-bu::wish-chip :wish="$wishes[(string) $item->getKey()]" /></p>
                         @endif
                         @if (trim($item->body) !== '')
-                            <x-bu::post-preview :text="$item->body" class="relative z-10 mt-1 text-[0.95rem] leading-relaxed text-ink-muted" />
+                            <x-bu::post-preview :text="$item->body" plain class="relative z-10 mt-1 text-[0.95rem] leading-relaxed text-ink-muted" />
                         @endif
                         <div class="relative z-10 mt-3 flex items-center justify-between gap-3">
                             <x-bu::author :profile="$item->profile" :viewable="isset($viewableAuthors[$item->profile_id])" :time="$item->created_at" :is-you="$item->profile_id === $viewerId" />

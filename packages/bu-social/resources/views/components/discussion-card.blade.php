@@ -34,7 +34,7 @@
         <p class="mt-2"><x-bu::wish-chip :wish="$item->wish" /></p>
     @endif
     @if (trim($item->body) !== '')
-        <x-bu::post-preview :text="$item->body" class="relative z-10 mt-1.5 text-[0.975rem] leading-relaxed text-ink-muted" />
+        <x-bu::post-preview :text="$item->body" plain class="relative z-10 mt-1.5 text-[0.975rem] leading-relaxed text-ink-muted" />
     @endif
 
     <div class="mt-3.5 flex items-center justify-between gap-3">
