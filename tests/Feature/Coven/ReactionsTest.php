@@ -48,7 +48,7 @@ beforeEach(function () {
 it('offers the configured set with Like first, as the default', function () {
     $reactions = config('bu.reactions');
 
-    expect(array_keys($reactions))->toBe(['like', 'hug', 'strength', 'proud', 'seen', 'me-too'])
+    expect(array_keys($reactions))->toBe(['like', 'hug', 'strength', 'proud', 'seen', 'me-too', 'laugh', 'sad'])
         ->and(config('social-network-engagement.reaction_types'))->toBe(array_keys($reactions));
 
     foreach ($reactions as $reaction) {

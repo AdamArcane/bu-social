@@ -153,8 +153,10 @@ return [
         'hug' => ['label' => 'Hug', 'emoji' => '🫂'],
         'strength' => ['label' => 'Sending strength', 'emoji' => '💪'],
         'proud' => ['label' => 'Proud of you', 'emoji' => '🌟'],
-        'seen' => ['label' => 'I see you', 'emoji' => '👀'],
+        'seen' => ['label' => 'I see you', 'emoji' => '🫶'],
         'me-too' => ['label' => 'Me too', 'emoji' => '🙋'],
+        'laugh' => ['label' => 'Haha', 'emoji' => '😂'],
+        'sad' => ['label' => 'Sad', 'emoji' => '😢'],
     ],
 
     'privacy' => [

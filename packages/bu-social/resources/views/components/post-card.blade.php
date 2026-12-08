@@ -116,11 +116,11 @@
                          x-transition:leave="transition duration-100 ease-in motion-reduce:transition-none" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
                          x-on:keydown.arrow-right.prevent="move(1)" x-on:keydown.arrow-left.prevent="move(-1)"
                          x-on:keydown.home.prevent="focusEdge(false)" x-on:keydown.end.prevent="focusEdge(true)"
-                         class="absolute bottom-full left-0 z-20 mb-1 flex w-max gap-0.5 rounded-full border border-line bg-surface p-1 shadow-soft">
+                         class="absolute bottom-full left-0 z-20 mb-1 flex w-max gap-0 sm:gap-0.5 rounded-full border border-line bg-surface p-1 shadow-soft">
                         @foreach ($reactions as $key => $reaction)
                             <button type="button" data-key="{{ $key }}" aria-label="{{ __($reaction['label']) }}" title="{{ __($reaction['label']) }}"
                                     aria-pressed="{{ $post->myReaction === $key ? 'true' : 'false' }}" x-on:click="choose('{{ $key }}')"
-                                    class="grid size-11 place-items-center rounded-full text-[1.6rem] leading-none transition duration-150 hover:scale-125 hover:bg-surface-sunken focus-visible:scale-125 focus-visible:bg-surface-sunken motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:focus-visible:scale-100 {{ $post->myReaction === $key ? 'bg-warm-soft' : '' }}">
+                                    class="grid size-10 sm:size-11 place-items-center rounded-full text-[1.6rem] leading-none transition duration-150 hover:scale-125 hover:bg-surface-sunken focus-visible:scale-125 focus-visible:bg-surface-sunken motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:focus-visible:scale-100 {{ $post->myReaction === $key ? 'bg-warm-soft' : '' }}">
                                 <span aria-hidden="true">{{ $reaction['emoji'] }}</span>
                             </button>
                         @endforeach
