@@ -83,17 +83,17 @@ it('marks a new member on their profile and in People, but not an established on
     BU_newcomer('Old Hand', 'old_hand', now()->subDays(30));
     $this->actingAs(buMember('Robin Ash'));
 
-    $this->get(route('bu.profile', ['handle' => 'rowan_moon']))->assertOk()->assertSeeHtml('uppercase">New</span>');
-    $this->get(route('bu.profile', ['handle' => 'old_hand']))->assertOk()->assertDontSeeHtml('uppercase">New</span>');
+    $this->get(route('bu.profile', ['handle' => 'rowan_moon']))->assertOk()->assertSee('>New</span>', false);
+    $this->get(route('bu.profile', ['handle' => 'old_hand']))->assertOk()->assertDontSee('>New</span>', false);
 
-    Livewire::test(People::class)->set('query', 'rowan')->assertSeeHtml('uppercase">New</span>');
-    Livewire::test(People::class)->set('query', 'old hand')->assertDontSeeHtml('uppercase">New</span>');
-    Livewire::test(People::class)->set('query', 'robin')->assertDontSeeHtml('uppercase">New</span>');
+    Livewire::test(People::class)->set('query', 'rowan')->assertSee('>New</span>', false);
+    Livewire::test(People::class)->set('query', 'old hand')->assertDontSee('>New</span>', false);
+    Livewire::test(People::class)->set('query', 'robin')->assertDontSee('>New</span>', false);
 });
 
 it('keeps the New chip off profiles whose details the viewer may not see', function () {
     BU_newcomer('Quiet Quill', 'quiet_quill', visibility: 'private');
     $this->actingAs(buMember());
 
-    $this->get(route('bu.profile', ['handle' => 'quiet_quill']))->assertOk()->assertDontSeeHtml('uppercase">New</span>');
+    $this->get(route('bu.profile', ['handle' => 'quiet_quill']))->assertOk()->assertDontSee('>New</span>', false);
 });
