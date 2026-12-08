@@ -22,7 +22,7 @@ function searchPerson(string $name, string $handle, string $visibility = 'public
 function searchGroup(string $name, string $visibility = 'public'): Community
 {
     $owner = searchPerson('Owner '.Str::random(6), 'owner'.Str::lower(Str::random(6)));
-    $group = new Community;
+    $group = new Community();
     $group->forceFill(['id' => (string) Str::uuid(), 'owner_profile_id' => $owner->getKey(), 'name' => $name, 'slug' => Str::slug($name), 'description' => 'A room.', 'visibility' => $visibility, 'managed' => true])->save();
 
     return $group;
