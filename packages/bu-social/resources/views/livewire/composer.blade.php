@@ -30,9 +30,11 @@
         </div>
 
         <div class="min-w-0 flex-1">
-            <x-bu::editor :id="$uid.'-body'" model="body" x-ref="body"
+            <x-bu::format-bar :for="$uid.'-body'" class="mb-2 border-b border-line/70 pb-1.5" />
+
+            <x-bu::editor :id="$uid.'-body'" model="body" :value="$body" x-ref="body"
                           :label="__('What would you like to share?')" :placeholder="__('What is on your mind today?')" :max="$maxLength"
-                          x-on:input="length = $el.textContent.length"
+                          x-on:editor-changed="length = $wire.body.length"
                           x-image-drop="'photo'"
                           x-on:keydown.meta.enter.prevent="$wire.{{ $action }}()"
                           x-on:keydown.ctrl.enter.prevent="$wire.{{ $action }}()"
@@ -42,8 +44,6 @@
             @error('body')
                 <p id="{{ $uid }}-error" role="alert" class="mt-1 text-sm text-warm-text">{{ $message }}</p>
             @enderror
-
-            <x-bu::format-bar :for="$uid.'-body'" class="mt-1.5" />
 
             {{-- Photo preview and its description. --}}
             <div wire:loading.flex wire:target="photo" class="mt-3 h-24 items-center justify-center gap-2 rounded-2xl bg-surface-sunken/60 text-sm text-ink-muted">

@@ -19,10 +19,10 @@
                         @error('draftTitle') <p id="edit-title-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <x-bu::editor id="edit-body" model="draftBody" :label="__('Post')" placeholder="" :max="5000"
+                        <x-bu::format-bar for="edit-body" class="mb-1.5 px-1" />
+                        <x-bu::editor id="edit-body" model="draftBody" :value="$draftBody" :label="__('Post')" placeholder="" :max="5000"
                                       class="max-h-[60vh] min-h-44 resize-y overflow-y-auto rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-[1rem] leading-relaxed text-ink focus:border-calm focus:ring-2 focus:ring-calm/25 focus:outline-none" />
                         @error('draftBody') <p id="edit-body-error" role="alert" class="mt-1 px-1 text-sm text-warm-text">{{ $message }}</p> @enderror
-                        <x-bu::format-bar for="edit-body" class="mt-1.5 px-1" />
                     </div>
                     <x-bu::wish-picker model="draftWish" id="edit-wish" class="px-1" />
                     <div class="flex items-center justify-end gap-2">

@@ -1,8 +1,8 @@
-@props(['id', 'model', 'label', 'placeholder', 'max'])
-{{-- The post editor: plain text (Markdown) in a contenteditable, bound to the Livewire property `model`. A textarea cannot take the GIFs and stickers a phone keyboard offers; this can. wire:ignore keeps Livewire from morphing away what is typed. --}}
-<div {{ $attributes->class('block cursor-text break-words whitespace-pre-wrap empty:before:text-ink-faint empty:before:content-[attr(data-placeholder)]') }}
+@props(['id', 'model', 'label', 'placeholder', 'max', 'value' => ''])
+{{-- The post editor: the member's writing shown as formatting, never as Markdown, in a contenteditable bound to the Livewire property `model`. It opens with the server's rendering of `value`, the property's Markdown. A textarea cannot take the GIFs and stickers a phone keyboard offers; this can. wire:ignore keeps Livewire from morphing away what is typed. --}}
+<div {{ $attributes->class('bu-prose block cursor-text empty:before:text-ink-faint empty:before:content-[attr(data-placeholder)]') }}
      id="{{ $id }}"
-     contenteditable="plaintext-only"
+     contenteditable="true"
      role="textbox"
      aria-multiline="true"
      aria-label="{{ $label }}"
@@ -11,4 +11,4 @@
      autocapitalize="sentences"
      enterkeyhint="enter"
      wire:ignore
-     x-plain-editor="@js($model)"></div>
+     x-rich-editor="@js($model)">{{ app(\bu\Social\Support\Markup::class)->html($value) }}</div>
