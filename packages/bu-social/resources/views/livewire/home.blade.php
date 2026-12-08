@@ -108,29 +108,6 @@
         </ul>
     </section>
 
-    <section class="rounded-card border border-line bg-surface p-5 shadow-soft" aria-labelledby="your-groups-heading">
-        <h2 id="your-groups-heading" class="text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{{ __('Your groups') }}</h2>
-        @if ($joinedGroups->isEmpty())
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">{{ __('Join a group and its discussions will show up in your feed.') }}</p>
-        @else
-            <ul class="mt-3 space-y-1">
-                @foreach ($joinedGroups->take(5) as $joined)
-                    @php($style = \bu\Social\Support\GroupStyle::for($joined->slug, $joined->icon_path))
-                    <li>
-                        <a href="{{ route('bu.groups.show', ['group' => $joined->slug]) }}" wire:navigate
-                           class="-mx-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70">
-                            <x-bu::group-tile :style="$style" glyph="size-3.5" class="size-7 rounded-full" />
-                            <span class="truncate">{{ $joined->name }}</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-        <a href="{{ route('bu.groups') }}" wire:navigate class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-calm-text hover:underline hover:underline-offset-4">
-            {{ $joinedGroups->count() > 5 ? __('Show all :count groups', ['count' => $joinedGroups->count()]) : __('Find a group') }} <span aria-hidden="true">&rarr;</span>
-        </a>
-    </section>
-
     @if (\bu\Social\Promotions\Promotions::enabled())
         @livewire('bu::discover-more')
     @endif
