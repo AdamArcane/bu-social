@@ -1,4 +1,4 @@
-@props(['comment', 'editing' => false, 'size' => 'comment'])
+@props(['comment', 'editing' => false, 'size' => 'comment', 'embed' => null])
 {{-- A comment's words, or the inline editor for them when its writer is changing it. --}}
 @if ($editing)
     <form wire:submit="saveEdit" class="mt-2 sm:pl-[2.6rem]" x-data>
@@ -9,6 +9,7 @@
         @error('editBody')
             <p role="alert" class="pt-1 text-sm text-warm-text">{{ $message }}</p>
         @enderror
+        <x-bu::video-field class="mt-2" id="edit-video" model="editVideo" add="addEditVideo" remove="removeEditVideo" :embed="$embed" />
         <div class="mt-2 flex items-center gap-2">
             <button type="button" wire:click="cancelEditing" class="ml-auto rounded-full px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">{{ __('Cancel') }}</button>
             <button type="submit" x-bind:disabled="$wire.editBody.trim() === ''" wire:loading.attr="disabled" wire:target="saveEdit"
@@ -20,4 +21,7 @@
     </form>
 @else
     <x-bu::prose :text="$comment->body" :class="'mt-2 leading-relaxed text-ink sm:pl-[2.6rem] '.($size === 'reply' ? 'text-[0.96rem]' : 'text-[0.98rem]')" />
+    @if ($stored = \bu\Social\Embeds\Embed::fromModel($comment))
+        <x-bu::video-embed :embed="$stored" :thumbnail="$comment->embed_thumbnail_path ? route('bu.comment.video-thumbnail', ['comment' => $comment->getKey()]) : null" class="mt-3 sm:ml-[2.6rem]" />
+    @endif
 @endif

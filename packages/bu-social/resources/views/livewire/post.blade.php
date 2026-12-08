@@ -40,7 +40,7 @@
                     @foreach ($comments as $comment)
                         <li wire:key="comment-{{ $comment->getKey() }}" class="animate-settle rounded-card border border-line/70 bg-surface px-4 py-3.5 sm:px-5">
                             <x-bu::author :profile="$comment->actor" :viewable="isset($viewableAuthors[$comment->actor_profile_id])" :time="$comment->created_at" :is-you="$comment->actor_profile_id === $viewerId" :edited="$comment->edited_at ? \Illuminate\Support\Carbon::parse($comment->edited_at) : null" />
-                            <x-bu::comment-body :comment="$comment" :editing="$editingComment === $comment->getKey()" />
+                            <x-bu::comment-body :comment="$comment" :editing="$editingComment === $comment->getKey()" :embed="$editEmbed" />
                             @if ($canComment && $editingComment !== $comment->getKey())
                                 <div class="mt-1.5 flex items-center gap-1 sm:pl-[2.1rem]">
                                     <button type="button" wire:click="replyToComment('{{ $comment->getKey() }}')"
@@ -61,7 +61,7 @@
                                     @foreach ($replies[$comment->getKey()] as $answer)
                                         <li wire:key="reply-{{ $answer->getKey() }}" class="animate-settle">
                                             <x-bu::author :profile="$answer->actor" :viewable="isset($viewableAuthors[$answer->actor_profile_id])" :time="$answer->created_at" :is-you="$answer->actor_profile_id === $viewerId" :edited="$answer->edited_at ? \Illuminate\Support\Carbon::parse($answer->edited_at) : null" />
-                                            <x-bu::comment-body :comment="$answer" size="reply" :editing="$editingComment === $answer->getKey()" />
+                                            <x-bu::comment-body :comment="$answer" size="reply" :editing="$editingComment === $answer->getKey()" :embed="$editEmbed" />
                                             @if ($canComment && $answer->actor_profile_id === $viewerId && $editingComment !== $answer->getKey())
                                                 <div class="mt-1 sm:pl-[2.1rem]">
                                                     <button type="button" wire:click="startEditing('{{ $answer->getKey() }}')"
@@ -87,7 +87,7 @@
                             <button type="button" wire:click="cancelReplyTo" class="rounded-full px-3 py-1 text-xs font-medium transition-colors hover:bg-surface/70">{{ __('Cancel') }}</button>
                         </div>
                     @endif
-                    <x-bu::reply-form :label="$replyingTo ? __('Write a reply') : __('Write a comment')"
+                    <x-bu::reply-form :embed="$replyEmbed" :label="$replyingTo ? __('Write a reply') : __('Write a comment')"
                                          :placeholder="$replyingTo ? __('Add something kind or useful…') : ($item->wish?->replyPrompt() ?? __('Say something kind…'))" />
                 </div>
             @endif

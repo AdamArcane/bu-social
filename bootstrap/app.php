@@ -1,5 +1,6 @@
 <?php
 
+use bu\Social\Http\Middleware\ContentSecurityPolicy;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->appendToGroup('web', [SetLocale::class, SecurityHeaders::class, EnsureNotSuspended::class]);
+        $middleware->appendToGroup('web', [SetLocale::class, SecurityHeaders::class, ContentSecurityPolicy::class, EnsureNotSuspended::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

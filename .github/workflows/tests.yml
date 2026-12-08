@@ -51,7 +51,7 @@ jobs:
         run: composer audit --locked
 
       - name: JavaScript tests
-        run: node --test tests/Js
+        run: npm test
 
       - name: Check formatting
         run: vendor/bin/pint --test app packages tests

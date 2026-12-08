@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace bu\Social\Feed;
 
+use bu\Social\Embeds\Embed;
+use bu\Social\Embeds\EmbedThumbnails;
 use bu\Social\Support\ImageStore;
 use Illuminate\Support\Facades\DB;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
+use Throwable;
 
 /**
  * An author changing their own post or comment. Only the current text is kept, with the time it
@@ -18,32 +21,35 @@ use Liberu\SocialNetwork\Publishing\Models\Publication;
  */
 final readonly class Edits
 {
-    public function __construct(private ImageStore $images) {}
+    public function __construct(private ImageStore $images, private EmbedThumbnails $thumbnails) {}
 
     /**
      * @param  string|null  $newPhoto  the stored path of a replacement photo
      * @param  bool  $removePhoto  drop the photo (ignored when a replacement is given)
+     * @param  Embed|null  $embed  the video the post has afterwards: null for none, the current one to keep it
      */
-    public function post(Profile $author, string $postId, string $body, string $audience, ?string $photoAlt, ?string $newPhoto = null, bool $removePhoto = false): Publication
+    public function post(Profile $author, string $postId, string $body, string $audience, ?string $photoAlt, ?string $newPhoto = null, bool $removePhoto = false, ?Embed $embed = null): Publication
     {
         $post = Publication::query()->where('kind', 'post')->where('author_profile_id', $author->getKey())->findOrFail($postId);
         $oldPhoto = $post->photo_path;
         $replaced = $newPhoto !== null;
         $keepsPhoto = $replaced || ($oldPhoto !== null && ! $removePhoto);
+        $oldThumbnail = $post->embed_thumbnail_path;
 
         $post->forceFill([
             'body' => $body,
             'audience' => $audience,
             'photo_path' => $keepsPhoto ? ($newPhoto ?? $oldPhoto) : null,
             'photo_alt' => $keepsPhoto ? $photoAlt : null,
+            ...$this->thumbnails->columnsFor($post, $embed),
         ]);
 
         // Moving a post to other people is not editing its words, so it does not say "edited".
-        if ($post->isDirty(['body', 'photo_path', 'photo_alt'])) {
+        if ($post->isDirty(['body', 'photo_path', 'photo_alt', 'embed_platform', 'embed_id', 'embed_hash'])) {
             $post->forceFill(['edited_at' => now()]);
         }
 
-        DB::transaction(fn () => $post->save());
+        $this->save($post, $oldThumbnail);
 
         if ($oldPhoto !== null && $oldPhoto !== $post->photo_path) {
             $this->images->disk(private: true)->delete($oldPhoto);
@@ -62,17 +68,42 @@ final readonly class Edits
         return $comment;
     }
 
-    /** Change the words of a comment or reply the author wrote on the given post. */
-    public function comment(Profile $author, string $postId, string $commentId, string $body): Engagement
+    /**
+     * Change the words, and the video, of a comment or reply the author wrote on the given post.
+     *
+     * @param  Embed|null  $embed  the video it has afterwards: null for none, the current one to keep it
+     */
+    public function comment(Profile $author, string $postId, string $commentId, string $body, ?Embed $embed = null): Engagement
     {
-        $comment = $this->ownComment($author, $postId, $commentId)->forceFill(['body' => $body]);
+        $comment = $this->ownComment($author, $postId, $commentId);
+        $oldThumbnail = $comment->embed_thumbnail_path;
+        $comment->forceFill(['body' => $body, ...$this->thumbnails->columnsFor($comment, $embed)]);
 
-        if ($comment->isDirty('body')) {
+        if ($comment->isDirty(['body', 'embed_platform', 'embed_id', 'embed_hash'])) {
             $comment->forceFill(['edited_at' => now()]);
         }
 
-        $comment->save();
+        $this->save($comment, $oldThumbnail);
 
         return $comment;
+    }
+
+    /**
+     * Saves, then removes the thumbnail the change replaced. A save that fails removes the one
+     * that was fetched for it instead, so no file is left that nothing points at.
+     */
+    private function save(Publication|Engagement $model, ?string $oldThumbnail): void
+    {
+        $newThumbnail = $model->embed_thumbnail_path;
+
+        try {
+            DB::transaction(fn () => $model->save());
+        } catch (Throwable $exception) {
+            $this->thumbnails->forget($newThumbnail === $oldThumbnail ? null : $newThumbnail);
+
+            throw $exception;
+        }
+
+        $this->thumbnails->forget($newThumbnail === $oldThumbnail ? null : $oldThumbnail);
     }
 }

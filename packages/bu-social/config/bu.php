@@ -46,7 +46,7 @@ return [
         'email' => env('BU_CONTACT_EMAIL', 'contact@beusocial.com'),
     ],
     'legal' => [
-        'updated' => '2026-12-07',
+        'updated' => '2026-12-08',
         'minimum_age' => 16,
     ],
 
@@ -87,6 +87,29 @@ return [
      * keep it running. Nothing about donating appears anywhere until a URL is set, here or by an
      * administrator under Admin > Settings > Donations (which wins over this file).
      */
+    /*
+     * Videos from other sites. The one allowlist: a pasted link is accepted only when its host is
+     * listed here, exactly (youtube.com.example.com is not youtube.com), and only these two
+     * platforms are understood. The embed itself is always built from the platform and the video
+     * id, never from the pasted address. `embed_host` is where the player loads from, and is the
+     * only place the Content-Security-Policy lets a page frame. `thumbnail_host` is the one host a
+     * thumbnail is fetched from, once, when the post is saved; visitors never contact it.
+     */
+    'embeds' => [
+        'youtube' => [
+            'name' => 'YouTube',
+            'hosts' => ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com', 'www.youtube-nocookie.com'],
+            'embed_host' => 'www.youtube-nocookie.com',
+            'thumbnail_host' => 'i.ytimg.com',
+        ],
+        'vimeo' => [
+            'name' => 'Vimeo',
+            'hosts' => ['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'],
+            'embed_host' => 'player.vimeo.com',
+            'thumbnail_host' => 'i.vimeocdn.com',
+        ],
+    ],
+
     'donations' => [
         // An external page that takes the money. Defaults to the Stripe payment links on the Arcane Tech
         // account (any amount, preset $5; and $5 a month). Set the env value empty to turn donations off.

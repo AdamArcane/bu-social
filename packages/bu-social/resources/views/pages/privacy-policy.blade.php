@@ -35,6 +35,7 @@
         <ul>
             <li>{{ __('Our hosting provider, which stores the site and its database.') }}</li>
             <li>{{ __('Cloudflare, which stores uploaded photos. Photos inside posts are kept private and are served only to the people the post is for.') }}</li>
+            <li>{{ __('YouTube or Vimeo, only if a post or comment carries a video from them and you press play. Until you do, nothing loads from them, and the picture shown before you press play is kept by us rather than fetched from them. Once you press play, the video plays from their servers, so they can see your IP address and may set their own cookies, under their own privacy policies.') }}</li>
             <li>{{ __('An email service, to send sign-in, password and safety emails.') }}</li>
             <li>{{ __('Bunny Fonts, which serves the typefaces and sees your IP address when a page loads.') }}</li>
             <li>{{ __('Stripe, only if you choose to donate. We never see your card details.') }}</li>
