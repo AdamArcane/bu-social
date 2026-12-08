@@ -27,13 +27,14 @@ final class ImageStore
      * @param  string  $directory  folder on the disk, such as "avatars"
      * @param  string  $size  a key of config('bu.media.sizes'), the longest edge in pixels
      * @param  bool  $private  use the private disk (served by the app after a permission check)
+     * @param  float|null  $aspect  width over height to crop the centre of the photo to before scaling (null keeps the photo's own shape)
      * @param  bool  $keepAnimation  keep a GIF as the GIF it is. Re-encoding would freeze it on its first frame,
      *                               so it is stored as uploaded (the caller has already capped its size and dimensions)
      * @return string|null the stored path, or null when the file is not an image that can be decoded
      *
      * @throws RuntimeException when the server cannot store the result (no WebP support, or the disk refuses it)
      */
-    public function store(UploadedFile $file, string $directory, string $size, bool $private = false, bool $keepAnimation = false): ?string
+    public function store(UploadedFile $file, string $directory, string $size, bool $private = false, bool $keepAnimation = false, ?float $aspect = null): ?string
     {
         $path = (string) $file->getRealPath();
         $original = (string) file_get_contents($path);
@@ -49,7 +50,7 @@ final class ImageStore
             return $this->write($folder.'.gif', $original, $private);
         }
 
-        return $this->write($folder.'.webp', $this->encoded($this->scaled($this->upright($image, $path), $size)), $private);
+        return $this->write($folder.'.webp', $this->encoded($this->scaled($this->cropped($this->upright($image, $path), $aspect), $size)), $private);
     }
 
     /** @throws RuntimeException when the disk refuses the file */
@@ -97,6 +98,22 @@ final class ImageStore
         }
 
         return imagerotate($image, $degrees, 0) ?: throw new RuntimeException('The photo could not be turned upright.');
+    }
+
+    /** Cuts the largest centred rectangle of the given shape out of the photo. */
+    private function cropped(GdImage $image, ?float $aspect): GdImage
+    {
+        if ($aspect === null) {
+            return $image;
+        }
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $cropWidth = min($width, (int) round($height * $aspect));
+        $cropHeight = min($height, (int) round($width / $aspect));
+
+        return imagecrop($image, ['x' => intdiv($width - $cropWidth, 2), 'y' => intdiv($height - $cropHeight, 2), 'width' => $cropWidth, 'height' => $cropHeight])
+            ?: throw new RuntimeException('The photo could not be cropped.');
     }
 
     private function scaled(GdImage $image, string $size): GdImage
