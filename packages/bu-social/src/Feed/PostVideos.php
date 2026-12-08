@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace bu\Social\Feed;
 
 use bu\Social\Support\ImageStore;
+use bu\Social\Video\InvalidVideo;
+use bu\Social\Video\VideoDuration;
+use finfo;
 use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -21,13 +24,46 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final readonly class PostVideos
 {
-    public const MAX_KB = 12288;
+    /** The only formats kept, by what the file's own bytes say it is. They play natively in browsers. */
+    private const TYPES = ['video/mp4' => 'mp4', 'video/webm' => 'webm'];
 
     public function __construct(
         private RegisterMediaAsset $register,
         private MarkMediaReady $ready,
         private ImageStore $images,
+        private VideoDuration $durations,
     ) {}
+
+    public static function maxBytes(): int
+    {
+        return (int) config('bu.video.max_kb') * 1024;
+    }
+
+    /**
+     * Whether a file may be kept. The browser's claims (name, type, size) are never trusted: the
+     * size comes from the file, the type from its first bytes, the length from its container header.
+     *
+     * @return array{extension: string, seconds: int}
+     *
+     * @throws InvalidVideo when it is too big, not an MP4 or WebM, unreadable, or too long
+     */
+    public function inspect(UploadedFile $file): array
+    {
+        $path = (string) $file->getRealPath();
+
+        if ((int) filesize($path) > self::maxBytes()) {
+            throw InvalidVideo::tooBig();
+        }
+
+        $extension = self::TYPES[(new finfo(FILEINFO_MIME_TYPE))->file($path)] ?? throw InvalidVideo::wrongType();
+        $seconds = $this->durations->seconds($path, $extension);
+
+        if ($seconds > (int) config('bu.video.max_seconds')) {
+            throw InvalidVideo::tooLong();
+        }
+
+        return ['extension' => $extension, 'seconds' => (int) ceil($seconds)];
+    }
 
     public static function accepts(?UploadedFile $file): bool
     {
@@ -36,7 +72,12 @@ final readonly class PostVideos
 
     public function store(TemporaryUploadedFile $file): string
     {
-        $extension = $file->guessExtension() ?? 'bin';
+        try {
+            $extension = $this->inspect($file)['extension'];
+        } catch (InvalidVideo $invalid) {
+            throw ValidationException::withMessages(['photo' => $invalid->getMessage()]);
+        }
+
         $path = 'post-videos/'.Str::uuid().'.'.$extension;
         $stream = $file->readStream();
 
@@ -46,7 +87,7 @@ final readonly class PostVideos
 
         try {
             $stored = $this->images->disk(private: true)->put($path, $stream, [
-                'ContentType' => $file->getMimeType(),
+                'ContentType' => array_search($extension, self::TYPES, true),
             ]);
         } finally {
             fclose($stream);
@@ -59,13 +100,13 @@ final readonly class PostVideos
         return $path;
     }
 
-    public function register(Profile $author, string $path, UploadedFile $file): MediaAsset
+    public function register(Profile $author, string $path): MediaAsset
     {
         $asset = $this->register->handle($author, [
             'type' => 'video',
             'disk' => ImageStore::diskName(private: true),
             'path' => $path,
-            'mime_type' => $file->getMimeType(),
+            'mime_type' => array_search(pathinfo($path, PATHINFO_EXTENSION), self::TYPES, true),
         ]);
 
         return $this->ready->handle($author, $asset);
@@ -100,7 +141,7 @@ final readonly class PostVideos
                     throw new RuntimeException('The post video could not be read.');
                 }
                 $bytes += strlen($chunk);
-                abort_if($bytes > self::MAX_KB * 1024, 404);
+                abort_if($bytes > self::maxBytes(), 404);
             }
         } finally {
             fclose($stream);

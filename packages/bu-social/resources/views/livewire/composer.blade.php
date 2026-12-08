@@ -82,7 +82,7 @@
                         class="inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm disabled:opacity-50">
                     <x-bu::icon name="paperclip" class="size-[1.125rem]" />
                 </button>
-                <input type="file" x-ref="attachment" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif,video/*" hidden>
+                <input type="file" x-ref="attachment" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
             </div>
 
             @if ($embed || $errors->has('video.link'))

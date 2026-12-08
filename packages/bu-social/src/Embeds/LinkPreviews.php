@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace bu\Social\Embeds;
 
-use bu\Social\Feed\PostVideos;
 use DOMDocument;
 use finfo;
 use GuzzleHttp\Psr7\Uri;
@@ -16,6 +15,9 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 final readonly class LinkPreviews
 {
+    /** The most fetched from a pasted link: a page, a photo or a short video, whatever the upload limits allow. */
+    private const MAX_FETCH_BYTES = 12 * 1024 * 1024;
+
     private const IMAGES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
     private const POSTER_BYTES = 2 * 1024 * 1024;
@@ -27,7 +29,7 @@ final readonly class LinkPreviews
      */
     public function resolve(string $url): ?array
     {
-        $page = $this->fetcher->fetch($url, PostVideos::MAX_KB * 1024);
+        $page = $this->fetcher->fetch($url, self::MAX_FETCH_BYTES);
         if ($page === null) {
             return null;
         }

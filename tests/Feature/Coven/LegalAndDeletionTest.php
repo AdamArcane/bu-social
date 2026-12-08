@@ -5,6 +5,7 @@ use bu\Social\Support\ImageStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 
@@ -70,6 +71,36 @@ it('removes the avatar and post photos of a deleted member, and nobody else’s'
     Storage::disk('media-private')->assertMissing($removedEarlier);
     Storage::disk('media-private')->assertExists($kept);
     expect(Publication::withTrashed()->where('author_profile_id', $leavingProfile->getKey())->count())->toBe(0);
+});
+
+it('removes the uploaded videos of a deleted member, and nobody else’s', function () {
+    Storage::fake('media-private');
+    config(['bu.media.private_disk' => 'media-private']);
+
+    $leaving = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
+    $staying = User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]);
+    $leavingProfile = app(ProfileRepository::class)->forUser($leaving->getKey());
+    $stayingProfile = app(ProfileRepository::class)->forUser($staying->getKey());
+
+    $video = function ($profile, string $path): string {
+        Storage::disk('media-private')->put($path, 'video');
+        $asset = MediaAsset::query()->forceCreate([
+            'id' => (string) Str::uuid(), 'owner_profile_id' => $profile->getKey(), 'type' => 'video', 'disk' => 'media-private',
+            'path' => $path, 'mime_type' => 'video/mp4', 'state' => 'ready',
+        ]);
+        Publication::query()->forceCreate([
+            'id' => (string) Str::uuid(), 'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'audience' => 'public',
+            'state' => 'draft', 'video_asset_id' => $asset->getKey(),
+        ]);
+
+        return $path;
+    };
+    $kept = $video($stayingProfile, 'post-videos/kept.mp4');
+    $gone = $video($leavingProfile, 'post-videos/gone.mp4');
+
+    $leaving->delete();
+
+    Storage::disk('media-private')->assertMissing($gone)->assertExists($kept);
 });
 
 it('leaves a linked avatar address alone', function () {

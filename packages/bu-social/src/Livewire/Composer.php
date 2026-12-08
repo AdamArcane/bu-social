@@ -18,6 +18,7 @@ use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Support\ImageStore;
+use bu\Social\Video\InvalidVideo;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -150,7 +151,7 @@ final class Composer extends Component
                     : $create->withPhoto($author, $attributes, $path, $this->photoAlt);
 
                 if ($videoPath !== null) {
-                    $asset = $videos->register($author, $videoPath, $this->photo);
+                    $asset = $videos->register($author, $videoPath);
                     $post->forceFill(['video_asset_id' => $asset->getKey()])->save();
                 }
 
@@ -195,7 +196,7 @@ final class Composer extends Component
 
             $link = $this->storedLinkPreview($images);
             DB::transaction(function () use ($author, $post, $path, $videoPath, $link, $edits, $videos): void {
-                $asset = $videoPath === null ? null : $videos->register($author, $videoPath, $this->photo);
+                $asset = $videoPath === null ? null : $videos->register($author, $videoPath);
                 $edits->post($author, $post, $this->body, $this->audience, $this->photoAlt, $path, $this->removeExisting, $this->video->embed(), $asset, $link);
             });
         } catch (Throwable $exception) {
@@ -233,17 +234,31 @@ final class Composer extends Component
             'body' => [$hasPhoto ? 'nullable' : 'required', 'string', 'max:'.$this->maxLength()],
             'audience' => ['required', 'in:'.implode(',', array_keys(self::audiences()))],
             'photo' => $videoUpload
-                ? ['bail', 'required', 'file', 'mimetypes:video/*', 'max:'.PostVideos::MAX_KB]
+                ? ['bail', 'required', 'file', $this->videoIsAllowed(...)]
                 : ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:'.self::GIF_KB, 'dimensions:max_width=8000,max_height=8000', $this->photoWithinItsLimit(...)],
             'photoAlt' => ['nullable', 'string', 'max:500'],
             'wish' => ['nullable', Rule::enum(ReplyWish::class)],
         ], [
             'body.required' => $hasVideo ? __('Add a caption for your video.') : __('Write something first.'),
             'body.max' => __('That is a little long. Try trimming it to :max characters.', ['max' => number_format($this->maxLength())]),
-            'photo.image' => __('Choose a JPEG, PNG, WebP, GIF, or video file.'),
-            'photo.mimetypes' => __('Choose a JPEG, PNG, WebP, GIF, or video file.'),
-            'photo.max' => $videoUpload ? __('Videos can be up to 12 MB.') : self::tooBig(),
+            'photo.image' => __('Choose a JPEG, PNG, WebP, GIF, MP4, or WebM file.'),
+            'photo.mimetypes' => __('Choose a JPEG, PNG, WebP, GIF, MP4, or WebM file.'),
+            'photo.max' => self::tooBig(),
         ]);
+
+        // One kind of media per post: an uploaded video does not share a post with a video link.
+        if ($videoUpload && $this->video->embed() !== null) {
+            throw ValidationException::withMessages(['photo' => __('A video file cannot go with a video link. Remove one to continue.')]);
+        }
+    }
+
+    private function videoIsAllowed(string $attribute, mixed $file, Closure $fail): void
+    {
+        try {
+            app(PostVideos::class)->inspect($file);
+        } catch (InvalidVideo $invalid) {
+            $fail($invalid->getMessage());
+        }
     }
 
     /** A photo is chosen, or an edited post keeps the one it has. */

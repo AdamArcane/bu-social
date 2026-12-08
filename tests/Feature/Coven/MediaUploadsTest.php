@@ -12,6 +12,7 @@ use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
+use Tests\Support\VideoFiles;
 
 /** A JPEG with a location and a camera make written into it, the way a phone does. */
 function bu_jpeg_with_metadata(int $width, int $height): string
@@ -189,10 +190,10 @@ it('defines the private R2 disk as its own bucket with no public url, and serves
     $this->actingAs($user)->get(route('bu.post.photo', ['post' => $post->getKey()]))->assertOk();
 });
 
-/** MP4 container signature and a free atom, sufficient to exercise MIME detection and byte ranges. */
-function bu_mp4_upload(string $name = 'clip.mp4'): UploadedFile
+/** A small real MP4 whose header states how long it plays. */
+function bu_mp4_upload(string $name = 'clip.mp4', float $seconds = 5, int $bytes = 0): UploadedFile
 {
-    return bu_upload($name, "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free")->mimeType('video/mp4');
+    return bu_upload($name, VideoFiles::mp4($seconds, $bytes))->mimeType('video/mp4');
 }
 
 it('registers a composer video on the private disk and plays it inline only for the post audience', function () {
@@ -202,7 +203,7 @@ it('registers a composer video on the private disk and plays it inline only for 
 
     Livewire::actingAs($author)->test(Composer::class)
         ->assertSeeHtml('aria-label="Attach a photo or video"')
-        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/*"')
+        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"')
         ->set('audience', 'private')
         ->set('body', 'My private clip')
         ->set('photo', bu_mp4_upload())
@@ -226,7 +227,7 @@ it('registers a composer video on the private disk and plays it inline only for 
     $this->actingAs($author)->get($url, ['Range' => 'bytes=0-7'])
         ->assertStatus(206)
         ->assertHeader('Content-Type', 'video/mp4')
-        ->assertHeader('Content-Range', 'bytes 0-7/32');
+        ->assertHeader('Content-Range', 'bytes 0-7/'.strlen(VideoFiles::mp4(5)));
     $this->actingAs($stranger)->get($url, ['Range' => 'bytes=0-7'])->assertNotFound();
 
     Livewire::actingAs($author)->test(Composer::class, ['post' => $post->id])
@@ -281,4 +282,99 @@ it('rejects a non-media upload named like a video', function () {
 
     expect(MediaAsset::query()->count())->toBe(0)
         ->and(Publication::query()->count())->toBe(0);
+});
+
+it('keeps a video of 60 seconds and 50 MB and no more', function () {
+    Storage::fake('local');
+    $limits = fn (float $seconds, int $bytes = 0) => Livewire::actingAs(buMember())->test(Composer::class)
+        ->set('body', 'A clip')->set('photo', bu_mp4_upload('clip.mp4', $seconds, $bytes))->call('publish');
+
+    $limits(60.0)->assertHasNoErrors();
+    $limits(60.5)->assertHasErrors('photo')->assertSee('Videos can be up to 60 seconds.');
+    expect(Publication::query()->count())->toBe(1)
+        ->and(config('bu.video.max_kb'))->toBe(51200)
+        ->and(config('livewire.temporary_file_upload.rules'))->toContain('max:51200');
+});
+
+it('keeps a video up to the size limit to the byte', function () {
+    Storage::fake('local');
+    config(['bu.video.max_kb' => 4]);
+    $publish = fn (int $bytes) => Livewire::actingAs(buMember())->test(Composer::class)
+        ->set('body', 'A clip')->set('photo', bu_mp4_upload('clip.mp4', 5, $bytes))->call('publish');
+
+    $publish(4096)->assertHasNoErrors();
+    $publish(4097)->assertHasErrors('photo')->assertSee('That video is too big.');
+    expect(Publication::query()->count())->toBe(1);
+});
+
+it('judges a video by its bytes, not by the name or type the browser sent', function (string $name, string $bytes, string $type, string $message) {
+    Storage::fake('local');
+    Livewire::actingAs(buMember())->test(Composer::class)
+        ->set('body', 'A clip')
+        ->set('photo', bu_upload($name, $bytes)->mimeType($type))
+        ->call('publish')
+        ->assertHasErrors('photo')
+        ->assertSee($message);
+
+    expect(MediaAsset::query()->count())->toBe(0)->and(Publication::query()->count())->toBe(0);
+})->with([
+    'an MP4 that cannot be measured' => ['clip.mp4', VideoFiles::mp4(0), 'video/mp4', 'We could not read that video'],
+    'a QuickTime movie' => ['clip.mov', VideoFiles::box('ftyp', 'qt  ').VideoFiles::box('moov', ''), 'video/quicktime', 'MP4 or WebM'],
+    'text claiming to be an MP4' => ['clip.mp4', str_repeat('hello ', 50), 'video/mp4', 'MP4 or WebM'],
+]);
+
+it('stores a WebM under its real type', function () {
+    Storage::fake('local');
+    $author = buMember();
+
+    Livewire::actingAs($author)->test(Composer::class)
+        ->set('body', 'A recording')
+        ->set('photo', bu_upload('whatever.mp4', file_get_contents(__DIR__.'/../../Fixtures/recorded-8s.webm'))->mimeType('video/mp4'))
+        ->call('publish')->assertHasNoErrors();
+
+    $asset = MediaAsset::query()->findOrFail(Publication::query()->sole()->video_asset_id);
+    expect($asset->mime_type)->toBe('video/webm')->and($asset->path)->toEndWith('.webm');
+});
+
+it('does not let an uploaded video share a post with a video link', function () {
+    Storage::fake('local');
+    Livewire::actingAs(buMember())->test(Composer::class)
+        ->set('body', 'Both')
+        ->set('video.link', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')->call('addVideo')
+        ->set('photo', bu_mp4_upload())
+        ->call('publish')
+        ->assertHasErrors('photo');
+
+    expect(Publication::query()->count())->toBe(0);
+});
+
+it('keeps a post video when the words are edited, and refuses an over-long replacement', function () {
+    Storage::fake('local');
+    $author = buMember();
+    Livewire::actingAs($author)->test(Composer::class)->set('body', 'A clip')->set('photo', bu_mp4_upload())->call('publish');
+    $post = Publication::query()->sole();
+    $asset = $post->video_asset_id;
+
+    Livewire::actingAs($author)->test(Composer::class, ['post' => $post->id])
+        ->set('body', 'A clip, reworded')->call('update')->assertHasNoErrors();
+    expect($post->refresh()->video_asset_id)->toBe($asset);
+
+    Livewire::actingAs($author)->test(Composer::class, ['post' => $post->id])
+        ->set('photo', bu_mp4_upload('long.mp4', 61))->call('update')->assertHasErrors('photo');
+    expect($post->refresh()->video_asset_id)->toBe($asset);
+});
+
+it('stops playing a video once its post is removed', function () {
+    Storage::fake('local');
+    $author = buMember();
+    Livewire::actingAs($author)->test(Composer::class)
+        ->set('audience', 'public')->set('body', 'A clip')->set('photo', bu_mp4_upload())->call('publish');
+    $post = Publication::query()->sole();
+    $url = route('bu.post.video', ['post' => $post->id]);
+    $this->actingAs(buMember('Viewer'))->get($url)->assertOk();
+
+    $post->delete();
+
+    $this->actingAs($author)->get($url)->assertNotFound();
+    $this->actingAs(buMember('Viewer again'))->get($url)->assertNotFound();
 });
