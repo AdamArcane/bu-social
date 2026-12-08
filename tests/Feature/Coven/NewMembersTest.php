@@ -70,7 +70,6 @@ it('leaves out blocked, muted and search-hidden members', function () {
     app(Mutes::class)->muteProfile($viewer, $muted);
     app(PrivacySettings::class)->setSearchLevel($hidden, Level::Circle);
 
-
     Livewire::test(Home::class)
         ->assertSee('Visible Vale')
         ->assertDontSee('Blocked Birch')
