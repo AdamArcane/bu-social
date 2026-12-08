@@ -105,51 +105,51 @@ describe('friend requests', function () {
     });
 });
 
-describe('likes', function () {
+describe('reactions', function () {
     it('gathers likes on a post into one line and never counts the same person twice', function () {
         $post = ntPost($this->ownerUser);
 
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), false);
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
-        Livewire::actingAs($this->benUser)->test(Post::class, ['post' => $post->getKey()])->call('toggleLike', $post->getKey(), true);
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), null);
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
+        Livewire::actingAs($this->benUser)->test(Post::class, ['post' => $post->getKey()])->call('react', $post->getKey(), 'seen');
 
-        expect(ntFor($this->owner, Notifier::POST_LIKED))->toHaveCount(1);
+        expect(ntFor($this->owner, Notifier::POST_REACTED))->toHaveCount(1);
 
         Livewire::actingAs($this->ownerUser)->test(Notifications::class)
-            ->assertSee('Ana Bell and Ben Cole liked your post.')->assertSee(route('bu.post', ['post' => $post->getKey()]), false);
+            ->assertSee('Ana Bell and Ben Cole reacted to your post.')->assertSee(route('bu.post', ['post' => $post->getKey()]), false);
     });
 
     it('starts a new line once the old one is read, but not for someone already on it', function () {
         $post = ntPost($this->ownerUser);
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
         Livewire::actingAs($this->ownerUser)->test(Notifications::class)->call('markAllRead');
 
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), false)->call('toggleLike', $post->getKey(), true);
-        expect(ntFor($this->owner, Notifier::POST_LIKED))->toHaveCount(1);
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), null)->call('react', $post->getKey(), 'seen');
+        expect(ntFor($this->owner, Notifier::POST_REACTED))->toHaveCount(1);
 
-        Livewire::actingAs($this->benUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
-        expect(ntFor($this->owner, Notifier::POST_LIKED))->toHaveCount(2)
-            ->and(ntFor($this->owner, Notifier::POST_LIKED)->where('state', 'unread')->first()->payload['senders'])->toBe([(string) $this->ben->getKey()]);
+        Livewire::actingAs($this->benUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
+        expect(ntFor($this->owner, Notifier::POST_REACTED))->toHaveCount(2)
+            ->and(ntFor($this->owner, Notifier::POST_REACTED)->where('state', 'unread')->first()->payload['senders'])->toBe([(string) $this->ben->getKey()]);
     });
 
     it('is quiet for your own post and for someone the author muted', function () {
         $post = ntPost($this->ownerUser);
         app(Mutes::class)->muteProfile($this->owner, $this->ana);
 
-        Livewire::actingAs($this->ownerUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
+        Livewire::actingAs($this->ownerUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
 
         expect(ntFor($this->owner))->toHaveCount(0);
     });
 
     it('drops a muted liker from a line already gathered', function () {
         $post = ntPost($this->ownerUser);
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
-        Livewire::actingAs($this->benUser)->test(Home::class)->call('toggleLike', $post->getKey(), true);
+        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
+        Livewire::actingAs($this->benUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
         app(Mutes::class)->muteProfile($this->owner, $this->ana);
 
-        Livewire::actingAs($this->ownerUser)->test(Notifications::class)->assertSee('Ben Cole liked your post.')->assertDontSee('Ana Bell');
+        Livewire::actingAs($this->ownerUser)->test(Notifications::class)->assertSee('Ben Cole reacted to your post.')->assertDontSee('Ana Bell');
     });
 });
 

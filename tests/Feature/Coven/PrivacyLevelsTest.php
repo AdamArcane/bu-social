@@ -130,7 +130,7 @@ it('lets a friend of a friend open and answer a post from someone they do not fo
         ->set('reply', 'Thinking of you.')
         ->call('postReply')
         ->assertHasNoErrors()
-        ->call('toggleLike', $post->getKey(), true);
+        ->call('react', $post->getKey(), 'seen');
 
     expect(Engagement::query()->where('target_id', $post->getKey())->count())->toBe(2);
 

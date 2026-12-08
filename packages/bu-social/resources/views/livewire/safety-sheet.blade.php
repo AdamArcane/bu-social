@@ -151,7 +151,7 @@
                     <h2 id="bu-safety-title" class="font-display text-2xl font-medium tracking-tight text-ink">{{ __('Delete this post?') }}</h2>
                     <ul class="mt-4 space-y-2.5 text-[0.95rem] leading-relaxed text-ink">
                         <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-sand" aria-hidden="true"></span>{{ __('It disappears from every feed, your profile and its own page, for everyone.') }}</li>
-                        <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-sand" aria-hidden="true"></span>{{ __('Its comments and likes go with it. This cannot be undone.') }}</li>
+                        <li class="flex gap-3"><span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-sand" aria-hidden="true"></span>{{ __('Its comments and reactions go with it. This cannot be undone.') }}</li>
                     </ul>
                     <div class="mt-6 flex items-center justify-end gap-2">
                         <button type="button" x-on:click="open = false" class="cs-btn text-ink-muted hover:text-ink">{{ __('Keep it') }}</button>

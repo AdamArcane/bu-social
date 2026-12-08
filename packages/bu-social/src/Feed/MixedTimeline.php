@@ -119,10 +119,12 @@ final readonly class MixedTimeline
         $canInteract = Gate::allows('social-network.engagement.create', [$viewer]);
         $engagements = $this->interact->visibleEngagements($viewer)->where('target_type', 'publication')->whereIn('target_id', $ids);
 
-        $likes = $canInteract ? (clone $engagements)->where(['kind' => 'reaction', 'reaction_type' => 'like'])
-            ->selectRaw('target_id, count(*) as total')->groupBy('target_id')->pluck('total', 'target_id') : collect();
-        $liked = $canInteract ? (clone $engagements)->where(['kind' => 'reaction', 'reaction_type' => 'like'])
-            ->where('actor_profile_id', $viewer->getKey())->pluck('target_id')->flip() : collect();
+        $reactionKeys = array_keys(config('bu.reactions'));
+        $reactions = $canInteract ? (clone $engagements)->where('kind', 'reaction')->whereIn('reaction_type', $reactionKeys)
+            ->selectRaw('target_id, reaction_type, count(*) as total')->groupBy('target_id', 'reaction_type')->get()
+            ->groupBy('target_id')->map(fn (Collection $rows): Collection => $rows->pluck('total', 'reaction_type')) : collect();
+        $mine = $canInteract ? (clone $engagements)->where('kind', 'reaction')->where('actor_profile_id', $viewer->getKey())
+            ->pluck('reaction_type', 'target_id') : collect();
         $comments = (clone $engagements)->where('kind', 'comment')
             ->selectRaw('target_id, count(*) as total')->groupBy('target_id')->pluck('total', 'target_id');
         $viewable = $this->viewable($viewer, $publications->pluck('author_profile_id'));
@@ -131,7 +133,7 @@ final readonly class MixedTimeline
         $warmFrom = $this->warmThoughts->namesFor($viewer, ReplyWishes::POST,
             $publications->where('author_profile_id', $viewer->getKey())->modelKeys());
 
-        return $publications->map(function (Publication $post) use ($viewer, $likes, $liked, $comments, $viewable, $wishes, $warmSent, $warmFrom): PostView {
+        return $publications->map(function (Publication $post) use ($viewer, $reactionKeys, $reactions, $mine, $comments, $viewable, $wishes, $warmSent, $warmFrom): PostView {
             /** @var Profile $author */
             $author = $post->getRelation('author');
             $user = $author->getRelation('user');
@@ -149,8 +151,8 @@ final readonly class MixedTimeline
                 isOwn: $author->is($viewer),
                 photoUrl: $post->photo_path ? route('bu.post.photo', ['post' => $id]) : null,
                 photoAlt: $post->photo_alt,
-                likeCount: (int) ($likes[$id] ?? 0),
-                liked: isset($liked[$id]),
+                reactions: array_filter(array_map(fn (string $key): int => (int) ($reactions[$id][$key] ?? 0), array_combine($reactionKeys, $reactionKeys))),
+                myReaction: $mine[$id] ?? null,
                 commentCount: (int) ($comments[$id] ?? 0),
                 authorViewable: isset($viewable[$author->getKey()]),
                 wish: $post->audience === 'private' ? null : ($wishes[$id] ?? null),

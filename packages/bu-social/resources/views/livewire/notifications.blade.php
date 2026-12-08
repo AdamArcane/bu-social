@@ -23,7 +23,7 @@
                     <x-bu::icon name="bell" class="size-7" />
                 </span>
                 <h2 class="mt-5 font-display text-xl font-medium text-ink">{{ __('All quiet') }}</h2>
-                <p class="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-ink-muted">{{ __('Friend requests, likes, comments and kind words will show up here.') }}</p>
+                <p class="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-ink-muted">{{ __('Friend requests, reactions, comments and kind words will show up here.') }}</p>
             </div>
         @else
             <ul class="divide-y divide-line/70 overflow-hidden rounded-card border border-line/80 bg-surface" aria-label="{{ __('Notifications') }}">

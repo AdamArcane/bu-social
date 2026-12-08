@@ -7,6 +7,7 @@ namespace bu\Social\Feed;
 use bu\Social\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 use Liberu\SocialNetwork\Engagement\Actions\CreateEngagement;
 use Liberu\SocialNetwork\Engagement\Actions\DeleteEngagement;
 use Liberu\SocialNetwork\Engagement\Models\Engagement;
@@ -14,7 +15,7 @@ use Liberu\SocialNetwork\Feed\Actions\InteractWithFollowingPost;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
- * Likes and comments on any post the viewer may see. The module's own version only reaches
+ * Reactions and comments on any post the viewer may see. The module's own version only reaches
  * posts from people you follow, so a Friends of friends or Everyone post could be read but
  * not answered. This is the same flow, with VisiblePosts deciding which posts count.
  */
@@ -28,20 +29,39 @@ final readonly class PostInteractions
         private Notifier $notifier,
     ) {}
 
-    public function like(Profile $viewer, string $postId, bool $like): void
+    /**
+     * Set the viewer's one reaction to a post, or take it back with null. Choosing a different
+     * reaction replaces the old one, and only a first reaction tells the author.
+     */
+    public function react(Profile $viewer, string $postId, ?string $reaction): void
     {
         Gate::authorize('social-network.engagement.create', [$viewer]);
 
-        DB::transaction(function () use ($viewer, $postId, $like): void {
+        if ($reaction !== null && ! array_key_exists($reaction, config('bu.reactions'))) {
+            throw new InvalidArgumentException("Unknown reaction [{$reaction}].");
+        }
+
+        DB::transaction(function () use ($viewer, $postId, $reaction): void {
             $post = $this->posts->anywhere($viewer)->lockForUpdate()->findOrFail($postId);
-            $attributes = ['kind' => 'reaction', 'reaction_type' => 'like', 'target_type' => 'publication', 'target_id' => $post->getKey()];
+            $attributes = ['kind' => 'reaction', 'target_type' => 'publication', 'target_id' => $post->getKey()];
             $existing = Engagement::query()->where($attributes)->where('actor_profile_id', $viewer->getKey())->first();
 
-            if ($like && $existing === null) {
-                $this->create->handle($viewer, $attributes);
-                $this->notifier->postLiked($viewer, $post->author_profile_id, (string) $post->getKey());
-            } elseif (! $like && $existing !== null) {
+            if ($existing?->reaction_type === $reaction) {
+                return;
+            }
+
+            if ($existing !== null) {
                 $this->delete->handle($viewer, $existing);
+            }
+
+            if ($reaction === null) {
+                return;
+            }
+
+            $this->create->handle($viewer, [...$attributes, 'reaction_type' => $reaction]);
+
+            if ($existing === null) {
+                $this->notifier->postReacted($viewer, $post->author_profile_id, (string) $post->getKey());
             }
         });
     }

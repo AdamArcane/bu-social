@@ -217,7 +217,7 @@ describe('suspending and banning', function () {
     });
 
     it('still emails ordinary kinds as before', function () {
-        $html = (new ActivityMail(new Alert(Kind::Likes, 'Someone liked your post.', 'https://bu.test')))->render();
+        $html = (new ActivityMail(new Alert(Kind::Reactions, 'Someone reacted to your post.', 'https://bu.test')))->render();
 
         expect($html)->toContain('No rush')->toContain('notification settings');
     });
