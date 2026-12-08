@@ -88,7 +88,7 @@ final class Notifications extends Component
             $row = match ($notification->kind) {
                 Notifier::FRIEND_REQUEST => $named(['icon' => 'user-plus', 'tint' => $calm, 'text' => __(':name sent you a friend request.', ['name' => $first]), 'hint' => __('Open their profile to answer, or leave it for now.'), 'url' => $profileUrl]),
                 Notifier::FRIEND_ACCEPTED => $named(['icon' => 'user-check', 'tint' => $calm, 'text' => __(':name accepted your friend request.', ['name' => $first]), 'hint' => __('You are friends now.'), 'url' => $profileUrl]),
-                Notifier::POST_LIKED => $named(['icon' => 'heart', 'tint' => 'bg-warm-soft text-warm-text', 'text' => __(':names liked your post.', ['names' => People::sentence($names)]), 'hint' => null, 'url' => $postUrl]),
+                Notifier::POST_REACTED => $named(['icon' => 'heart', 'tint' => 'bg-warm-soft text-warm-text', 'text' => __(':names reacted to your post.', ['names' => People::sentence($names)]), 'hint' => null, 'url' => $postUrl]),
                 Notifier::POST_COMMENT => $named(['icon' => 'message', 'tint' => $calm, 'text' => __(':name commented on your post.', ['name' => $first]), 'hint' => null, 'url' => $postUrl]),
                 Notifier::COMMENT_REPLY => $named(['icon' => 'reply', 'tint' => $calm, 'text' => __(':name replied to your comment.', ['name' => $first]), 'hint' => null, 'url' => $postUrl]),
                 Notifier::GROUP_APPROVED => $group === null ? null : ['icon' => 'users', 'tint' => $calm, 'text' => __('You are in :group.', ['group' => $group->name]), 'hint' => __('Your request to join was approved.'), 'url' => route('bu.groups.show', ['group' => $group->slug])],

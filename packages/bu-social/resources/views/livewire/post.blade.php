@@ -8,7 +8,7 @@
     </div>
 
     <div class="space-y-4 px-3 pt-3 sm:px-0">
-        <x-bu::post-card :post="$item" :can-like="$canLike" :linked="false" />
+        <x-bu::post-card :post="$item" :can-react="$canReact" :linked="false" />
 
         <section id="comments" aria-labelledby="comments-heading" class="scroll-mt-24 space-y-3">
             <h2 id="comments-heading" class="px-1 pt-1 text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">

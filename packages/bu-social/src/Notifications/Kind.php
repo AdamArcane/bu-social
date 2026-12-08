@@ -12,7 +12,7 @@ enum Kind: string
 {
     case FriendRequest = 'friend_request';
     case FriendAccepted = 'friend_accepted';
-    case Likes = 'likes';
+    case Reactions = 'reactions';
     case Comments = 'comments';
     case Groups = 'groups';
 
@@ -40,7 +40,7 @@ enum Kind: string
         return match ($this) {
             self::FriendRequest => __('Friend requests'),
             self::FriendAccepted => __('Friend requests accepted'),
-            self::Likes => __('Likes'),
+            self::Reactions => __('Reactions'),
             self::Comments => __('Comments and replies'),
             self::Groups => __('Group join decisions'),
             self::Account => __('Account notices'),
@@ -52,7 +52,7 @@ enum Kind: string
         return match ($this) {
             self::FriendRequest => __('When someone asks to be your friend.'),
             self::FriendAccepted => __('When someone says yes to your request.'),
-            self::Likes => __('They gather into one, and only ever show in the app, so they never pile up in your inbox.'),
+            self::Reactions => __('They gather into one, and only ever show in the app, so they never pile up in your inbox.'),
             self::Comments => __('When someone answers your post or your comment.'),
             self::Groups => __('When a group answers your request to join.'),
             self::Account => __('When a moderator pauses or closes your account, or answers an appeal.'),
@@ -60,7 +60,7 @@ enum Kind: string
     }
 
     /**
-     * Likes never leave the app, since they arrive too often to be anything but noise. Account notices
+     * Reactions never leave the app, since they arrive too often to be anything but noise. Account notices
      * only ever leave it: whoever they are about cannot sign in to read them.
      *
      * @return list<Channel>
@@ -68,7 +68,7 @@ enum Kind: string
     public function channels(): array
     {
         return match ($this) {
-            self::Likes => [Channel::InApp],
+            self::Reactions => [Channel::InApp],
             self::Account => [Channel::Email],
             default => Channel::cases(),
         };
@@ -86,7 +86,7 @@ enum Kind: string
         return match ($this) {
             self::FriendRequest => __('You have a new friend request.'),
             self::FriendAccepted => __('A friend request was accepted.'),
-            self::Likes => __('Someone liked your post.'),
+            self::Reactions => __('Someone reacted to your post.'),
             self::Comments => __('You have a new comment.'),
             self::Groups => __('A group has answered your request.'),
             self::Account => __('There is news about your account.'),

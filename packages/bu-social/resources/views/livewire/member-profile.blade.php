@@ -243,7 +243,7 @@
                 <h2 id="profile-posts" class="px-2 font-display text-lg font-medium text-ink sm:px-1">{{ $isOwn ? __('Your posts') : __('Posts') }}</h2>
 
                 @forelse ($posts as $post)
-                    <x-bu::post-card :post="$post" :can-like="$canLike" wire:key="profile-post-{{ $post->id }}" />
+                    <x-bu::post-card :post="$post" :can-react="$canReact" wire:key="profile-post-{{ $post->id }}" />
                 @empty
                     <p class="rounded-card border border-dashed border-line px-5 py-8 text-center text-sm text-ink-muted">
                         {{ $isOwn ? __('What you share appears here, each post visible only to the people you chose.') : __('Nothing shared with you yet.') }}

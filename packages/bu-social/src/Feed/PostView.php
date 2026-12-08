@@ -25,8 +25,9 @@ final readonly class PostView
         public bool $isOwn,
         public ?string $photoUrl = null,
         public ?string $photoAlt = null,
-        public int $likeCount = 0,
-        public bool $liked = false,
+        /** @var array<string, int> How many people chose each reaction, in the configured order. Only those chosen at least once. */
+        public array $reactions = [],
+        public ?string $myReaction = null,
         public int $commentCount = 0,
         public bool $authorViewable = false,
         public ?ReplyWish $wish = null,

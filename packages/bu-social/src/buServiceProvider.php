@@ -66,6 +66,7 @@ final class buServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
         $this->acceptPrivacyLevels();
+        $this->acceptReactions();
 
         // Livewire holds every upload to 12 MB by default; the largest thing a member may upload is a video.
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.(int) config('bu.video.max_kb')]]);
@@ -109,6 +110,12 @@ final class buServiceProvider extends ServiceProvider
             'social-network-publishing.audiences' => [...array_map(fn (Level $level): string => $level->value, Level::forPosts()), ...array_keys(Level::LEGACY)],
             'social-network-profiles.visibilities' => array_map(fn (Level $level): string => $level->value, array_reverse(Level::forSettings())),
         ]);
+    }
+
+    /** The engagement module only stores reactions it has been told about, so tell it bu's. */
+    private function acceptReactions(): void
+    {
+        config(['social-network-engagement.reaction_types' => array_keys(config('bu.reactions'))]);
     }
 
     /**
