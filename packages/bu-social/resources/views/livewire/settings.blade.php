@@ -12,7 +12,7 @@
                         <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-warm-soft text-warm-text"><x-bu::icon name="bell" class="size-5" /></span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-medium text-ink">{{ __('Notifications') }}</span>
-                            <span class="block text-sm text-ink-muted">{{ __('Choose what reaches you, in the app, by email or on your phone') }}</span>
+                            <span class="block text-sm text-ink-muted">{{ __('Choose whether notifications also reach you by email or on your phone') }}</span>
                         </span>
                         <x-bu::icon name="arrow-right" class="size-4 text-ink-faint" />
                     </a>

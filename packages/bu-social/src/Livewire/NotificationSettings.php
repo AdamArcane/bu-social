@@ -16,7 +16,7 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Component;
 
 /**
- * How each kind of notification reaches a member: in the app, by email, on their devices. Every
+ * Whether each kind of notification also reaches a member by email or on their devices. The app always shows everything. Every
  * change is saved as it is made. Turning push on for a device happens in the browser, which asks
  * for permission itself, then reports the device here.
  */
