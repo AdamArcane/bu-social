@@ -5,6 +5,8 @@ use App\Support\StarterGroupAccess;
 use App\Support\StarterGroupActions;
 use bu\Social\Livewire\Welcome;
 use bu\Social\Onboarding\MemberOnboarding;
+use bu\Social\Privacy\Level;
+use bu\Social\Privacy\PrivacySettings;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -195,6 +197,27 @@ it('suggests people who share groups first, and never blocked, private, followed
         ->assertDontSee('Blocker One')
         ->assertDontSee('Already Followed')
         ->assertDontSee('Half Way');
+});
+
+it('leaves out people who limited search to a circle the newcomer is outside of, and people who already asked to be friends', function () {
+    $user = welcomeNewcomer();
+    MemberOnboarding::for($user->id)->update(['current_step' => 3]);
+    $viewer = welcomeProfileOf($user);
+
+    $open = welcomeMember('Open Door', 'open_door');
+    $hidden = welcomeMember('Hiding Hazel', 'hiding_hazel');
+    $asked = welcomeMember('Asked First', 'asked_first');
+
+    app(PrivacySettings::class)->setSearchLevel($hidden, Level::Friends);
+    DB::table('social_graph_relationships')->insert([
+        'id' => (string) Str::uuid(), 'source_profile_id' => $asked->getKey(), 'target_profile_id' => $viewer->getKey(),
+        'relationship_type' => 'friend', 'status' => 'pending', 'visibility' => 'followers', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $component = Livewire::test(Welcome::class)->call('continueFromGroups')->assertSet('step', 4);
+
+    expect(array_keys($component->get('suggested')))->toBe([(string) $open->getKey()]);
+    $component->assertDontSee('Hiding Hazel')->assertDontSee('Asked First');
 });
 
 it('follows and unfollows suggested people, and only them', function () {

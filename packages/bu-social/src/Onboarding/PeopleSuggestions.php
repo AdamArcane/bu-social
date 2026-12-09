@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bu\Social\Onboarding;
 
 use App\Support\MemberProfileAccess;
+use bu\Social\Privacy\Directory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,8 @@ use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 
 /**
  * People a member might like to follow: active, public, onboarded members they have not
- * blocked (or been blocked by) and do not already follow. Members who share the most
+ * blocked (or been blocked by), who have not limited search to a circle the viewer is outside of,
+ * and who the viewer does not already follow or have a friend request from. Members who share the most
  * groups come first, then the newest arrivals, who are the ones most hoping to be found.
  *
  * Upstream's SuggestProfiles applies the same filters but returns them unordered, and
@@ -22,6 +24,8 @@ use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
  */
 final class PeopleSuggestions
 {
+    public function __construct(private readonly Directory $directory) {}
+
     /** @return Collection<int, Profile> */
     public function for(Profile $viewer, int $limit): Collection
     {
@@ -34,7 +38,7 @@ final class PeopleSuggestions
             ->where('status', 'active')
             ->select('community_id');
 
-        $query = Profile::query()
+        $query = $this->directory->discoverable($viewer)
             ->whereKeyNot($viewer->getKey())
             ->where($profiles.'.lifecycle_state', 'active')
             ->where($profiles.'.visibility', 'public')
@@ -43,6 +47,11 @@ final class PeopleSuggestions
                 ->where('source_profile_id', $viewer->getKey())
                 ->whereColumn('target_profile_id', $profiles.'.id')
                 ->whereIn('relationship_type', ['follow', 'friend'])
+                ->whereIn('status', ['pending', 'accepted']))
+            ->whereNotExists(fn ($asked) => $asked->selectRaw('1')->from($relationships)
+                ->whereColumn('source_profile_id', $profiles.'.id')
+                ->where('target_profile_id', $viewer->getKey())
+                ->where('relationship_type', 'friend')
                 ->whereIn('status', ['pending', 'accepted']))
             ->select($profiles.'.*')
             ->selectSub(
