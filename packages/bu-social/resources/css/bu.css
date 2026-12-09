@@ -143,6 +143,50 @@
     }
 }
 
+/*
+ * Inline scrollbars: every overflow-x/y-auto container (sidebar, composer, menus, modals,
+ * emoji picker…) shows no scrollbar at rest and a thin themed thumb while hovered or focused.
+ * Pointer devices only; touch keeps its native overlay scrolling. Base layer, so a utility
+ * such as [scrollbar-width:none] on a single element still wins.
+ */
+@layer base {
+    @media (hover: hover) and (pointer: fine) {
+        [class~='overflow-y-auto'],
+        [class~='overflow-x-auto'] {
+            --bu-scrollbar-thumb: color-mix(in srgb, var(--color-ink-faint) 60%, transparent);
+            scrollbar-width: thin;
+            scrollbar-color: transparent transparent;
+        }
+
+        [class~='overflow-y-auto']:hover,
+        [class~='overflow-y-auto']:focus-within,
+        [class~='overflow-x-auto']:hover,
+        [class~='overflow-x-auto']:focus-within {
+            scrollbar-color: var(--bu-scrollbar-thumb) transparent;
+        }
+
+        [class~='overflow-y-auto']::-webkit-scrollbar,
+        [class~='overflow-x-auto']::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+            background: transparent;
+        }
+
+        [class~='overflow-y-auto']::-webkit-scrollbar-thumb,
+        [class~='overflow-x-auto']::-webkit-scrollbar-thumb {
+            background-color: transparent;
+            border-radius: 9999px;
+        }
+
+        [class~='overflow-y-auto']:hover::-webkit-scrollbar-thumb,
+        [class~='overflow-y-auto']:focus-within::-webkit-scrollbar-thumb,
+        [class~='overflow-x-auto']:hover::-webkit-scrollbar-thumb,
+        [class~='overflow-x-auto']:focus-within::-webkit-scrollbar-thumb {
+            background-color: var(--bu-scrollbar-thumb);
+        }
+    }
+}
+
 @utility pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
 }
