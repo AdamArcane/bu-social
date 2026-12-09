@@ -146,7 +146,6 @@ final readonly class ProfileAbout
      */
     public function rules(): array
     {
-        $min = (int) config('bu.profile.interests_min');
         $max = (int) config('bu.profile.interests_max');
 
         return [
@@ -154,9 +153,7 @@ final readonly class ProfileAbout
             'reason' => ['nullable', Rule::in(array_keys(config('bu.profile.reasons')))],
             'seeking' => ['nullable', Rule::in(array_keys(config('bu.profile.seeking')))],
             'location' => ['nullable', 'string', 'max:'.self::LOCATION_LIMIT],
-            'interests' => ['array', 'max:'.$max, fn (string $attribute, mixed $value, callable $fail) => $value !== [] && count($value) < $min
-                ? $fail(__('Add at least :min interests, or leave this empty.', ['min' => $min]))
-                : null],
+            'interests' => ['array', 'max:'.$max],
             'interests.*' => ['string', 'max:'.self::INTEREST_LIMIT],
             'sayHi' => ['nullable', 'string', 'max:'.self::SAY_HI_LIMIT],
             'levels' => ['required', 'array'],

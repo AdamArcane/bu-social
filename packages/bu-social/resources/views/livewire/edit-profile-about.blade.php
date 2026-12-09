@@ -84,7 +84,7 @@
                        placeholder="{{ __('Gardening, tarot, long walks…') }}" aria-describedby="about-interests-hint"
                        class="min-w-32 flex-1 border-0 bg-transparent p-1 text-[0.9375rem] text-ink placeholder:text-ink-faint focus:ring-0 focus:outline-none disabled:cursor-not-allowed">
             </div>
-            <p id="about-interests-hint" class="mt-1 text-xs text-ink-faint">{{ __('Add :min to :max, pressing enter after each. Leave empty to share none.', ['min' => config('bu.profile.interests_min'), 'max' => $interestsMax]) }}</p>
+            <p id="about-interests-hint" class="mt-1 text-xs text-ink-faint">{{ __('Add up to :max, pressing enter after each.', ['max' => $interestsMax]) }}</p>
             @error('about.interests') <p class="cs-error mt-1" role="alert">{{ $message }}</p> @enderror
             @error('about.interests.*') <p class="cs-error mt-1" role="alert">{{ $message }}</p> @enderror
         </div>
