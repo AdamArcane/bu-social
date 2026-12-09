@@ -70,6 +70,7 @@ class User extends Authenticatable implements ConnectedAccountOwner, FilamentUse
     protected $fillable = [
         'name',
         'email',
+        'email_verified_at',
         'password',
         'theme_preference',
         'locale',
