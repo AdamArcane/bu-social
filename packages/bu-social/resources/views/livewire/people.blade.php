@@ -57,7 +57,7 @@
         @endif
 
         <div aria-live="polite" class="space-y-3">
-            @if (! $searched && ! $tooLong)
+            @if (! $searched && ! $tooLong && $people->isEmpty())
                 <div class="flex flex-col items-center rounded-card border border-dashed border-line-strong/70 px-6 py-14 text-center">
                     <span class="inline-flex size-14 items-center justify-center rounded-full bg-calm-soft text-calm-text">
                         <x-bu::icon name="users" class="size-7" />
@@ -77,8 +77,8 @@
                         {{ __('Check the spelling, or try part of their name or handle.') }}
                     </p>
                 </div>
-            @elseif ($searched)
-                <h2 class="sr-only">{{ __('Results') }}</h2>
+            @elseif ($people->isNotEmpty())
+                <h2 @class(['sr-only' => ! $suggesting, 'px-4 pt-2 font-display text-lg font-medium text-ink sm:px-1' => $suggesting])>{{ $suggesting ? __('Suggested for you') : __('Results') }}</h2>
                 <ul class="space-y-2.5">
                     @foreach ($people as $person)
                         <li wire:key="person-{{ $person['id'] }}">

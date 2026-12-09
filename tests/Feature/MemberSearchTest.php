@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use bu\Social\Livewire\People;
+use bu\Social\Privacy\Level;
+use bu\Social\Privacy\PrivacySettings;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -25,7 +27,7 @@ it('finds members by partial display name or handle and links to their profiles'
     $profileUrl = route('bu.profile', ['handle' => $member->handle]);
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
-    $this->get($url)->assertOk()->assertDontSee('Rowan Moon');
+    $this->get($url)->assertOk()->assertSee('Suggested for you');
 
     $this->get(route('bu.people', ['q' => 'wAN mo']))
         ->assertOk()->assertSee('Rowan Moon')->assertSee($profileUrl, false)->assertDontSee($member->user->email);
@@ -71,4 +73,41 @@ it('sends the old app search to People, keeping the query', function () {
 
     $this->get(route('filament.app.pages.member-search'))->assertRedirect(route('bu.people'));
     $this->get(route('filament.app.pages.member-search', ['q' => ' Rowan ']))->assertRedirect(route('bu.people', ['q' => 'Rowan']));
+});
+
+it('suggests up to ten people when nothing is typed, and keeps to the visibility rules', function () {
+    $viewer = createSearchProfile('Viewer', 'viewer');
+    foreach (range(1, 11) as $number) {
+        createSearchProfile('Sample Person '.$number, 'sample'.$number);
+    }
+    $hiding = createSearchProfile('Hidden Person', 'hidden_person');
+    app(PrivacySettings::class)->setSearchLevel($hiding, Level::Friends);
+    createSearchProfile('Friends Only', 'friends_only', 'friends');
+
+    $suggested = Livewire::actingAs($viewer->user)->test(People::class)
+        ->assertSee('Suggested for you')
+        ->assertDontSee('Hidden Person')
+        ->assertDontSee('Friends Only')
+        ->assertDontSee('Looking for someone?')
+        ->viewData('people');
+
+    expect($suggested)->toHaveCount(10);
+});
+
+it('replaces the suggestions with search results once something is typed', function () {
+    $viewer = createSearchProfile('Viewer', 'viewer');
+    createSearchProfile('Rowan Moon', 'rowan');
+    createSearchProfile('Cedar Star', 'cedar');
+
+    Livewire::actingAs($viewer->user)->test(People::class)
+        ->assertSee('Suggested for you')->assertSee('Cedar Star')
+        ->set('query', 'Rowan')
+        ->assertDontSee('Suggested for you')->assertSee('Rowan Moon')->assertDontSee('Cedar Star');
+});
+
+it('shows the invitation to search when there is no one to suggest', function () {
+    $viewer = createSearchProfile('Viewer', 'viewer');
+
+    Livewire::actingAs($viewer->user)->test(People::class)
+        ->assertDontSee('Suggested for you')->assertSee('Looking for someone?');
 });
