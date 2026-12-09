@@ -132,7 +132,7 @@
                      class="animate-settle rounded-card border border-line/80 bg-gradient-to-br from-surface via-surface to-calm-soft/40 px-4 py-4 sm:px-5">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h2 id="check-in-title" class="font-display text-lg font-medium text-ink">{{ __('How are you today?') }}</h2>
+                        <h2 id="check-in-title" class="font-display text-lg font-medium text-ink">{{ __('Checking In With Yourself.') }}</h2>
                         <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted"><x-bu::icon name="lock" class="size-3" /> {{ __('Just for you. Nobody else sees this.') }}</p>
                     </div>
                     @if (! $changing)

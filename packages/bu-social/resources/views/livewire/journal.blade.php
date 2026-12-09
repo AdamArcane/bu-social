@@ -9,14 +9,63 @@
             <h2 id="journal-settings" class="sr-only">{{ __('What Home offers you') }}</h2>
             <div class="divide-y divide-line/60">
                 <x-bu::switch id="setting-check-in" model="checkInCard" :label="__('Daily check-in')"
-                                 :hint="__('A private “How are you today?” at the top of Home. Skipping a day is always fine.')" />
+                                 :hint="__('A private “Checking In With Yourself” at the top of Home. Skipping a day is always fine.')" />
                 <x-bu::switch id="setting-reflection" model="weeklyReflection" :label="__('Weekly reflection')"
                                  :hint="__('One gentle question on the weekend, about the week behind you.')" />
             </div>
         </section>
 
         <section aria-labelledby="journal-check-ins" class="space-y-2.5">
-            <h2 id="journal-check-ins" class="px-1 text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{{ __('Check-ins') }}</h2>
+            <div class="flex items-center justify-between gap-3 px-1">
+                <h2 id="journal-check-ins" class="text-xs font-medium tracking-[0.08em] text-ink-muted uppercase">{{ __('Check-ins') }}</h2>
+                <div role="group" aria-label="{{ __('Check-in view') }}" class="inline-flex rounded-full border border-line bg-surface p-1">
+                    <button type="button" wire:click="$set('calendarView', false)" aria-pressed="{{ $calendarView ? 'false' : 'true' }}"
+                            @class(['inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium', 'bg-calm-soft/70 text-calm-text' => ! $calendarView, 'text-ink-muted hover:text-ink' => $calendarView])>
+                        <x-bu::icon name="list" class="size-4" /> {{ __('List') }}
+                    </button>
+                    <button type="button" wire:click="$set('calendarView', true)" aria-pressed="{{ $calendarView ? 'true' : 'false' }}"
+                            @class(['inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium', 'bg-calm-soft/70 text-calm-text' => $calendarView, 'text-ink-muted hover:text-ink' => ! $calendarView])>
+                        <x-filament::icon icon="heroicon-o-calendar-days" class="size-4" /> {{ __('Calendar') }}
+                    </button>
+                </div>
+            </div>
+
+            @if ($calendarView)
+                <div class="rounded-card border border-line/70 bg-surface px-3 py-4 sm:px-5">
+                    <div class="flex items-center justify-between gap-3">
+                        <button type="button" wire:click="previousMonth" wire:loading.attr="disabled" aria-label="{{ __('Previous month') }}"
+                                class="inline-flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken/70 hover:text-ink disabled:opacity-40">
+                            <x-filament::icon icon="heroicon-o-chevron-left" class="size-4" />
+                        </button>
+                        <h3 class="font-display text-lg font-medium text-ink" aria-live="polite">{{ $calendarMonthDate->translatedFormat('F Y') }}</h3>
+                        <button type="button" wire:click="nextMonth" wire:loading.attr="disabled" aria-label="{{ __('Next month') }}"
+                                class="inline-flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken/70 hover:text-ink disabled:opacity-40">
+                            <x-filament::icon icon="heroicon-o-chevron-right" class="size-4" />
+                        </button>
+                    </div>
+                    <div class="mt-2 grid grid-cols-7 gap-0 text-center sm:gap-1">
+                        @foreach ($calendarWeekdays as $weekday)
+                            <span wire:key="weekday-{{ $weekday->dayOfWeek }}" class="py-2 text-xs font-medium text-ink-faint" aria-label="{{ $weekday->translatedFormat('l') }}">{{ $weekday->isoFormat('dd') }}</span>
+                        @endforeach
+                        @foreach ($calendarDays as $day)
+                            @php($entry = $calendarEntries->get($day->toDateString()))
+                            @if ($day->month !== $calendarMonthDate->month)
+                                <span wire:key="day-{{ $day->toDateString() }}" aria-hidden="true"></span>
+                            @elseif ($entry)
+                                <button type="button" wire:key="day-{{ $day->toDateString() }}" wire:click="selectCheckIn({{ $entry->getKey() }})"
+                                        aria-label="{{ __(':date: :feeling', ['date' => $day->translatedFormat('l, j F Y'), 'feeling' => $entry->feeling->label()]) }}"
+                                        aria-pressed="{{ $selectedCheckIn === $entry->getKey() ? 'true' : 'false' }}"
+                                        @class(['mx-auto inline-flex size-9 items-center justify-center rounded-full text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-calm/40 focus-visible:outline-none sm:size-10', $entry->feeling->tint(), 'ring-2 ring-calm' => $selectedCheckIn === $entry->getKey()])>
+                                    {{ $day->day }}
+                                </button>
+                            @else
+                                <span wire:key="day-{{ $day->toDateString() }}" class="mx-auto inline-flex size-9 items-center justify-center text-sm text-ink-faint sm:size-10">{{ $day->day }}</span>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             @forelse ($checkIns as $checkIn)
                 <article wire:key="check-in-{{ $checkIn->getKey() }}" x-data="{ confirming: false }"
                          class="flex items-start gap-3 rounded-card border border-line/70 bg-surface px-4 py-3.5 sm:px-5">
@@ -36,7 +85,13 @@
                     </div>
                 </article>
             @empty
-                <p class="px-1 text-[0.95rem] text-ink-muted">{{ __('No check-ins yet. When you answer “How are you today?” on Home, it is kept here.') }}</p>
+                <p class="px-1 text-[0.95rem] text-ink-muted">
+                    @if ($calendarView)
+                        {{ $calendarEntries->isEmpty() ? __('No check-ins this month.') : __('Choose a day to see your check-in.') }}
+                    @else
+                        {{ __('No check-ins yet. When you answer “Checking In With Yourself” on Home, it is kept here.') }}
+                    @endif
+                </p>
             @endforelse
         </section>
 

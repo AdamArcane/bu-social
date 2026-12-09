@@ -290,9 +290,76 @@ describe('kind words', function () {
 });
 
 describe('check-ins', function () {
+    it('shows check-ins by month and opens and removes the selected day while keeping reflections in a list', function () {
+        $this->travelTo(now()->setDate(2024, 3, 1)->setTime(12, 0));
+        $march = CheckIn::query()->create([
+            'profile_id' => $this->writer->getKey(), 'checked_in_on' => '2024-03-01',
+            'feeling' => Feeling::Steady, 'note' => 'A March note',
+        ]);
+        $february = CheckIn::query()->create([
+            'profile_id' => $this->writer->getKey(), 'checked_in_on' => '2024-02-29',
+            'feeling' => Feeling::Hopeful, 'note' => 'A leap day note',
+        ]);
+        Reflection::query()->create([
+            'profile_id' => $this->writer->getKey(), 'week_of' => '2024-02-26',
+            'prompt' => 'Looking back', 'body' => 'A weekly reflection',
+        ]);
+
+        Livewire::actingAs($this->writerUser)->test(Journal::class)
+            ->assertSee('A March note')->assertSee('A leap day note')
+            ->set('calendarView', true)->assertSee('March 2024')->assertSee('A weekly reflection')
+            ->assertDontSee('A March note')->assertDontSee('A leap day note')
+            ->call('selectCheckIn', $march->getKey())->assertSee('A March note')
+            ->call('previousMonth')->assertSee('February 2024')->assertDontSee('A March note')
+            ->call('selectCheckIn', $february->getKey())->assertSee('A leap day note')
+            ->call('forgetCheckIn', $february->getKey())->assertDontSee('A leap day note')
+            ->assertSee('No check-ins this month.')
+            ->call('nextMonth')->assertSee('March 2024')
+            ->set('calendarView', false)->assertSee('A March note')->assertSee('A weekly reflection');
+
+        $this->assertModelMissing($february);
+        $this->assertModelExists($march);
+    });
+
+    it('never opens or removes another member’s calendar check-in', function () {
+        $this->travelTo(now()->setDate(2024, 1, 15)->setTime(12, 0));
+        $otherCheckIn = CheckIn::query()->create([
+            'profile_id' => $this->friend->getKey(), 'checked_in_on' => '2024-01-15',
+            'feeling' => Feeling::Heavy, 'note' => 'Someone else’s private note',
+        ]);
+
+        Livewire::actingAs($this->writerUser)->test(Journal::class)
+            ->set('calendarView', true)->assertDontSee('Someone else’s private note')
+            ->call('selectCheckIn', $otherCheckIn->getKey())->assertNotFound();
+
+        Livewire::actingAs($this->writerUser)->test(Journal::class)
+            ->set('calendarView', true)->call('forgetCheckIn', $otherCheckIn->getKey());
+        $this->assertModelExists($otherCheckIn);
+    });
+
+    it('can find check-ins older than the list limit across a year boundary', function () {
+        $this->travelTo(now()->setDate(2024, 3, 10)->setTime(12, 0));
+        $entries = [];
+        for ($daysAgo = 0; $daysAgo <= 100; $daysAgo++) {
+            $entries[] = [
+                'profile_id' => $this->writer->getKey(),
+                'checked_in_on' => now()->subDays($daysAgo)->toDateString(),
+                'feeling' => 'steady',
+                'note' => $daysAgo === 100 ? 'An older note' : null,
+            ];
+        }
+        CheckIn::query()->insert($entries);
+        $old = CheckIn::query()->where('profile_id', $this->writer->getKey())->where('note', 'An older note')->sole();
+
+        Livewire::actingAs($this->writerUser)->test(Journal::class)
+            ->assertDontSee('An older note')
+            ->set('calendarView', true)->call('previousMonth')->call('previousMonth')->call('previousMonth')
+            ->assertSee('December 2023')->call('selectCheckIn', $old->getKey())->assertSee('An older note');
+    });
+
     it('are private, one a day, and can be changed', function () {
         Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
-            ->assertSee('How are you today?')->assertSee('Just for you. Nobody else sees this.')
+            ->assertSee('Checking In With Yourself')->assertSee('Just for you. Nobody else sees this.')
             ->call('save')->assertHasErrors('feeling')
             ->call('choose', 'tired')->set('note', 'Slept badly')->call('save')->assertHasNoErrors()
             ->assertSee('Rest counts.')
@@ -306,14 +373,14 @@ describe('check-ins', function () {
     });
 
     it('can be skipped for the day or turned off', function () {
-        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->call('notToday')->assertDontSee('How are you today?');
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->call('notToday')->assertDontSee('Checking In With Yourself');
         $this->travel(1)->day();
         session()->flush();
-        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->assertSee('How are you today?')
-            ->call('hideCheckIns')->assertDontSee('How are you today?');
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->assertSee('Checking In With Yourself')
+            ->call('hideCheckIns')->assertDontSee('Checking In With Yourself');
 
         Livewire::actingAs($this->writerUser)->test(Journal::class)->assertSet('checkInCard', false)->set('checkInCard', true);
-        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->assertSee('How are you today?');
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->assertSee('Checking In With Yourself');
     });
 
     it('offers to ask for company on a harder day, without sharing the note', function () {
