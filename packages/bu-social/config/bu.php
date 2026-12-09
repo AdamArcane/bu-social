@@ -178,6 +178,17 @@ return [
         'circle_limit' => 25,
     ],
 
+    /*
+     * The digest email: how much each section shows at most. Which sections appear, how often it goes
+     * out and the Postmark settings are chosen by an admin under Community > Digest settings.
+     */
+    'digest' => [
+        'posts' => 5,
+        'new_members' => 6,
+        'groups' => 5,
+        'excerpt_length' => 160,
+    ],
+
     'welcome' => [
         // Days after finishing the welcome flow that a member counts as new: they get a "New" chip
         // and appear in the "New here" card on other members' Home.

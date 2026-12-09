@@ -8,6 +8,7 @@ use App\Models\GroupDiscussion;
 use App\Models\User;
 use bu\Social\Console\EndSuspensions;
 use bu\Social\Console\PruneRestrictions;
+use bu\Social\Digest\SendDigests;
 use bu\Social\Encouragement\ReplyWishes;
 use bu\Social\Encouragement\WarmThoughts;
 use bu\Social\Feed\FanOutPublication;
@@ -65,6 +66,7 @@ final class buServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'bu');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'bu');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'bu');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
@@ -75,9 +77,11 @@ final class buServiceProvider extends ServiceProvider
         // Livewire holds every upload to 12 MB by default; the largest thing a member may upload is a video.
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.(int) config('bu.video.max_kb')]]);
 
-        $this->commands([EndSuspensions::class, PruneRestrictions::class]);
+        $this->commands([EndSuspensions::class, PruneRestrictions::class, SendDigests::class]);
         Schedule::command(EndSuspensions::class)->everyMinute()->onOneServer()->withoutOverlapping();
         Schedule::command(PruneRestrictions::class)->daily()->at('02:30')->onOneServer();
+        // Every hour, because 9 AM arrives at a different hour for each timezone. Sends nothing while the admin switch is off.
+        Schedule::command(SendDigests::class)->hourly()->onOneServer()->withoutOverlapping();
 
         // Livewire 4 resolves "bu::name" through a namespace, not explicit registrations.
         Livewire::addNamespace('bu', classNamespace: 'bu\\Social\\Livewire');

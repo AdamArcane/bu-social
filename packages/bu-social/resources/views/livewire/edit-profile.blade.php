@@ -98,5 +98,9 @@
                 </button>
             </div>
         </form>
+
+        <div class="rounded-card border border-line/80 bg-surface px-5 py-2 shadow-soft sm:px-7">
+            <x-bu::switch id="digest" model="digest" :label="__('bu::digest.setting.label')" :hint="__('bu::digest.setting.hint', ['period' => $digestPeriod])" />
+        </div>
     </div>
 </div>
