@@ -79,6 +79,14 @@ final class CheckInCard extends Component
         $settings->save();
     }
 
+    public function declineCompany(CheckIns $checkIns): void
+    {
+        $today = $checkIns->today($this->viewer()) ?? abort(404);
+        abort_unless($today->feeling->mightWantCompany() && $today->shared_publication_id === null, 422);
+
+        $today->forceFill(['company_declined' => true])->save();
+    }
+
     public function askForCompany(CheckIns $checkIns): void
     {
         $viewer = $this->viewer();

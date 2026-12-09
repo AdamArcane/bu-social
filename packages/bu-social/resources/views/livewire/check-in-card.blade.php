@@ -39,31 +39,44 @@
                                 <a href="{{ route('bu.post', ['post' => $today->shared_publication_id]) }}" wire:navigate class="mt-1 block font-medium text-calm-text underline decoration-calm/40 underline-offset-4 hover:decoration-calm">{{ __('See your post') }}</a>
                             </p>
                         </div>
-                    @else
+                    @elseif (! $today->company_declined)
                         <div x-data class="mt-4 rounded-2xl border border-line/70 bg-surface-sunken/40 p-3.5 sm:p-4">
                             <h3 class="flex items-center gap-2 text-[0.95rem] font-medium text-ink">
                                 <x-bu::icon name="ear" class="size-4 text-calm-text" /> {{ __('Want some company?') }}
                             </h3>
                             <p class="mt-1 text-sm leading-relaxed text-ink-muted">{{ __('Let people know, without saying why.') }}</p>
 
-                            <fieldset class="mt-3">
-                                <legend class="mb-2 text-xs font-medium tracking-[0.06em] text-ink-muted uppercase">{{ __('Who to ask') }}</legend>
-                                <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                                    @foreach ($companyLevels as $level)
-                                        @php($wide = $level === \bu\Social\Privacy\Level::Everyone)
-                                        <label @class([
-                                                   'flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-center text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-200 active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-calm/40',
-                                                   'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink',
-                                                   'has-[:checked]:border-calm has-[:checked]:bg-calm-soft/70 has-[:checked]:text-calm-text has-[:checked]:shadow-soft' => ! $wide,
-                                                   'has-[:checked]:border-bu-gold has-[:checked]:bg-warm-soft/80 has-[:checked]:text-warm-text has-[:checked]:shadow-soft' => $wide,
-                                               ])>
-                                            <input type="radio" name="company-audience" value="{{ $level->value }}" wire:model="companyAudience" class="sr-only">
-                                            <x-bu::icon :name="$level->icon()" class="size-4 shrink-0" />
-                                            <span class="leading-tight">{{ $level->label() }}</span>
-                                        </label>
-                                    @endforeach
+                            <div class="mt-3" x-data="{ open: false }" x-on:keydown.escape="if (open) { open = false; $refs.audienceButton.focus() }" x-on:click.outside="open = false"
+                                 x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false">
+                                <span id="company-audience-label" class="mb-2 block text-xs font-medium tracking-[0.06em] text-ink-muted uppercase">{{ __('Who to ask') }}</span>
+                                <div class="relative">
+                                    <button type="button" x-ref="audienceButton" x-on:click="open = ! open" x-bind:aria-expanded="open"
+                                            aria-controls="company-audience-options" aria-labelledby="company-audience-label company-audience-selection"
+                                            class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-calm/40 focus-visible:outline-none">
+                                        <span id="company-audience-selection">
+                                            @foreach ($companyLevels as $level)
+                                                <span class="inline-flex items-center gap-1.5" x-show="$wire.companyAudience === '{{ $level->value }}'" @if ($level->value !== $companyAudience) x-cloak @endif>
+                                                    <x-bu::icon :name="$level->icon()" class="size-4 shrink-0" /> {{ $level->label() }}
+                                                </span>
+                                            @endforeach
+                                        </span>
+                                        <x-bu::icon name="chevron-down" class="size-4 opacity-70" />
+                                    </button>
+                                    <div id="company-audience-options" x-cloak x-show="open" role="group" aria-labelledby="company-audience-label"
+                                         class="absolute top-full left-0 z-40 mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-2xl border border-line bg-surface p-1.5 shadow-lift">
+                                        @foreach ($companyLevels as $level)
+                                            <button type="button" x-bind:aria-pressed="$wire.companyAudience === '{{ $level->value }}'"
+                                                    x-on:click="$wire.companyAudience = '{{ $level->value }}'; open = false; $refs.audienceButton.focus()"
+                                                    x-bind:class="$wire.companyAudience === '{{ $level->value }}' && 'bg-calm-soft/60'"
+                                                    class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:ring-2 focus-visible:ring-calm/40 focus-visible:outline-none">
+                                                <x-bu::icon :name="$level->icon()" class="size-4 shrink-0 text-calm-text" />
+                                                <span class="flex-1">{{ $level->label() }}</span>
+                                                <x-bu::icon name="check" class="size-4 text-calm-text" x-show="$wire.companyAudience === '{{ $level->value }}'" x-cloak />
+                                            </button>
+                                        @endforeach
+                                    </div>
                                 </div>
-                            </fieldset>
+                            </div>
 
                             <p class="mt-2.5 min-h-[2.5rem] text-sm leading-snug" role="status" aria-live="polite">
                                 @foreach ($reach as $value => $line)
@@ -89,12 +102,18 @@
 
                             @error('companyAudience') <p role="alert" class="mt-2 text-sm text-warm-text">{{ $message }}</p> @enderror
 
-                            <button type="button" wire:click="askForCompany" wire:loading.attr="disabled" wire:target="askForCompany"
-                                    x-bind:disabled="$wire.companyAudience === 'circle' && {{ $circleCount }} === 0"
-                                    class="mt-3.5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 sm:w-auto">
-                                <x-bu::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="askForCompany" />
-                                {{ __('Ask for company') }}
-                            </button>
+                            <div class="mt-3.5 flex flex-wrap items-center gap-2">
+                                <button type="button" wire:click="askForCompany" wire:loading.attr="disabled" wire:target="askForCompany,declineCompany"
+                                        x-bind:disabled="$wire.companyAudience === 'circle' && {{ $circleCount }} === 0"
+                                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100">
+                                    <x-bu::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="askForCompany" />
+                                    {{ __('Ask for company') }}
+                                </button>
+                                <button type="button" wire:click="declineCompany" wire:loading.attr="disabled" wire:target="askForCompany,declineCompany"
+                                        class="min-h-11 rounded-full px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-40">
+                                    {{ __('No, thanks') }}
+                                </button>
+                            </div>
                         </div>
                     @endif
 

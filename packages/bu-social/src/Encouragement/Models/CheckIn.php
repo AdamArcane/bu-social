@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property Feeling $feeling
  * @property ?string $note
  * @property ?string $shared_publication_id
+ * @property bool $company_declined
  */
 final class CheckIn extends Model
 {
@@ -23,8 +24,10 @@ final class CheckIn extends Model
 
     protected $fillable = ['profile_id', 'checked_in_on', 'feeling', 'note', 'shared_publication_id'];
 
+    protected $attributes = ['company_declined' => false];
+
     protected function casts(): array
     {
-        return ['checked_in_on' => 'date', 'feeling' => Feeling::class];
+        return ['checked_in_on' => 'date', 'feeling' => Feeling::class, 'company_declined' => 'boolean'];
     }
 }

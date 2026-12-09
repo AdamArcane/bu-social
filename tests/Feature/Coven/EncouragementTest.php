@@ -336,6 +336,39 @@ describe('check-ins', function () {
             ->assertSee('I could use some company today.')->assertSee('Just listening')->assertDontSee('private detail');
     });
 
+    it('can decline company for the day without sharing or hiding the check-in', function () {
+        app(CheckIns::class)->record($this->writer, Feeling::Heavy, 'private detail');
+        app(CheckIns::class)->record($this->friend, Feeling::Tired, null);
+
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+            ->assertSee('Want some company?')->assertSee('No, thanks')
+            ->call('declineCompany')->assertSee('Only you see this')->assertDontSee('Want some company?');
+
+        session()->flush();
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+            ->assertDontSee('Want some company?')
+            ->call('change')->call('save')->assertDontSee('Want some company?');
+        Livewire::actingAs($this->friendUser)->test(CheckInCard::class)->assertSee('Want some company?');
+
+        expect(Publication::query()->where('author_profile_id', $this->writer->getKey())->count())->toBe(0)
+            ->and(CheckIn::query()->where('profile_id', $this->writer->getKey())->firstOrFail()->note)->toBe('private detail');
+
+        $this->travel(1)->day();
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+            ->call('choose', 'heavy')->call('save')->assertSee('Want some company?');
+    });
+
+    it('cannot decline company without an eligible unshared check-in', function () {
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->call('declineCompany')->assertNotFound();
+
+        app(CheckIns::class)->record($this->writer, Feeling::Steady, null);
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->call('declineCompany')->assertStatus(422);
+
+        app(CheckIns::class)->record($this->writer, Feeling::Heavy, null);
+        Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
+            ->call('askForCompany')->call('declineCompany')->assertStatus(422);
+    });
+
     it('lets the writer choose who to ask, starting with their Circle when they have one', function () {
         [$strangerUser] = encouragementMember('Cy Dale');
         [$closeUser, $close] = encouragementMember('Dee Fox');
