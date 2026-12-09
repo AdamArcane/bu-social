@@ -133,6 +133,7 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 id="check-in-title" class="font-display text-lg font-medium text-ink">{{ __('Checking In With Yourself.') }}</h2>
+                        <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">{{ __('How are you feeling today?') }}</p>
                         <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted"><x-bu::icon name="lock" class="size-3" /> {{ __('Just for you. Nobody else sees this.') }}</p>
                     </div>
                     @if (! $changing)
@@ -140,14 +141,15 @@
                     @endif
                 </div>
 
-                <div role="radiogroup" aria-labelledby="check-in-title" class="mt-3.5 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                <div role="radiogroup" aria-labelledby="check-in-title" class="mt-3.5 grid grid-cols-4 gap-2.5 sm:grid-cols-4">
                     @foreach ($feelings as $option)
                         <button type="button" role="radio" wire:click="choose('{{ $option->value }}')"
                                 aria-checked="{{ $feeling === $option->value ? 'true' : 'false' }}"
                                 @class([
-                                    'rounded-full border px-2 py-2 text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-200 active:scale-[0.97]',
-                                    $option->tint().' border-transparent shadow-soft' => $feeling === $option->value,
-                                    'border-line bg-surface/70 text-ink-muted hover:border-line-strong hover:text-ink' => $feeling !== $option->value,
+                                    'cursor-pointer rounded-full border-2 px-4 py-2.5 text-sm font-medium transition-[border-color,box-shadow,transform] duration-200 hover:shadow-soft active:scale-[0.95]',
+                                    $option->tint(),
+                                    'border-current' => $feeling === $option->value,
+                                    'border-transparent' => $feeling !== $option->value,
                                 ])>{{ $option->label() }}</button>
                     @endforeach
                 </div>

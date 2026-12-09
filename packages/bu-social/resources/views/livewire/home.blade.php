@@ -9,10 +9,6 @@
             <x-bu::first-week :steps="$firstWeek" :support="! $supportInCheckIn" wire:key="first-week" />
         @endif
 
-        @if ($newMembers !== [])
-            <x-bu::new-members :members="$newMembers" wire:key="new-members" />
-        @endif
-
         @livewire('bu::check-in-card')
         @livewire('bu::reflection-card')
 
@@ -112,8 +108,14 @@
         </ul>
     </section>
 
+    @if ($newMembers !== [])
+        <x-bu::new-members :members="$newMembers" wire:key="new-members" />
+    @endif
+
     @if (\bu\Social\Promotions\Promotions::enabled())
-        @livewire('bu::discover-more')
+        <div class="shrink-0">
+            @livewire('bu::discover-more')
+        </div>
     @endif
 
     <x-bu::help-links />

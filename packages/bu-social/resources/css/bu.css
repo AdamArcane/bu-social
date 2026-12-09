@@ -50,6 +50,24 @@
     --color-warm-text: #7d5c26;
     --color-warm-soft: #f6ebd6;
 
+    /* Emotion colors for check-ins */
+    --color-joyful: #f8edcf;
+    --color-joyful-text: #9a4608;
+    --color-peaceful: #e4ecdf;
+    --color-peaceful-text: #065f46;
+    --color-hopeful: #f5e7da;
+    --color-hopeful-text: #92400e;
+    --color-grateful: #f3e3e7;
+    --color-grateful-text: #be185d;
+    --color-tired: #e9e4ef;
+    --color-tired-text: #581c87;
+    --color-anxious: #e1eaf0;
+    --color-anxious-text: #1e40af;
+    --color-frustrated: #f1dfd7;
+    --color-frustrated-text: #9a3412;
+    --color-heavy: #e8e4df;
+    --color-heavy-text: #374151;
+
     /* Everyday actions: ink with cream text (16.6:1), plum on hover. */
     --color-action: #141216;
     --color-action-hover: #302334;
@@ -99,6 +117,24 @@
         --color-warm: #d6b37a;
         --color-warm-text: #e2c48f;
         --color-warm-soft: #33291a;
+
+        /* Emotion colors for dark mode */
+        --color-joyful: #59442c;
+        --color-joyful-text: #fef08a;
+        --color-peaceful: #294438;
+        --color-peaceful-text: #d1fae5;
+        --color-hopeful: #58392f;
+        --color-hopeful-text: #fed7aa;
+        --color-grateful: #57313f;
+        --color-grateful-text: #fbcfe8;
+        --color-tired: #3e385b;
+        --color-tired-text: #e9d5ff;
+        --color-anxious: #314359;
+        --color-anxious-text: #bfdbfe;
+        --color-frustrated: #563a32;
+        --color-frustrated-text: #fcdab7;
+        --color-heavy: #414044;
+        --color-heavy-text: #d1d5db;
 
         --color-action: #ecdfe8;
         --color-action-hover: #ffffff;
