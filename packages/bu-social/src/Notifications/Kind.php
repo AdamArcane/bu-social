@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace bu\Social\Notifications;
 
 /**
- * The kinds of notification a member can tune, and the one place that says which channels each
- * may use and what is on by default. The settings page, the Notifier and delivery all read this.
+ * The kinds of notification, and the one place that says which channels beyond the app each may use
+ * and what is on by default. The settings page, the Notifier and delivery all read this.
+ * Every notification always shows in the app.
  */
 enum Kind: string
 {
@@ -20,13 +21,13 @@ enum Kind: string
     case Account = 'account';
 
     /**
-     * The kinds a member chooses channels for.
+     * The kinds a member chooses channels for: those that can reach them anywhere but the app.
      *
      * @return list<self>
      */
     public static function tunable(): array
     {
-        return array_values(array_filter(self::cases(), fn (self $kind): bool => ! $kind->isMandatory()));
+        return array_values(array_filter(self::cases(), fn (self $kind): bool => ! $kind->isMandatory() && $kind->channels() !== []));
     }
 
     /** Whether this is sent by email whatever the member chose, because they need to know. */
@@ -60,24 +61,24 @@ enum Kind: string
     }
 
     /**
-     * Reactions never leave the app, since they arrive too often to be anything but noise. Account notices
-     * only ever leave it: whoever they are about cannot sign in to read them.
+     * The channels beyond the app. Reactions never leave it, since they arrive too often to be anything but
+     * noise. Account notices only ever leave it: whoever they are about cannot sign in to read them.
      *
      * @return list<Channel>
      */
     public function channels(): array
     {
         return match ($this) {
-            self::Reactions => [Channel::InApp],
+            self::Reactions => [],
             self::Account => [Channel::Email],
             default => Channel::cases(),
         };
     }
 
-    /** Everything is quiet except the app itself until the member asks for more. */
+    /** Every channel a kind may use is on until the member turns it off. */
     public function defaultOn(Channel $channel): bool
     {
-        return $channel === Channel::InApp;
+        return true;
     }
 
     /** What a lock screen may say: nothing about who or what, only that there is something to see. */

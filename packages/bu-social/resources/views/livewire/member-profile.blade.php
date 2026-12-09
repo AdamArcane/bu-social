@@ -233,6 +233,13 @@
             </div>
         </article>
 
+        {{-- Below the wide-screen breakpoint the about cards sit here; above it they are in the right column. --}}
+        @if ($about !== [] || $isOwn)
+        <div class="space-y-3 xl:hidden">
+            <x-bu::profile-about :about="$about" :levels="$aboutLevels" :question="$aboutQuestion" :edit-url="$isOwn ? $editUrl : null" />
+        </div>
+        @endif
+
         @if ($canSeeDetails)
             <section aria-labelledby="profile-posts" class="space-y-3 pt-2">
                 <h2 id="profile-posts" class="px-2 font-display text-lg font-medium text-ink sm:px-1">{{ $isOwn ? __('Your posts') : __('Posts') }}</h2>
@@ -272,6 +279,8 @@
 </div>
 
 <x-slot:aside>
+    <x-bu::profile-about :about="$about" :levels="$aboutLevels" :question="$aboutQuestion" :edit-url="$isOwn ? $editUrl : null" />
+
     <section class="rounded-card border border-line bg-surface p-5 shadow-soft">
         <h2 class="font-display text-lg font-medium text-ink">{{ __('Friends and following') }}</h2>
         <p class="mt-2 text-sm leading-relaxed text-ink-muted">

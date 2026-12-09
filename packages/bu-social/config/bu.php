@@ -170,6 +170,31 @@ return [
         'sad' => ['label' => 'Sad', 'emoji' => '😢'],
     ],
 
+    /*
+     * The optional "about you" fields on a profile. The choice lists are label by key: the key is what
+     * is stored, so a label can be reworded without touching anyone's profile.
+     */
+    'profile' => [
+        'reasons' => [
+            'healing' => 'Healing',
+            'encouragement' => 'Encouragement',
+            'belonging' => 'Belonging',
+            'conversation' => 'A real conversation',
+        ],
+        'seeking' => [
+            'someone-to-talk-to' => 'Someone to talk to',
+            'a-group' => 'A group',
+            'encouragement' => 'Encouragement',
+        ],
+
+        // The one question every member can answer on their profile.
+        'say_hi_question' => 'What is something small that made you smile lately?',
+
+        // How many interests a member lists, when they list any.
+        'interests_min' => 3,
+        'interests_max' => 5,
+    ],
+
     'privacy' => [
         // The audience a new member's posts start with, until they choose their own default.
         'post_default' => 'friends',

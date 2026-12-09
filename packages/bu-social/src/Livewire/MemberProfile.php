@@ -16,6 +16,7 @@ use bu\Social\Privacy\Directory;
 use bu\Social\Privacy\Friendships;
 use bu\Social\Privacy\PrivacyRefused;
 use bu\Social\Privacy\PrivacySettings;
+use bu\Social\Profile\ProfileAbout;
 use bu\Social\Safety\Moderators;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
@@ -194,7 +195,7 @@ final class MemberProfile extends Component
         $this->dispatch('bu-kind-word-sent');
     }
 
-    public function render(Directory $directory, Friendships $friendships, Circle $circle, PrivacySettings $settings, MixedTimeline $timeline, KindWords $kindWords): View
+    public function render(Directory $directory, Friendships $friendships, Circle $circle, PrivacySettings $settings, MixedTimeline $timeline, KindWords $kindWords, ProfileAbout $about): View
     {
         [$viewer, $profile] = $this->profiles();
         $user = $profile->getRelation('user');
@@ -212,6 +213,9 @@ final class MemberProfile extends Component
             'handle' => $profile->handle,
             'profileId' => (string) $profile->getKey(),
             'bio' => $canSeeDetails && $bio !== '' ? $bio : null,
+            'about' => $canSeeDetails ? $about->visibleTo($viewer, $profile) : [],
+            'aboutLevels' => $isOwn ? $about->levels($profile) : [],
+            'aboutQuestion' => $about->question(),
             'avatar' => Avatar::url($profile, $user),
             'cover' => $canSeeDetails ? ProfileCover::for($profile) : null,
             'level' => $settings->profileLevel($profile),

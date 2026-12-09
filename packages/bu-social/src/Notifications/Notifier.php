@@ -15,7 +15,7 @@ use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /**
  * Tells people about what others do: friend requests, reactions, comments and group join decisions, in
- * the app and, where the member chose it, by email and push. The one place that decides who is never
+ * the app and, unless the member turned them off, by email and push. The one place that decides who is never
  * notified: yourself, anyone a block stands between, and anyone you muted. Nobody is told they were
  * left out.
  */
@@ -42,7 +42,6 @@ final readonly class Notifier
         private CreateNotification $create,
         private Blocks $blocks,
         private Mutes $mutes,
-        private ChannelPreferences $preferences,
         private Delivery $delivery,
     ) {}
 
@@ -144,17 +143,15 @@ final readonly class Notifier
     }
 
     /**
-     * The in-app notification, if the member wants one, then the other channels they chose.
+     * The in-app notification, which is always made, then the other channels the member left on.
      *
      * @param  array<string, mixed>  $payload
      */
     private function deliver(Profile $recipient, Kind $kind, string $type, ?Profile $actor, array $payload, ?string $key, string $line, string $url): void
     {
-        if ($this->preferences->enabled((string) $recipient->getKey(), $kind, Channel::InApp)) {
-            $senders = $actor === null ? [] : ['senders' => [(string) $actor->getKey()]];
+        $senders = $actor === null ? [] : ['senders' => [(string) $actor->getKey()]];
 
-            $this->create->handle((string) $recipient->getKey(), $type, [...$senders, ...$payload], 'in_app', $key);
-        }
+        $this->create->handle((string) $recipient->getKey(), $type, [...$senders, ...$payload], 'in_app', $key);
 
         $this->delivery->send($recipient, new Alert($kind, $line, $url));
     }

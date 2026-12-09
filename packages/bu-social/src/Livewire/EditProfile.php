@@ -7,6 +7,8 @@ namespace bu\Social\Livewire;
 use bu\Social\Digest\DigestPreferences;
 use bu\Social\Digest\DigestSettings;
 use bu\Social\Profile\CoverEdit;
+use bu\Social\Livewire\Forms\AboutForm;
+use bu\Social\Profile\ProfileAbout;
 use bu\Social\Profile\ProfileDetails;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
@@ -51,15 +53,17 @@ final class EditProfile extends Component
     public float|int $coverY = 50;
 
     public float|int $coverZoom = 1;
+    public AboutForm $about;
 
     public bool $saved = false;
 
     /** Whether the digest email is on. Saved the moment it is switched. */
     public bool $digest = true;
 
-    public function mount(DigestPreferences $digests): void
+    public function mount(DigestPreferences $digests, ProfileAbout $about): void
     {
         $this->fillFromProfile();
+        $this->about->load($about, $this->viewer());
         $this->digest = $digests->wants((string) $this->viewer()->getKey());
     }
 
@@ -92,7 +96,7 @@ final class EditProfile extends Component
         }
     }
 
-    public function save(ProfileDetails $details): void
+    public function save(ProfileDetails $details, ProfileAbout $about): void
     {
         $this->name = trim($this->name);
         $this->handle = ProfileDetails::normalHandle($this->handle);
@@ -100,6 +104,8 @@ final class EditProfile extends Component
         $profile = $this->viewer();
 
         $this->validate([...$details->rules($profile), ...ProfileCover::rules()], [...$details->messages(), ...ProfileCover::messages()]);
+        $this->about->check($about);
+
 
         $details->save(
             $profile,
@@ -118,11 +124,14 @@ final class EditProfile extends Component
             ),
         );
 
+        $this->about->save($about, $profile);
+
         $this->photo = null;
         $this->removePhoto = false;
         $this->coverPhoto = null;
         $this->removeCover = false;
         $this->fillFromProfile();
+        $this->about->load($about, $profile->refresh());
         $this->saved = true;
     }
 
@@ -157,7 +166,7 @@ final class EditProfile extends Component
         $this->removeCover = true;
     }
 
-    public function render(DigestSettings $digestSettings): View
+    public function render(DigestSettings $digestSettings, ProfileAbout $about): View
     {
         $profile = $this->viewer();
         $current = $this->removePhoto ? null : Avatar::url($profile, auth()->user());
@@ -169,6 +178,10 @@ final class EditProfile extends Component
             'hasPhoto' => $this->photo !== null || $current !== null,
             'coverUrl' => $chosenCover ?? $cover['url'] ?? null,
             'bioLimit' => ProfileDetails::BIO_LIMIT,
+            'aboutChoices' => ['reason' => $about->reasons(), 'seeking' => $about->seeking()],
+            'aboutLevels' => $about->levelChoices(),
+            'aboutQuestion' => $about->question(),
+            'interestsMax' => (int) config('bu.profile.interests_max'),
             'profileUrl' => Navigation::ownProfileUrl(),
             'digestPeriod' => $digestSettings->cadence()->word(),
         ])->layout('bu::layouts.app', ['title' => __('Edit profile')]);
