@@ -229,6 +229,33 @@ it('runs a friend request from ask to accept, and accepting follows both ways', 
         ->and(Relationship::query()->where(['relationship_type' => 'follow', 'source_profile_id' => $asker->getKey()])->exists())->toBeTrue();
 });
 
+it('shows a friend\'s posts on Home even without a follow, but not a stranger\'s', function () {
+    Relationship::query()->where('relationship_type', 'follow')->delete();
+    $post = privacyPost($this->ownerUser, 'Posted for friends', Level::Friends);
+    privacyPost($this->strangerUser, 'Posted for everyone', Level::Everyone);
+
+    Livewire::actingAs($this->friendUser)->test(Home::class)
+        ->assertSee($post->body)
+        ->assertDontSee('Posted for everyone');
+    Livewire::actingAs($this->fofUser)->test(Home::class)->assertDontSee($post->body);
+});
+
+it('gives every accepted friendship the follows it lacks, and leaves existing follows alone', function () {
+    Relationship::query()->where('relationship_type', 'follow')->delete();
+    privacyFollow($this->friend, $this->owner);
+
+    (require base_path('packages/bu-social/database/migrations/2026_12_09_150000_follow_existing_friends.php'))->up();
+
+    $follows = fn (Profile $from, Profile $to): int => Relationship::query()
+        ->where(['relationship_type' => 'follow', 'status' => 'accepted', 'source_profile_id' => $from->getKey(), 'target_profile_id' => $to->getKey()])->count();
+
+    expect($follows($this->owner, $this->friend))->toBe(1)
+        ->and($follows($this->friend, $this->owner))->toBe(1)
+        ->and($follows($this->fof, $this->friend))->toBe(1)
+        ->and($follows($this->friend, $this->fof))->toBe(1)
+        ->and($follows($this->stranger, $this->owner))->toBe(0);
+});
+
 it('declines quietly, lets the asker withdraw, and turns a crossed request into a friendship', function () {
     [, $asker] = privacyMember('Ivy Asker');
     $friendships = app(Friendships::class);
