@@ -53,6 +53,7 @@ final class EditProfile extends Component
     public float|int $coverY = 50;
 
     public float|int $coverZoom = 1;
+
     public AboutForm $about;
 
     public bool $saved = false;
