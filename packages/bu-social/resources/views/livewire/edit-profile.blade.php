@@ -14,6 +14,80 @@
     <div class="space-y-4 px-3 pb-10 sm:px-0">
         <form wire:submit="save" class="overflow-hidden rounded-card border border-line/80 bg-surface shadow-soft" novalidate>
             <div class="p-5 sm:p-7">
+                {{-- Cover photo --}}
+                <div class="mb-7"
+                     x-data="{
+                         x: $wire.$entangle('coverX'), y: $wire.$entangle('coverY'), zoom: $wire.$entangle('coverZoom'), pointer: null,
+                         get position() { return `--cover-x: ${this.x}%; --cover-y: ${this.y}%; --cover-zoom: ${this.zoom}`; },
+                         limit(value) { return Math.min(100, Math.max(0, Math.round(value * 100) / 100)); },
+                         // How far the photo overhangs the band on each axis: the room it has to move in.
+                         room() {
+                             const band = this.$refs.band, photo = band.querySelector('img');
+                             const fit = Math.max(band.clientWidth / photo.naturalWidth, band.clientHeight / photo.naturalHeight) * this.zoom;
+                             return [photo.naturalWidth * fit - band.clientWidth, photo.naturalHeight * fit - band.clientHeight];
+                         },
+                         // Dragging moves the photo with the pointer; the position is where its centre sits, so it runs the other way.
+                         move(dx, dy) {
+                             const [roomX, roomY] = this.room();
+                             if (roomX > 0.5) this.x = this.limit(this.x - dx / roomX * 100);
+                             if (roomY > 0.5) this.y = this.limit(this.y - dy / roomY * 100);
+                         },
+                         down(event) { this.pointer = { x: event.clientX, y: event.clientY }; this.$refs.band.setPointerCapture(event.pointerId); },
+                         drag(event) {
+                             if (! this.pointer) return;
+                             this.move(event.clientX - this.pointer.x, event.clientY - this.pointer.y);
+                             this.pointer = { x: event.clientX, y: event.clientY };
+                         },
+                         nudge(dx, dy) { const [roomX, roomY] = this.room(); this.move(dx * roomX / 50, dy * roomY / 50); },
+                     }">
+                    <div class="relative overflow-hidden rounded-2xl ring-1 ring-line">
+                        @if ($coverUrl)
+                            <x-bu::profile-cover :url="$coverUrl" :x="$coverX" :y="$coverY" :zoom="$coverZoom"
+                                x-ref="band" x-bind:style="position" tabindex="0" role="group"
+                                aria-label="{{ __('Cover photo position') }}" aria-describedby="cover-hint"
+                                x-on:pointerdown="down($event)" x-on:pointermove="drag($event)" x-on:pointerup="pointer = null" x-on:pointercancel="pointer = null"
+                                x-on:keydown.arrow-left.prevent="nudge(-1, 0)" x-on:keydown.arrow-right.prevent="nudge(1, 0)"
+                                x-on:keydown.arrow-up.prevent="nudge(0, -1)" x-on:keydown.arrow-down.prevent="nudge(0, 1)"
+                                class="cursor-grab touch-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-calm active:cursor-grabbing" />
+                        @else
+                            <div class="h-24 bg-gradient-to-br from-calm-soft via-canvas to-warm-soft sm:h-28" aria-hidden="true"></div>
+                        @endif
+                        <span wire:loading.flex wire:target="coverPhoto" class="absolute inset-0 items-center justify-center bg-surface/80">
+                            <x-bu::icon name="loader" class="size-5 animate-spin text-ink-muted" />
+                        </span>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center gap-1">
+                        <label for="profile-cover" class="cs-btn cs-btn--ghost cursor-pointer focus-within:ring-2 focus-within:ring-calm/40">
+                            <x-bu::icon name="camera" class="size-4" />
+                            {{ $coverUrl ? __('Change cover') : __('Add a cover photo') }}
+                            <input id="profile-cover" type="file" wire:model="coverPhoto" accept="image/*" class="sr-only">
+                        </label>
+                        @if ($coverUrl)
+                            <button type="button" wire:click="clearCover" class="rounded-full px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink">
+                                {{ $coverPhoto ? __('Undo') : __('Remove') }}
+                            </button>
+                        @endif
+                    </div>
+
+                    @if ($coverUrl)
+                        <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                            <p id="cover-hint" class="text-xs text-ink-faint">{{ __('Drag to move it, or use the arrow keys.') }}</p>
+                            <label class="ml-auto flex items-center gap-3 text-sm text-ink-muted">
+                                {{ __('Zoom') }}
+                                <input type="range" min="1" max="3" step="0.05" x-model.number="zoom" class="w-28 accent-calm sm:w-36">
+                                <span class="w-11 text-right tabular-nums" x-text="Math.round(zoom * 100) + '%'">{{ round($coverZoom * 100) }}%</span>
+                            </label>
+                        </div>
+                    @else
+                        <p class="mt-1.5 text-xs text-ink-faint">{{ __('A wide photo shows best. JPG, PNG or WebP, at least 600 pixels across, up to 5 MB.') }}</p>
+                    @endif
+                    @error('coverPhoto') <p class="cs-error mt-1" role="alert">{{ $message }}</p> @enderror
+                    @if ($errors->hasAny(['coverX', 'coverY', 'coverZoom']))
+                        <p class="cs-error mt-1" role="alert">{{ $errors->first('coverX') ?: $errors->first('coverY') ?: $errors->first('coverZoom') }}</p>
+                    @endif
+                </div>
+
                 {{-- Photo --}}
                 <div class="flex items-center gap-4 sm:gap-5">
                     <div class="relative shrink-0">
@@ -87,9 +161,9 @@
 
             <div class="flex items-center justify-end gap-3 border-t border-line/70 bg-surface-sunken/40 px-5 py-3.5 sm:px-7">
                 <p class="mr-auto text-sm" role="status" aria-live="polite">
-                    <span wire:dirty wire:target="name,handle,bio,about" class="text-ink-muted">{{ __('Unsaved changes') }}</span>
+                    <span wire:dirty wire:target="name,handle,bio,about,coverX,coverY,coverZoom" class="text-ink-muted">{{ __('Unsaved changes') }}</span>
                     @if ($saved)
-                        <span wire:dirty.remove wire:target="name,handle,bio,about" class="inline-flex items-center gap-1.5 text-calm-text">
+                        <span wire:dirty.remove wire:target="name,handle,bio,about,coverX,coverY,coverZoom" class="inline-flex items-center gap-1.5 text-calm-text">
                             <x-bu::icon name="check" class="size-4" /> {{ __('Saved') }}
                         </span>
                     @endif

@@ -20,6 +20,7 @@ use bu\Social\Profile\ProfileAbout;
 use bu\Social\Safety\Moderators;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
+use bu\Social\Support\ProfileCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
@@ -216,6 +217,7 @@ final class MemberProfile extends Component
             'aboutLevels' => $isOwn ? $about->levels($profile) : [],
             'aboutQuestion' => $about->question(),
             'avatar' => Avatar::url($profile, $user),
+            'cover' => $canSeeDetails ? ProfileCover::for($profile) : null,
             'level' => $settings->profileLevel($profile),
             'joined' => $canSeeDetails ? $profile->created_at : null,
             'isOwn' => $isOwn,

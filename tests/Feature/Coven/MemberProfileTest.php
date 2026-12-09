@@ -1,6 +1,9 @@
 <?php
 
 use bu\Social\Livewire\MemberProfile;
+use bu\Social\Privacy\Level;
+use bu\Social\Privacy\PrivacySettings;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
@@ -69,4 +72,48 @@ it('links People results to the new profile', function () {
     $this->actingAs($this->viewer->user)
         ->get(route('bu.people', ['q' => 'rowan']))
         ->assertSee(route('bu.profile', ['handle' => 'rowan_moon']), false);
+});
+
+describe('cover photo', function () {
+    beforeEach(function () {
+        Storage::fake('public');
+        Storage::disk('public')->put('covers/rowan.webp', 'x');
+    });
+
+    it('shows a cover in a taller band, placed and zoomed as saved', function () {
+        $this->member->update(['attributes' => ['pronouns' => 'he/him', 'cover_path' => 'covers/rowan.webp', 'cover_x' => 20.5, 'cover_y' => 80, 'cover_zoom' => 1.75]]);
+
+        $this->actingAs($this->viewer->user)->get('/@rowan_moon')
+            ->assertOk()
+            ->assertSeeHtml('--cover-x: 20.5%; --cover-y: 80%; --cover-zoom: 1.75')
+            ->assertSeeHtml('/storage/covers/rowan.webp')
+            ->assertSeeHtml('aspect-[3/1]')
+            ->assertSeeHtml('sm:aspect-[7/2]')
+            ->assertDontSeeHtml('h-24 bg-gradient-to-br');
+    });
+
+    it('keeps the soft band when there is no cover', function () {
+        $this->actingAs($this->viewer->user)->get('/@rowan_moon')
+            ->assertOk()
+            ->assertSeeHtml('h-24 bg-gradient-to-br')
+            ->assertDontSeeHtml('--cover-x');
+    });
+
+    it('centres a cover saved without a position', function () {
+        $this->member->update(['attributes' => ['cover_path' => 'covers/rowan.webp']]);
+
+        $this->actingAs($this->viewer->user)->get('/@rowan_moon')->assertSeeHtml('--cover-x: 50%; --cover-y: 50%; --cover-zoom: 1');
+    });
+
+    it('shows the cover only to people who can see the rest of the profile', function () {
+        $this->member->update(['attributes' => ['cover_path' => 'covers/rowan.webp']]);
+        app(PrivacySettings::class)->setProfileLevel($this->member, Level::Friends);
+
+        $this->actingAs($this->viewer->user)->get('/@rowan_moon')
+            ->assertOk()
+            ->assertDontSeeHtml('covers/rowan.webp')
+            ->assertSeeHtml('h-24 bg-gradient-to-br');
+
+        $this->actingAs($this->member->user)->get('/@rowan_moon')->assertSeeHtml('covers/rowan.webp');
+    });
 });
