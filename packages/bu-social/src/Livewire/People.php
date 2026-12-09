@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace bu\Social\Livewire;
 
+use bu\Social\Onboarding\PeopleSuggestions;
 use bu\Social\Privacy\Directory;
 use bu\Social\Privacy\Friendships;
 use bu\Social\Privacy\PrivacyRefused;
@@ -17,11 +18,14 @@ use Livewire\Component;
 
 /**
  * Find people by name or handle. The search itself is the member directory the
- * community pages already use, so both apply the same visibility and block rules.
+ * community pages already use, so both apply the same visibility and block rules. With nothing
+ * typed, the list is the people the member might like to follow, as if it were the default result.
  */
 final class People extends Component
 {
     private const PAGE_SIZE = 15;
+
+    private const SUGGESTION_COUNT = 10;
 
     #[Url(as: 'q', except: '')]
     public string $query = '';
@@ -52,16 +56,20 @@ final class People extends Component
         $friendships->decline($this->viewer(), $this->requester($profileId));
     }
 
-    public function render(Directory $directory, Friendships $friendships): View
+    public function render(Directory $directory, Friendships $friendships, PeopleSuggestions $suggestions): View
     {
         $viewer = $this->viewer();
         $results = $directory->search($viewer, $this->query, $this->limit);
+        $tooLong = Directory::isTooLong($this->query);
+        $suggesting = $results === null && ! $tooLong;
+        $profiles = $suggesting ? $suggestions->for($viewer, self::SUGGESTION_COUNT) : collect($results?->items() ?? []);
 
         return view('bu::livewire.people', [
             'requests' => $friendships->incoming($viewer)->map(fn (Profile $profile): array => $this->card($profile, $viewer, $directory)),
             'searched' => $results !== null,
-            'tooLong' => Directory::isTooLong($this->query),
-            'people' => collect($results?->items() ?? [])->map(fn (Profile $profile): array => $this->card($profile, $viewer, $directory)),
+            'tooLong' => $tooLong,
+            'suggesting' => $suggesting,
+            'people' => $profiles->map(fn (Profile $profile): array => $this->card($profile, $viewer, $directory)),
             'hasMore' => $results?->hasMorePages() ?? false,
         ])->layout('bu::layouts.app', ['title' => __('People')]);
     }
