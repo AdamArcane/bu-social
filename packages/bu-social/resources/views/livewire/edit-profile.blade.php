@@ -81,13 +81,15 @@
                               class="cs-input resize-none leading-relaxed"></textarea>
                     @error('bio') <p class="cs-error mt-1">{{ $message }}</p> @enderror
                 </div>
+
+                @include('bu::livewire.edit-profile-about')
             </div>
 
             <div class="flex items-center justify-end gap-3 border-t border-line/70 bg-surface-sunken/40 px-5 py-3.5 sm:px-7">
                 <p class="mr-auto text-sm" role="status" aria-live="polite">
-                    <span wire:dirty wire:target="name,handle,bio" class="text-ink-muted">{{ __('Unsaved changes') }}</span>
+                    <span wire:dirty wire:target="name,handle,bio,about" class="text-ink-muted">{{ __('Unsaved changes') }}</span>
                     @if ($saved)
-                        <span wire:dirty.remove wire:target="name,handle,bio" class="inline-flex items-center gap-1.5 text-calm-text">
+                        <span wire:dirty.remove wire:target="name,handle,bio,about" class="inline-flex items-center gap-1.5 text-calm-text">
                             <x-bu::icon name="check" class="size-4" /> {{ __('Saved') }}
                         </span>
                     @endif
