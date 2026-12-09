@@ -5,7 +5,7 @@
             <x-bu::icon name="chevron-down" class="size-4 rotate-90" /> {{ __('Settings') }}
         </a>
         <h1 class="mt-3 font-display text-[1.75rem] leading-tight font-medium tracking-[-0.015em] text-ink">{{ __('Notifications') }}</h1>
-        <p class="mt-1 max-w-prose text-sm leading-relaxed text-ink-muted">{{ __('Choose what reaches you, and where. The app is always the quiet default. Email and your phone are only there if you ask for them. Anyone you mute or block never reaches you on any of them.') }}</p>
+        <p class="mt-1 max-w-prose text-sm leading-relaxed text-ink-muted">{{ __('Everything always shows in the app. Email and your phone are on by default; turn off any you do not want. Anyone you mute or block never reaches you on any of them.') }}</p>
     </div>
 
     <div class="space-y-4 px-3 pt-5 pb-10 sm:px-0">

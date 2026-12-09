@@ -70,11 +70,15 @@ beforeEach(function () {
 });
 
 describe('what a member has chosen', function () {
-    it('starts with the app on and everything else off', function () {
+    it('starts with every channel on for every kind a member can tune, and reactions out of it', function () {
         $all = $this->prefs->all((string) $this->owner->getKey());
 
-        expect($all['friend_request'])->toBe(['in_app' => true, 'email' => false, 'push' => false])
-            ->and($all['reactions'])->toBe(['in_app' => true]);
+        expect($all)->toBe([
+            'friend_request' => ['email' => true, 'push' => true],
+            'friend_accepted' => ['email' => true, 'push' => true],
+            'comments' => ['email' => true, 'push' => true],
+            'groups' => ['email' => true, 'push' => true],
+        ])->and($all)->not->toHaveKey('reactions');
     });
 
     it('remembers a choice, and never lets likes leave the app', function () {
@@ -88,18 +92,21 @@ describe('what a member has chosen', function () {
 });
 
 describe('the app', function () {
-    it('creates no in-app notification once a member turns the app off for that kind', function () {
-        $this->prefs->set((string) $this->owner->getKey(), Kind::FriendRequest, Channel::InApp, false);
+    it('always creates the in-app notification, even with every other channel turned off', function () {
+        $id = (string) $this->owner->getKey();
+        $this->prefs->set($id, Kind::FriendRequest, Channel::Email, false);
+        $this->prefs->set($id, Kind::FriendRequest, Channel::Push, false);
 
         app(Friendships::class)->request($this->ana, $this->owner);
 
-        expect(SocialNotification::query()->where('profile_id', $this->owner->getKey())->count())->toBe(0);
+        expect(SocialNotification::query()->where('profile_id', $this->owner->getKey())->count())->toBe(1);
     });
 });
 
 describe('email', function () {
-    it('sends nothing until the member asks for it', function () {
+    it('sends nothing once the member turns it off', function () {
         Mail::fake();
+        $this->prefs->set((string) $this->owner->getKey(), Kind::FriendRequest, Channel::Email, false);
 
         app(Friendships::class)->request($this->ana, $this->owner);
 
@@ -108,7 +115,6 @@ describe('email', function () {
 
     it('queues one kind email with a link and the way to change it', function () {
         Mail::fake();
-        $this->prefs->set((string) $this->owner->getKey(), Kind::FriendRequest, Channel::Email, true);
 
         app(Friendships::class)->request($this->ana, $this->owner);
 
@@ -124,7 +130,6 @@ describe('email', function () {
 
     it('stays quiet for someone the member muted or blocked', function () {
         Mail::fake();
-        $this->prefs->set((string) $this->owner->getKey(), Kind::FriendRequest, Channel::Email, true);
         app(Mutes::class)->muteProfile($this->owner, $this->ana);
 
         app(Friendships::class)->request($this->ana, $this->owner);
@@ -138,7 +143,6 @@ describe('email', function () {
         $group->forceFill(['id' => (string) Str::uuid(), 'owner_profile_id' => $this->owner->getKey(), 'name' => 'Quiet Room', 'slug' => 'quiet-room', 'description' => 'A small room.', 'visibility' => 'private', 'managed' => true])->save();
         Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $group->owner_profile_id, 'role' => 'owner', 'status' => 'active']);
         Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $this->ana->getKey(), 'role' => 'member', 'status' => 'pending']);
-        $this->prefs->set((string) $this->ana->getKey(), Kind::Groups, Channel::Email, true);
 
         app(GroupModeration::class)->approve($this->ownerUser, $group, (string) $this->ana->getKey());
 
@@ -151,7 +155,6 @@ describe('push', function () {
         ncConfigurePush();
         Bus::fake();
         $id = (string) $this->owner->getKey();
-        $this->prefs->set($id, Kind::FriendRequest, Channel::Push, true);
 
         app(Friendships::class)->request($this->ana, $this->owner);
         Bus::assertNotDispatched(SendPush::class);
@@ -233,13 +236,14 @@ describe('the settings page', function () {
 
     it('saves each switch as it moves', function () {
         Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)
-            ->assertSee('Friend requests')->assertSee('Reactions')
-            ->set('choices.comments.email', true)->set('choices.friend_request.in_app', false);
+            ->assertSee('Friend requests')->assertDontSee('Reactions')->assertDontSee('In the app')
+            ->set('choices.comments.email', false)->set('choices.friend_request.push', false);
 
         $id = (string) $this->owner->getKey();
 
-        expect($this->prefs->enabled($id, Kind::Comments, Channel::Email))->toBeTrue()
-            ->and($this->prefs->enabled($id, Kind::FriendRequest, Channel::InApp))->toBeFalse();
+        expect($this->prefs->enabled($id, Kind::Comments, Channel::Email))->toBeFalse()
+            ->and($this->prefs->enabled($id, Kind::FriendRequest, Channel::Push))->toBeFalse()
+            ->and($this->prefs->enabled($id, Kind::Comments, Channel::Push))->toBeTrue();
     });
 
     it('refuses a switch that does not exist', function () {
