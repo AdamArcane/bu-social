@@ -190,8 +190,7 @@ return [
         // The one question every member can answer on their profile.
         'say_hi_question' => 'What is something small that made you smile lately?',
 
-        // How many interests a member lists, when they list any.
-        'interests_min' => 3,
+        // The most interests a member can list. There is no minimum.
         'interests_max' => 5,
     ],
 

@@ -116,13 +116,13 @@ describe('saving', function () {
             ->and(app(ProfileAbout::class)->values($profile)['interests'])->toBe([]);
     });
 
-    it('asks for three to five interests, or none', function (array $interests, bool $valid) {
+    it('allows up to five interests, with no minimum', function (array $interests, bool $valid) {
         $test = Livewire::test(EditProfile::class)->set('about.interests', $interests)->call('save');
 
         $valid ? $test->assertHasNoErrors() : $test->assertHasErrors('about.interests');
     })->with([
         'none' => [[], true],
-        'two' => [['a', 'b'], false],
+        'one' => [['a'], true],
         'three' => [['a', 'b', 'c'], true],
         'five' => [['a', 'b', 'c', 'd', 'e'], true],
         'six' => [['a', 'b', 'c', 'd', 'e', 'f'], false],
