@@ -137,8 +137,9 @@ final class Home extends Component
     {
         $since = now()->subDays((int) config('bu.welcome.window_days'));
 
-        return app(Directory::class)->newMembers($viewer, $since, (int) config('bu.welcome.home_limit'))
+        return app(Directory::class)->newMembers($viewer, $since, 15)
             ->shuffle()
+            ->take((int) config('bu.welcome.home_limit'))
             ->map(function (Profile $profile): array {
                 $user = $profile->getRelation('user');
 
