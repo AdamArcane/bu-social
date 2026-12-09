@@ -195,7 +195,7 @@ return [
         'window_days' => 7,
 
         // How many new members the "New here" card shows at most.
-        'home_limit' => 6,
+        'home_limit' => 2,
     ],
 
     'onboarding' => [
