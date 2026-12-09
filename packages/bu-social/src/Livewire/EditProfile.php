@@ -6,8 +6,8 @@ namespace bu\Social\Livewire;
 
 use bu\Social\Digest\DigestPreferences;
 use bu\Social\Digest\DigestSettings;
-use bu\Social\Profile\CoverEdit;
 use bu\Social\Livewire\Forms\AboutForm;
+use bu\Social\Profile\CoverEdit;
 use bu\Social\Profile\ProfileAbout;
 use bu\Social\Profile\ProfileDetails;
 use bu\Social\Support\Avatar;
@@ -106,7 +106,6 @@ final class EditProfile extends Component
 
         $this->validate([...$details->rules($profile), ...ProfileCover::rules()], [...$details->messages(), ...ProfileCover::messages()]);
         $this->about->check($about);
-
 
         $details->save(
             $profile,
