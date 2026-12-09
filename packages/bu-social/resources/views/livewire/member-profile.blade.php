@@ -8,11 +8,15 @@
 
     <div class="space-y-3 px-3 pt-3 sm:px-0">
         <article class="animate-settle overflow-hidden rounded-card border border-line/80 bg-surface" aria-labelledby="profile-name">
-            {{-- A soft band of the palette in place of a cover photo. --}}
-            <div class="h-24 bg-gradient-to-br from-calm-soft via-canvas to-warm-soft sm:h-28" aria-hidden="true"></div>
+            @if ($cover)
+                <x-bu::profile-cover :url="$cover['url']" :x="$cover['x']" :y="$cover['y']" :zoom="$cover['zoom']" />
+            @else
+                {{-- A soft band of the palette in place of a cover photo. --}}
+                <div class="h-24 bg-gradient-to-br from-calm-soft via-canvas to-warm-soft sm:h-28" aria-hidden="true"></div>
+            @endif
 
             <div class="px-5 pb-6 sm:px-7">
-                <div class="-mt-10 flex flex-wrap items-end justify-between gap-3">
+                <div class="relative -mt-10 flex flex-wrap items-end justify-between gap-3">
                     <x-bu::avatar :name="$name" :url="$avatar" size="lg"
                         class="!size-20 !text-2xl ring-4 ring-surface" />
 

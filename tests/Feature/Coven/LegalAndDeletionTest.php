@@ -38,7 +38,7 @@ it('offers account deletion from Settings, down to the delete section', function
     $this->get(route('profile.show'))->assertSee('id="delete-account"', false);
 });
 
-it('removes the avatar and post photos of a deleted member, and nobody else’s', function () {
+it('removes the avatar, cover and post photos of a deleted member, and nobody else’s', function () {
     Storage::fake('media-public');
     Storage::fake('media-private');
     config(['bu.media.disk' => 'media-public', 'bu.media.private_disk' => 'media-private']);
@@ -51,6 +51,8 @@ it('removes the avatar and post photos of a deleted member, and nobody else’s'
 
     $leavingProfile->update(['avatar_path' => $images->store(UploadedFile::fake()->image('a.jpg', 100, 100), 'avatars', 'avatar')]);
     $stayingProfile->update(['avatar_path' => $images->store(UploadedFile::fake()->image('b.jpg', 100, 100), 'avatars', 'avatar')]);
+    $leavingProfile->update(['attributes' => ['cover_path' => $images->store(UploadedFile::fake()->image('c.jpg', 900, 300), 'covers', 'cover')]]);
+    $stayingProfile->update(['attributes' => ['cover_path' => $images->store(UploadedFile::fake()->image('d.jpg', 900, 300), 'covers', 'cover')]]);
 
     $post = fn ($profile, string $photo) => Publication::query()->forceCreate([
         'id' => (string) Str::uuid(), 'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'audience' => 'public',
@@ -67,6 +69,8 @@ it('removes the avatar and post photos of a deleted member, and nobody else’s'
 
     Storage::disk('media-public')->assertMissing($leavingProfile->avatar_path);
     Storage::disk('media-public')->assertExists($stayingProfile->avatar_path);
+    Storage::disk('media-public')->assertMissing($leavingProfile->attributes['cover_path']);
+    Storage::disk('media-public')->assertExists($stayingProfile->attributes['cover_path']);
     Storage::disk('media-private')->assertMissing($gone);
     Storage::disk('media-private')->assertMissing($removedEarlier);
     Storage::disk('media-private')->assertExists($kept);

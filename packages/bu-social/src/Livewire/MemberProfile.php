@@ -19,6 +19,7 @@ use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Safety\Moderators;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
+use bu\Social\Support\ProfileCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
@@ -212,6 +213,7 @@ final class MemberProfile extends Component
             'profileId' => (string) $profile->getKey(),
             'bio' => $canSeeDetails && $bio !== '' ? $bio : null,
             'avatar' => Avatar::url($profile, $user),
+            'cover' => $canSeeDetails ? ProfileCover::for($profile) : null,
             'level' => $settings->profileLevel($profile),
             'joined' => $canSeeDetails ? $profile->created_at : null,
             'isOwn' => $isOwn,

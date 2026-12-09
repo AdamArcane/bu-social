@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bu\Social\Profile;
 
 use bu\Social\Support\ImageStore;
+use bu\Social\Support\ProfileCover;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -64,14 +65,18 @@ final class ProfileDetails
 
     /**
      * @param  bool  $removePhoto  clear the current photo (ignored when a new one is given)
+     * @param  CoverEdit|null  $cover  what was done to the cover photo; null leaves it alone
      */
-    public function save(Profile $profile, Authenticatable&Model $user, string $name, string $handle, string $bio, ?TemporaryUploadedFile $photo, bool $removePhoto = false): void
+    public function save(Profile $profile, Authenticatable&Model $user, string $name, string $handle, string $bio, ?TemporaryUploadedFile $photo, bool $removePhoto = false, ?CoverEdit $cover = null): void
     {
         $previous = is_string($profile->avatar_path) && $profile->avatar_path !== '' && ! str_starts_with($profile->avatar_path, 'http')
             ? $profile->avatar_path
             : null;
 
-        DB::transaction(function () use ($profile, $user, $name, $handle, $bio, $photo, $removePhoto): void {
+        $previousCover = ProfileCover::path($profile);
+        $coverPath = $previousCover;
+
+        DB::transaction(function () use ($profile, $user, $name, $handle, $bio, $photo, $removePhoto, $cover, &$coverPath): void {
             $attributes = ['handle' => $handle, 'bio' => $bio !== '' ? $bio : null];
 
             if ($photo instanceof TemporaryUploadedFile) {
@@ -87,6 +92,11 @@ final class ProfileDetails
                 $attributes['avatar_path'] = null;
             }
 
+            if ($cover instanceof CoverEdit) {
+                $coverPath = $this->coverPath($cover, $coverPath);
+                $attributes['attributes'] = [...ProfileCover::withoutCover($profile), ...$this->coverAttributes($cover, $coverPath)];
+            }
+
             $this->update->handle($profile, $attributes);
             $user->forceFill(['name' => $name])->save();
         });
@@ -95,5 +105,38 @@ final class ProfileDetails
         if ($previous !== null && ($photo instanceof TemporaryUploadedFile || $removePhoto)) {
             $this->images->disk()->delete($previous);
         }
+
+        if ($previousCover !== $coverPath) {
+            ProfileCover::forget($previousCover);
+        }
+    }
+
+    /**
+     * The cover file after this edit: the new upload, none, or the one already kept.
+     *
+     * @throws ValidationException when the upload cannot be read as an image
+     */
+    private function coverPath(CoverEdit $cover, ?string $current): ?string
+    {
+        if ($cover->photo instanceof TemporaryUploadedFile) {
+            // Resized and re-encoded, with no crop: the whole photo is kept and the position is only saved.
+            return $this->images->store($cover->photo, ProfileCover::DIRECTORY, 'cover')
+                ?? throw ValidationException::withMessages(['coverPhoto' => __('That photo could not be saved. Try another one.')]);
+        }
+
+        return $cover->remove ? null : $current;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function coverAttributes(CoverEdit $cover, ?string $path): array
+    {
+        return $path === null ? [] : [
+            'cover_path' => $path,
+            'cover_x' => $cover->x,
+            'cover_y' => $cover->y,
+            'cover_zoom' => $cover->zoom,
+        ];
     }
 }

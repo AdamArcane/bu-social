@@ -6,10 +6,13 @@ namespace bu\Social\Livewire;
 
 use bu\Social\Digest\DigestPreferences;
 use bu\Social\Digest\DigestSettings;
+use bu\Social\Profile\CoverEdit;
 use bu\Social\Profile\ProfileDetails;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
+use bu\Social\Support\ProfileCover;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Component;
@@ -36,6 +39,19 @@ final class EditProfile extends Component
     /** The current photo is to go on save. */
     public bool $removePhoto = false;
 
+    /** @var TemporaryUploadedFile|null */
+    public $coverPhoto = null;
+
+    /** The current cover is to go on save. */
+    public bool $removeCover = false;
+
+    /** Where the cover sits in its band, in percent from the top left, and how far it is zoomed in. */
+    public float|int $coverX = 50;
+
+    public float|int $coverY = 50;
+
+    public float|int $coverZoom = 1;
+
     public bool $saved = false;
 
     /** Whether the digest email is on. Saved the moment it is switched. */
@@ -60,6 +76,20 @@ final class EditProfile extends Component
             $this->removePhoto = false;
             $this->validateOnly('photo', app(ProfileDetails::class)->rules($this->viewer()), app(ProfileDetails::class)->messages());
         }
+
+        if ($property === 'coverPhoto') {
+            $this->removeCover = false;
+            $this->resetCoverPosition();
+
+            try {
+                $this->validateOnly('coverPhoto', ProfileCover::rules(), ProfileCover::messages());
+            } catch (ValidationException $invalid) {
+                // A file that cannot be a cover is not left sitting in the band.
+                $this->coverPhoto = null;
+
+                throw $invalid;
+            }
+        }
     }
 
     public function save(ProfileDetails $details): void
@@ -69,7 +99,7 @@ final class EditProfile extends Component
         $this->bio = trim($this->bio);
         $profile = $this->viewer();
 
-        $this->validate($details->rules($profile), $details->messages());
+        $this->validate([...$details->rules($profile), ...ProfileCover::rules()], [...$details->messages(), ...ProfileCover::messages()]);
 
         $details->save(
             $profile,
@@ -79,10 +109,19 @@ final class EditProfile extends Component
             $this->bio,
             $this->photo instanceof TemporaryUploadedFile ? $this->photo : null,
             $this->removePhoto,
+            new CoverEdit(
+                $this->coverPhoto instanceof TemporaryUploadedFile ? $this->coverPhoto : null,
+                $this->removeCover,
+                (float) $this->coverX,
+                (float) $this->coverY,
+                (float) $this->coverZoom,
+            ),
         );
 
         $this->photo = null;
         $this->removePhoto = false;
+        $this->coverPhoto = null;
+        $this->removeCover = false;
         $this->fillFromProfile();
         $this->saved = true;
     }
@@ -102,14 +141,33 @@ final class EditProfile extends Component
         $this->removePhoto = true;
     }
 
+    /** Drop a chosen cover and go back to the saved one, or mark the saved one to be taken off. */
+    public function clearCover(): void
+    {
+        $this->saved = false;
+
+        if ($this->coverPhoto !== null) {
+            $this->coverPhoto = null;
+            $this->resetErrorBag('coverPhoto');
+            $this->fillCoverFromProfile();
+
+            return;
+        }
+
+        $this->removeCover = true;
+    }
+
     public function render(DigestSettings $digestSettings): View
     {
         $profile = $this->viewer();
         $current = $this->removePhoto ? null : Avatar::url($profile, auth()->user());
+        $cover = $this->removeCover ? null : ProfileCover::for($profile);
+        $chosenCover = $this->coverPhoto instanceof TemporaryUploadedFile && $this->coverPhoto->isPreviewable() ? $this->coverPhoto->temporaryUrl() : null;
 
         return view('bu::livewire.edit-profile', [
             'currentAvatar' => $current,
             'hasPhoto' => $this->photo !== null || $current !== null,
+            'coverUrl' => $chosenCover ?? $cover['url'] ?? null,
             'bioLimit' => ProfileDetails::BIO_LIMIT,
             'profileUrl' => Navigation::ownProfileUrl(),
             'digestPeriod' => $digestSettings->cadence()->word(),
@@ -122,6 +180,22 @@ final class EditProfile extends Component
         $this->name = (string) auth()->user()->getAttribute('name');
         $this->handle = (string) $profile->handle;
         $this->bio = is_string($profile->bio) ? $profile->bio : '';
+        $this->fillCoverFromProfile();
+    }
+
+    private function fillCoverFromProfile(): void
+    {
+        $cover = ProfileCover::for($this->viewer());
+        $this->coverX = $cover['x'] ?? 50;
+        $this->coverY = $cover['y'] ?? 50;
+        $this->coverZoom = $cover['zoom'] ?? 1;
+    }
+
+    private function resetCoverPosition(): void
+    {
+        $this->coverX = 50;
+        $this->coverY = 50;
+        $this->coverZoom = 1;
     }
 
     private function viewer(): Profile
