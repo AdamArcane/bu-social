@@ -102,7 +102,7 @@ final readonly class Directory
     }
 
     /** @return Builder<Profile> findable members, minus those hiding from search at this viewer's level */
-    private function discoverable(Profile $viewer): Builder
+    public function discoverable(Profile $viewer): Builder
     {
         return $this->findable($viewer)
             ->leftJoin('BU_privacy_settings as search_settings', 'search_settings.profile_id', '=', 'social_profiles.id')
