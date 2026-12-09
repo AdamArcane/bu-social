@@ -89,6 +89,7 @@ Route::middleware('web')->group(function (): void {
     Route::view('/support', 'bu::pages.support')->name('bu.support');
     Route::view('/terms', 'bu::pages.terms')->name('bu.terms');
     Route::view('/privacy-policy', 'bu::pages.privacy-policy')->name('bu.privacy-policy');
+    Route::view('/child-safety', 'bu::pages.child-safety')->name('bu.child-safety');
     Route::view('/contact', 'bu::pages.contact')->name('bu.contact');
     Route::get('/support-us', SupportUsController::class)->name('bu.support-us');
 

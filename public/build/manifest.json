@@ -75,7 +75,7 @@
     ]
   },
   "packages/bu-social/resources/css/bu.css": {
-    "file": "assets/bu-Cim3IxR0.css",
+    "file": "assets/bu-DtZa4tZI.css",
     "name": "bu",
     "names": [
       "bu.css"
@@ -94,7 +94,11 @@
     ]
   },
   "resources/css/app.css": {
+<<<<<<< HEAD
     "file": "assets/app-BAuukI6W.css",
+=======
+    "file": "assets/app-DPiz2p70.css",
+>>>>>>> c0a015e88c551cd6e828351f44de8ecca6b72a0c
     "name": "app",
     "names": [
       "app.css"

@@ -12,6 +12,9 @@
     <a href="{{ route('bu.privacy-policy') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
         <x-bu::icon name="lock" class="size-4" /> {{ __('Privacy Policy') }}
     </a>
+    <a href="{{ route('bu.child-safety') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+        <x-bu::icon name="shield" class="size-4" /> {{ __('Child safety') }}
+    </a>
     <a href="{{ route('bu.contact') }}" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
         <x-bu::icon name="mail" class="size-4" /> {{ __('Contact') }}
     </a>
