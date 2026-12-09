@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace bu\Social\Livewire;
 
+use bu\Social\Digest\DigestPreferences;
+use bu\Social\Digest\DigestSettings;
 use bu\Social\Profile\ProfileDetails;
 use bu\Social\Support\Avatar;
 use bu\Social\Support\Navigation;
@@ -36,9 +38,18 @@ final class EditProfile extends Component
 
     public bool $saved = false;
 
-    public function mount(): void
+    /** Whether the digest email is on. Saved the moment it is switched. */
+    public bool $digest = true;
+
+    public function mount(DigestPreferences $digests): void
     {
         $this->fillFromProfile();
+        $this->digest = $digests->wants((string) $this->viewer()->getKey());
+    }
+
+    public function updatedDigest(DigestPreferences $digests): void
+    {
+        $digests->set((string) $this->viewer()->getKey(), $this->digest);
     }
 
     public function updated(string $property): void
@@ -91,7 +102,7 @@ final class EditProfile extends Component
         $this->removePhoto = true;
     }
 
-    public function render(): View
+    public function render(DigestSettings $digestSettings): View
     {
         $profile = $this->viewer();
         $current = $this->removePhoto ? null : Avatar::url($profile, auth()->user());
@@ -101,6 +112,7 @@ final class EditProfile extends Component
             'hasPhoto' => $this->photo !== null || $current !== null,
             'bioLimit' => ProfileDetails::BIO_LIMIT,
             'profileUrl' => Navigation::ownProfileUrl(),
+            'digestPeriod' => $digestSettings->cadence()->word(),
         ])->layout('bu::layouts.app', ['title' => __('Edit profile')]);
     }
 

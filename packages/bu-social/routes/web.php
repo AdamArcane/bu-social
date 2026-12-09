@@ -1,6 +1,7 @@
 <?php
 
 use bu\Social\Http\Controllers\AccountStatusLinkController;
+use bu\Social\Http\Controllers\DigestUnsubscribeController;
 use bu\Social\Http\Controllers\EmbedThumbnailController;
 use bu\Social\Http\Controllers\GroupCoverController;
 use bu\Social\Http\Controllers\InviteController;
@@ -37,6 +38,7 @@ use bu\Social\Livewire\ReportsQueue;
 use bu\Social\Livewire\SafetySettings;
 use bu\Social\Livewire\Settings;
 use bu\Social\Livewire\Welcome;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session'), EnsureOnboarded::class])
@@ -94,6 +96,10 @@ Route::middleware('web')->group(function (): void {
     // set by the refused sign-in or by the signed link in the email we sent them.
     Route::livewire('/account/status', AccountStatus::class)->name('bu.account.status');
     Route::get('/account/status/open', AccountStatusLinkController::class)->middleware('signed')->name('bu.account.status.open');
+
+    // The unsubscribe link in every digest. The signature is the only credential; the POST is the mail app's one-click form.
+    Route::match(['get', 'post'], '/digest/unsubscribe/{profile}', DigestUnsubscribeController::class)->where('profile', '[0-9a-fA-F-]{36}')
+        ->middleware('signed')->withoutMiddleware(PreventRequestForgery::class)->name('bu.digest.unsubscribe');
 
     // The installed app: its manifest, and the page the service worker shows when there is no connection.
     Route::get('/manifest.webmanifest', ManifestController::class)->name('bu.manifest');

@@ -9,6 +9,7 @@ use App\Support\ThemeColors;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
 use bu\Social\Filament\AccountActions\AccountActionResource;
 use bu\Social\Filament\Appeals\AppealResource;
+use bu\Social\Filament\Digest\ManageDigest;
 use bu\Social\Filament\Groups\GroupResource;
 use bu\Social\Filament\ManageDonations;
 use bu\Social\Filament\Members\MemberResource;
@@ -65,6 +66,7 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
                 ManageDonations::class,
                 ManagePromotions::class,
+                ManageDigest::class,
             ])
             ->userMenuItems([
                 'api-tokens' => MenuItem::make()
