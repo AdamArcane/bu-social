@@ -19,6 +19,14 @@ it('shows the Terms and Privacy Policy to anyone, with the contact address', fun
     }
 });
 
+it('shows the child safety standards to anyone, without signing in', function () {
+    $this->get('/child-safety')
+        ->assertOk()
+        ->assertSee('Child safety standards')
+        ->assertSee('zero tolerance')
+        ->assertSee('mailto:contact@beusocial.com', false);
+});
+
 it('follows the configured contact address and minimum age', function () {
     config(['bu.contact.email' => 'hello@example.test', 'bu.legal.minimum_age' => 18]);
 
