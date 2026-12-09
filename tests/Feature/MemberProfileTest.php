@@ -129,3 +129,23 @@ it('sends the old app profile address to the new one', function () {
     $this->author->update(['visibility' => 'private']);
     $this->get($this->oldUrl)->assertNotFound();
 });
+
+it('keeps Circle, Unfriend, and the safety choices in one menu on another member\'s profile', function () {
+    $this->actingAs($this->viewer->user);
+    Relationship::query()->create([
+        'id' => (string) Str::uuid(),
+        'source_profile_id' => $this->viewer->getKey(),
+        'target_profile_id' => $this->author->getKey(),
+        'relationship_type' => 'friend',
+        'status' => 'accepted',
+    ]);
+
+    Livewire::test(MemberProfile::class, ['handle' => $this->author->handle])
+        ->assertSeeInOrder(['Add to your Circle', 'Unfriend', 'Report Rowan Moon', 'Mute Rowan Moon', 'Block Rowan Moon'])
+        ->assertDontSee('More choices for')
+        ->assertDontSee('Pause or close account');
+
+    Livewire::test(MemberProfile::class, ['handle' => $this->viewer->handle])
+        ->assertDontSee('Add to your Circle')
+        ->assertDontSee('Report ');
+});
