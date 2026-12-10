@@ -38,6 +38,9 @@
         @case('grid')
             <rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
             @break
+        @case('menu')
+            <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+            @break
         @case('x')
             <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
             @break

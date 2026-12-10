@@ -1,10 +1,6 @@
 @props(['title', 'intro'])
 @php($brand = config('bu.brand.name'))
-@component('bu::layouts.focus', ['title' => $title, 'description' => $intro])
-    @slot('headerAction')
-        @include('bu::partials.page-header-action')
-    @endslot
-
+@component('bu::layouts.focus', ['title' => $title, 'description' => $intro, 'site' => true])
     <article class="animate-settle">
         <header>
             <p class="text-sm font-medium text-calm-text">{{ $brand }}</p>

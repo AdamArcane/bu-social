@@ -1,10 +1,6 @@
 @props(['title', 'heading', 'intro', 'icon'])
 {{-- A public page about the community: its heading, its content, and the way on to the other public pages. --}}
-@component('bu::layouts.focus', ['title' => $title, 'description' => $intro])
-    @slot('headerAction')
-        @include('bu::partials.page-header-action')
-    @endslot
-
+@component('bu::layouts.focus', ['title' => $title, 'description' => $intro, 'site' => true])
     <article class="animate-settle">
         <header>
             <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-calm-soft text-calm-text">
@@ -16,6 +12,4 @@
 
         {{ $slot }}
     </article>
-
-    <x-bu::help-links class="mt-14 border-t border-line px-0 pt-6" />
 @endcomponent

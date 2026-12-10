@@ -2,11 +2,7 @@
     $brand = config('bu.brand.name');
     $viaStripe = $host !== null && str_ends_with($host, 'stripe.com');
 @endphp
-@component('bu::layouts.focus', ['title' => __('Keep :brand running', ['brand' => $brand])])
-    @slot('headerAction')
-        @include('bu::partials.page-header-action')
-    @endslot
-
+@component('bu::layouts.focus', ['title' => __('Keep :brand running', ['brand' => $brand]), 'site' => true])
     <article class="animate-settle">
         <header>
             <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-calm-soft text-calm-text">

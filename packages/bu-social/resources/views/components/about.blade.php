@@ -63,7 +63,7 @@
                 <p class="mt-5 text-[0.95rem] leading-relaxed text-ink-muted">
                     {{ config('bu.brand.description') }}
                     @if ($parentName && $parentUrl)
-                        {{ __('Part of') }} <a href="{{ $parentUrl }}" target="_blank" rel="noopener" class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink">{{ $parentName }}</a>.
+                        {{ __('Part of') }} <a href="{{ $parentUrl }}" target="_blank" rel="noopener noreferrer" class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink">{{ $parentName }}</a>.
                     @endif
                 </p>
 
@@ -76,6 +76,9 @@
                     </a>
                     <a href="{{ route('bu.contact') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
                         <x-bu::icon name="mail" class="size-4 text-ink-muted" /> {{ __('Contact') }}
+                    </a>
+                    <a href="{{ route('bu.child-safety') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
+                        <x-bu::icon name="shield" class="size-4 text-ink-muted" /> {{ __('Child safety') }}
                     </a>
                 </nav>
 

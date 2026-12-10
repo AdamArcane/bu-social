@@ -76,10 +76,10 @@ final class Navigation
     }
 
     /**
-     * What "More" offers: the member's own private pages, then help. Settings live in the account
+     * What "More" offers: the member's own private pages, then help, then the main site. Settings live in the account
      * menu, and the old /app panel's pages are not offered until they are built for members.
      *
-     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool}>}>
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool, external?: bool}>}>
      */
     public static function directory(): array
     {
@@ -87,7 +87,7 @@ final class Navigation
             return [];
         }
 
-        return [...self::personal(), ...self::discover(), ...self::help(url()->current())];
+        return [...self::personal(), ...self::discover(), ...self::help(url()->current()), ...self::elsewhere()];
     }
 
     /**
@@ -131,6 +131,24 @@ final class Navigation
         }
 
         return $items === [] ? [] : [['label' => __('Help'), 'items' => $items]];
+    }
+
+    /**
+     * The way back to the site this community belongs to, as in the footer, which phones do not
+     * show. Blank config drops it.
+     *
+     * @return list<array{label: string, items: list<array{label: string, url: string, icon: mixed, active: bool, external: bool}>}>
+     */
+    private static function elsewhere(): array
+    {
+        $name = (string) config('bu.brand.parent.name');
+        $url = (string) config('bu.brand.parent.url');
+
+        if ($name === '' || $url === '') {
+            return [];
+        }
+
+        return [['label' => __('Elsewhere'), 'items' => [['label' => __('Back to :site', ['site' => $name]), 'url' => $url, 'icon' => 'heroicon-o-arrow-top-right-on-square', 'active' => false, 'external' => true]]]];
     }
 
     /**

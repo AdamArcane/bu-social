@@ -53,6 +53,7 @@
                                     <li>
                                         <a href="{{ $item['url'] }}"
                                            @if ($item['active']) aria-current="page" @endif
+                                           @if ($item['external'] ?? false) target="_blank" rel="noopener noreferrer" @endif
                                            @class([
                                                'group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[0.95rem] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-calm',
                                                'bg-calm-soft/60 font-medium text-ink' => $item['active'],
