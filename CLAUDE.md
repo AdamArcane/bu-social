@@ -199,8 +199,8 @@ Both resolve colours through `app(ThemeColors::class)->forSite()` and append `Se
 `SecurityHeaders` to `->middleware([])`, because Filament panels don't run the `web` group.
 Both take `->plugins(app(ModulePlugins::class)->forPanel(...))`.
 
-`routes/web.php` is two routes: `/` renders `welcome`, and `/dashboard` redirects a super admin
-into the admin panel at their default tenant, and everyone else to `filament.app.pages.dashboard`.
+`routes/web.php` is two routes: `/` renders the landing page, and `/dashboard` redirects everyone, admins
+included, to bu's social home (or the welcome flow). The mobile app launches on `/dashboard`.
 
 ### Authentication and permissions
 
