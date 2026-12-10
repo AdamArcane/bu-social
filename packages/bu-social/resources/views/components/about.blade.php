@@ -63,7 +63,7 @@
                 <p class="mt-5 text-[0.95rem] leading-relaxed text-ink-muted">
                     {{ config('bu.brand.description') }}
                     @if ($parentName && $parentUrl)
-                        {{ __('Part of') }} <a href="{{ $parentUrl }}" target="_blank" rel="noopener" class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink">{{ $parentName }}</a>.
+                        {{ __('Part of') }} <a href="{{ $parentUrl }}" target="_blank" rel="noopener noreferrer" class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink">{{ $parentName }}</a>.
                     @endif
                 </p>
 

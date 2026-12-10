@@ -5,7 +5,7 @@
 @endphp
 @if (auth()->check() && $name !== '' && $url !== '')
     <footer {{ $attributes->class('px-2 text-sm') }}>
-        <a href="{{ $url }}" rel="noopener" class="inline-flex min-h-8 items-center gap-1.5 text-ink-muted transition-colors hover:text-ink">
+        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-8 items-center gap-1.5 text-ink-muted transition-colors hover:text-ink">
             <x-bu::icon name="arrow-left" class="size-4" /> {{ __('Back to :site', ['site' => $name]) }}
         </a>
     </footer>

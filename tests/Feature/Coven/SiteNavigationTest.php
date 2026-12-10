@@ -49,3 +49,27 @@ it('takes the main site address from config', function () {
 
     $this->get(route('bu.home'))->assertSee('href="https://main.example"', false);
 });
+
+it('opens every link to the main site outside the app', function (string $path, int $links) {
+    config(['bu.brand.parent.url' => 'https://main.example']);
+
+    if ($path === '/home') {
+        $this->actingAs(buMember());
+    }
+
+    preg_match_all('#<a\s[^>]*href="https://main\.example"[^>]*>#', $this->get($path)->assertOk()->getContent(), $anchors);
+
+    expect($anchors[0])->toHaveCount($links)
+        ->each->toContain('target="_blank"', 'rel="noopener noreferrer"');
+})->with([
+    'footer, More and About pop-up' => ['/home', 3],
+    'landing page' => ['/', 1],
+    'about page' => ['/about', 1],
+]);
+
+it('leaves the main site out of More when there is no address', function () {
+    config(['bu.brand.parent.url' => '']);
+    $this->actingAs(buMember());
+
+    $this->get(route('bu.home'))->assertDontSee('Back to Beautifully Uncensored');
+});

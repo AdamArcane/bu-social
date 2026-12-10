@@ -165,7 +165,7 @@
                             @if ($parentName !== '' && $parentUrl !== '')
                                 {!! __(':brand is the community of :parent. It is built for belonging rather than attention: honest conversation, room for the hard days as well as the good ones, and people who show up for each other.', [
                                     'brand' => e($brand),
-                                    'parent' => '<a href="'.e($parentUrl).'" class="font-medium text-calm-text underline decoration-calm-text/35 underline-offset-[0.2em] transition-colors hover:decoration-calm-text" rel="noopener">'.e($parentName).'</a>',
+                                    'parent' => '<a href="'.e($parentUrl).'" class="font-medium text-calm-text underline decoration-calm-text/35 underline-offset-[0.2em] transition-colors hover:decoration-calm-text" target="_blank" rel="noopener noreferrer">'.e($parentName).'</a>',
                                 ]) !!}
                             @else
                                 {{ __(':brand is built for belonging rather than attention: honest conversation, room for the hard days as well as the good ones, and people who show up for each other.', ['brand' => $brand]) }}

@@ -29,7 +29,7 @@
         <section aria-labelledby="about-parent" class="rounded-card border border-line bg-surface p-5 shadow-soft sm:p-7">
             <h2 id="about-parent">{{ __('Part of :parent', ['parent' => $parentName]) }}</h2>
             <p>{{ __(':brand is the community of :parent.', ['brand' => $brand, 'parent' => $parentName]) }} <x-bu::todo>what {{ $parentName }} is and how it led to this community</x-bu::todo></p>
-            <a href="{{ $parentUrl }}" rel="noopener" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-calm-text underline-offset-4 hover:underline">
+            <a href="{{ $parentUrl }}" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-calm-text underline-offset-4 hover:underline">
                 {{ __('Visit :parent', ['parent' => $parentName]) }} <x-bu::icon name="arrow-right" class="size-4" />
             </a>
         </section>
