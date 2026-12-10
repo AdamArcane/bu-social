@@ -9,6 +9,10 @@
     @include('bu::partials.color-scheme')
     @include('bu::partials.analytics')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
+    {{-- Only pages meant to be found in search pass a description. --}}
+    @isset($description)
+        @include('bu::partials.meta', ['pageTitle' => $title, 'pageDescription' => $description])
+    @endisset
     <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
     <link rel="apple-touch-icon" href="{{ asset(config('bu.brand.touch_icon')) }}">
     @include('bu::partials.pwa')

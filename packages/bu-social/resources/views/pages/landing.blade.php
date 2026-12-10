@@ -68,6 +68,17 @@
     $starterGroups = collect(['the-front-porch' => 'home', 'small-wins' => 'sparkles', 'work-in-progress' => 'sprout'])
         ->map(fn (string $icon, string $slug) => ['icon' => $icon] + (array) config("starter-groups.{$slug}"))
         ->filter(fn (array $group) => filled($group['name'] ?? null));
+
+    // Structured data: who runs the site, and what it is called. No SearchAction: search is members only.
+    $home = \bu\Social\Support\PublicPages::url('/');
+    $about = ['name' => $brand, 'url' => $home, 'description' => (string) config('bu.brand.description')];
+    $structuredData = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            ['@type' => 'Organization', '@id' => $home.'#organization', 'logo' => asset((string) config('bu.brand.logo'))] + $about,
+            ['@type' => 'WebSite', '@id' => $home.'#website', 'publisher' => ['@id' => $home.'#organization']] + $about,
+        ],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full scroll-smooth">
@@ -79,6 +90,7 @@
     @include('bu::partials.analytics-recorder')
     <title>{{ collect([$brand, $tagline])->filter()->implode(' · ') }}</title>
     @include('bu::partials.meta')
+    <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
     <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
     <link rel="apple-touch-icon" href="{{ asset(config('bu.brand.touch_icon')) }}">
     @include('bu::partials.pwa')

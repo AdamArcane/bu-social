@@ -1,5 +1,5 @@
 @php($brand = config('bu.brand.name', 'BeU Social'))
-<x-guest-layout :title="__('Log in')">
+<x-guest-layout :title="__('Log in')" :description="__('Sign in to :brand to catch up with your people, your groups and your messages.', ['brand' => config('bu.brand.name')])">
     <x-authentication-card :heading="__('Welcome')" :accent="__('back.')" :lede="__('Log in to pick up where you left off.')">
         <x-slot name="logo">
             <x-authentication-card-logo />
