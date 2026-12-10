@@ -189,7 +189,9 @@ describe('cover photo', function () {
             ->call('clearCover')->assertSet('removeCover', true)
             ->call('save')->assertHasNoErrors()->assertSet('removeCover', false)->assertSet('coverX', 50);
 
-        expect($this->profile->refresh()->attributes)->toBe(['pronouns' => 'she/her']);
+        expect($this->profile->refresh()->attributes)
+            ->toMatchArray(['pronouns' => 'she/her'])
+            ->not->toHaveKeys(['cover_path', 'cover_x', 'cover_y', 'cover_zoom']);
         Storage::disk('public')->assertMissing($old);
     });
 

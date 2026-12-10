@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use bu\Social\Livewire\Home;
 use bu\Social\Livewire\People;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
@@ -27,7 +26,8 @@ it('welcomes recent joiners on Home with a link to say hi', function () {
     BU_newcomer('Old Hand', 'old_hand', now()->subDays(30));
     $this->actingAs(buMember());
 
-    Livewire::test(Home::class)
+    // The card sits in the page's sidebar slot, which only the full page renders.
+    $this->get(route('bu.home'))
         ->assertSee('New here')
         ->assertSee('Rowan Moon')
         ->assertSee('Say hi')
@@ -50,7 +50,7 @@ it('leaves out blocked, muted and search-hidden members', function () {
     app(Mutes::class)->muteProfile($viewer, $muted);
     app(PrivacySettings::class)->setSearchLevel($hidden, Level::Friends);
 
-    Livewire::test(Home::class)
+    $this->get(route('bu.home'))
         ->assertSee('Visible Vale')
         ->assertDontSee('Blocked Birch')
         ->assertDontSee('Blocking Fern')
