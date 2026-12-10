@@ -18,7 +18,7 @@
 
         <section class="mt-4 rounded-card border border-line bg-surface p-5 shadow-soft sm:p-6" aria-labelledby="contact-response">
             <h2 id="contact-response" class="font-display text-xl font-medium text-ink">{{ __('When to expect a reply') }}</h2>
-            <p class="mt-2 text-[0.98rem] leading-relaxed text-ink-muted">{{ __('We are a small team and we are not watching around the clock.') }} <x-bu::todo>how long a reply usually takes</x-bu::todo></p>
+            <p class="mt-2 text-[0.98rem] leading-relaxed text-ink-muted">{{ __('We are a small team and we are not watching around the clock.') }} {{ __('Replies usually come within a day or two.') }}</p>
         </section>
 
         <p class="mt-6 text-[0.95rem] leading-relaxed text-ink-muted">
