@@ -4,6 +4,7 @@
   "webDir": "www",
   "server": {
     "url": "https://busocial.net",
+    "appStartPath": "/dashboard",
     "cleartext": false
   },
   "ios": {

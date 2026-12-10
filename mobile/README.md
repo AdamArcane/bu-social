@@ -2,7 +2,7 @@
 
 The iOS and Android apps are a thin native shell (Capacitor) around https://busocial.net. The website stays the single source of truth; nothing here duplicates it. The shell adds what the store needs and what a website cannot do: native push, share sheet, camera and photo picker, status bar and safe areas.
 
-- `capacitor.config.json`: app id `com.beusocial.app` (permanent once published), loads the live site.
+- `capacitor.config.json`: app id `com.beusocial.app` (permanent once published), loads the live site, starting at `/dashboard`: sign-in for a guest, Home for a member.
 - `www/`: placeholder page Capacitor requires; never shown.
 - `android/`, `ios/`: the native projects. iOS is iPhone only, portrait, using Swift Package Manager (no CocoaPods).
 - Push entitlement and token forwarding are already set up on iOS. Android push needs `google-services.json` (below).
