@@ -230,3 +230,31 @@ it('opens a post being edited already expanded', function () {
 
     Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSet('expanded', true);
 });
+
+it('offers a camera button that only shows inside the native app and still has one file input', function () {
+    $composer = Livewire::actingAs($this->user)->test(Composer::class)
+        ->assertSeeHtml('aria-label="Take a photo"')
+        ->assertSeeHtml('window.Capacitor?.isNativePlatform?.()');
+
+    expect(substr_count($composer->html(), 'type="file"'))->toBe(1);
+});
+
+it('opens the composer with text shared in from another app', function () {
+    $this->get('/home?share='.urlencode('Look at this https://example.com'))->assertOk();
+
+    Livewire::withQueryParams(['share' => 'Look at this https://example.com'])
+        ->actingAs($this->user)->test(Composer::class)
+        ->assertSet('body', 'Look at this https://example.com')
+        ->assertSet('expanded', true);
+});
+
+it('ignores an empty shared text', function () {
+    Livewire::withQueryParams(['share' => '   '])
+        ->actingAs($this->user)->test(Composer::class)
+        ->assertSet('body', '')
+        ->assertSet('expanded', false);
+});
+
+it('sets the native status bar style from the theme', function () {
+    $this->get('/home')->assertOk()->assertSee('Capacitor.Plugins.StatusBar.setStyle', false);
+});

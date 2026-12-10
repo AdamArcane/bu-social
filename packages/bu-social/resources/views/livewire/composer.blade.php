@@ -82,6 +82,15 @@
                         class="inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm disabled:opacity-50">
                     <x-bu::icon name="paperclip" class="size-[1.125rem]" />
                 </button>
+                {{-- Only inside the native app, where the camera plugin exists: the browser keeps the file picker. --}}
+                <button type="button" x-cloak x-show="window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable('Camera')"
+                        x-on:click="const shot = await window.Capacitor.Plugins.Camera.getPhoto({ source: 'CAMERA', resultType: 'uri', quality: 85, correctOrientation: true }).catch(() => null);
+                                    if (shot) { const blob = await (await fetch(shot.webPath)).blob(); $wire.upload('photo', new File([blob], 'camera.' + (shot.format || 'jpeg'), { type: blob.type })) }"
+                        wire:loading.attr="disabled" wire:target="photo"
+                        aria-label="{{ __('Take a photo') }}" title="{{ __('Take a photo') }}"
+                        class="inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm disabled:opacity-50">
+                    <x-bu::icon name="camera" class="size-[1.125rem]" />
+                </button>
                 <input type="file" x-ref="attachment" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
             </div>
 
