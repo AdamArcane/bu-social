@@ -16,6 +16,8 @@
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.dataset.theme = choice;
             document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141216' : '#f8f1e9');
+            // Inside the native app the status bar text follows the theme: light text on dark, dark text on light.
+            window.Capacitor?.isPluginAvailable?.('StatusBar') && window.Capacitor.Plugins.StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' });
         };
         window.buSetTheme = (choice) => {
             try { localStorage.setItem('filament:theme:mode', choice); } catch (e) {}
