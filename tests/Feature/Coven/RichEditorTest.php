@@ -230,3 +230,11 @@ it('opens a post being edited already expanded', function () {
 
     Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSet('expanded', true);
 });
+
+it('offers a camera button that only shows inside the native app and still has one file input', function () {
+    $composer = Livewire::actingAs($this->user)->test(Composer::class)
+        ->assertSeeHtml('aria-label="Take a photo"')
+        ->assertSeeHtml("window.Capacitor?.isNativePlatform?.()");
+
+    expect(substr_count($composer->html(), 'type="file"'))->toBe(1);
+});
