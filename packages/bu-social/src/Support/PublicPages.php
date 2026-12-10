@@ -16,6 +16,12 @@ final class PublicPages
         return [
             '/',
             route('login', [], false),
+            route('bu.about', [], false),
+            route('bu.how-it-works', [], false),
+            route('bu.guidelines', [], false),
+            route('bu.contact', [], false),
+            route('bu.accessibility', [], false),
+            route('bu.updates', [], false),
             route('bu.terms', [], false),
             route('bu.privacy-policy', [], false),
             route('bu.child-safety', [], false),
