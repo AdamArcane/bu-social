@@ -87,6 +87,10 @@ Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth
 
 // Public: readable before joining, and by anyone who needs help without signing in.
 Route::middleware('web')->group(function (): void {
+    Route::view('/about', 'bu::pages.about')->name('bu.about');
+    Route::view('/how-it-works', 'bu::pages.how-it-works')->name('bu.how-it-works');
+    Route::view('/accessibility', 'bu::pages.accessibility')->name('bu.accessibility');
+    Route::view('/updates', 'bu::pages.updates')->name('bu.updates');
     Route::view('/guidelines', 'bu::pages.guidelines')->name('bu.guidelines');
     Route::view('/support', 'bu::pages.support')->name('bu.support');
     Route::view('/terms', 'bu::pages.terms')->name('bu.terms');
