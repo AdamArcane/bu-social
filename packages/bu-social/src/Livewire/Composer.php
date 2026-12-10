@@ -96,6 +96,8 @@ final class Composer extends Component
         $this->audience = $settings->postDefault($author)->value;
 
         if ($post === null) {
+            $this->prefillFromShare();
+
             return;
         }
 
@@ -120,6 +122,19 @@ final class Composer extends Component
             $this->existingAlt = (string) $publication->photo_alt;
             $this->photoAlt = $this->existingAlt;
         }
+    }
+
+    /** Text shared into the app from another app arrives as ?share=; it opens the composer ready to post. */
+    private function prefillFromShare(): void
+    {
+        $shared = request()->query('share');
+
+        if (! is_string($shared) || trim($shared) === '') {
+            return;
+        }
+
+        $this->body = mb_substr(trim($shared), 0, $this->maxLength());
+        $this->expanded = true;
     }
 
     /** How the writer would like people to respond: a ReplyWish value, or null for no preference. */
