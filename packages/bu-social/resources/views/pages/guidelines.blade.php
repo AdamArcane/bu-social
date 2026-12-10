@@ -48,11 +48,7 @@
         ],
     ];
 @endphp
-@component('bu::layouts.focus', ['title' => __('Community guidelines'), 'description' => __('How we keep :brand kind and safe: what we ask of everyone, and what happens when something is not right.', ['brand' => $brand])])
-    @slot('headerAction')
-        @include('bu::partials.page-header-action')
-    @endslot
-
+@component('bu::layouts.focus', ['title' => __('Community guidelines'), 'description' => __('How we keep :brand kind and safe: what we ask of everyone, and what happens when something is not right.', ['brand' => $brand]), 'site' => true])
     <article class="animate-settle">
         <header>
             <p class="text-sm font-medium text-calm-text">{{ $brand }}</p>
@@ -109,6 +105,4 @@
             <p class="mt-10 text-sm text-ink-faint">{{ __('Last updated :date.', ['date' => \Illuminate\Support\Carbon::parse(config('bu.guidelines.version'))->isoFormat('LL')]) }}</p>
         @endif
     </article>
-
-    <x-bu::help-links class="mt-14 border-t border-line px-0 pt-6" />
 @endcomponent

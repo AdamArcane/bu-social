@@ -33,7 +33,7 @@ it('follows the configured contact address and minimum age', function () {
     $this->get(route('bu.terms'))->assertSee('mailto:hello@example.test', false)->assertSee('at least 18 years old');
 });
 
-it('links the Terms and Privacy Policy from sign-up and from the footer links', function () {
+it('links the Terms and Privacy Policy from sign-up and from the site navigation', function () {
     $this->get(route('register'))->assertSee(route('bu.terms'), false)->assertSee(route('bu.privacy-policy'), false);
     $this->get('/')->assertSee(route('bu.terms'), false)->assertSee(route('bu.privacy-policy'), false);
 });
@@ -137,7 +137,7 @@ it('shows a public Contact page with the configured address as a mailto link', f
     $this->get(route('bu.contact'))->assertSee('mailto:hello@example.test', false);
 });
 
-it('links the Contact page from the footer links and the About pop-up', function () {
+it('links the Contact page from the site navigation and the About pop-up', function () {
     $this->get('/')->assertSee(route('bu.contact'), false);
     $this->actingAs(buMember())->get(route('bu.home'))->assertSee(route('bu.contact'), false);
 });

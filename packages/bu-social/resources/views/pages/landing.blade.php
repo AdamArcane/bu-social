@@ -110,23 +110,7 @@
             <div class="absolute inset-0 bg-gradient-to-b from-transparent via-canvas/40 to-canvas"></div>
         </div>
 
-        <header class="pt-safe mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:h-20 sm:px-8">
-            <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5 rounded-full focus-visible:outline-offset-4" aria-label="{{ __(':brand home', ['brand' => $brand]) }}">
-                <x-bu::mark />
-                <span class="font-display text-[1.35rem] leading-none font-medium tracking-[-0.01em] text-ink">{{ $brand }}</span>
-            </a>
-            <nav class="flex items-center gap-1.5" aria-label="{{ __('Account') }}">
-                <button type="button" onclick="window.buSetTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')"
-                        class="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-surface/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-calm-text"
-                        aria-label="{{ __('Switch between light and dark') }}">
-                    <x-bu::icon name="moon" class="size-5 dark:hidden" />
-                    <x-bu::icon name="sun" class="hidden size-5 dark:block" />
-                </button>
-                @if (Route::has('login'))
-                    <a href="{{ route('login') }}" class="cs-btn cs-btn--ghost">{{ __('Log in') }}</a>
-                @endif
-            </nav>
-        </header>
+        <x-bu::site-header />
 
         <main id="main" tabindex="-1" class="focus:outline-none">
             {{-- Hero --}}
@@ -263,7 +247,7 @@
         </main>
 
         <footer class="pb-safe border-t border-line/70">
-            <div class="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <div class="mx-auto flex max-w-6xl px-5 py-8 sm:px-8">
                 <div class="flex items-center gap-2.5">
                     <x-bu::mark class="size-7" />
                     <p class="text-sm text-ink-muted">
@@ -273,7 +257,6 @@
                         @endif
                     </p>
                 </div>
-                <x-bu::help-links class="px-0" />
             </div>
         </footer>
     </div>

@@ -1,9 +1,5 @@
 @php($email = config('bu.contact.email'))
-@component('bu::layouts.focus', ['title' => __('Contact and support'), 'description' => __('Write to the people who run :brand, or find help if you need it now.', ['brand' => config('bu.brand.name')])])
-    @slot('headerAction')
-        @include('bu::partials.page-header-action')
-    @endslot
-
+@component('bu::layouts.focus', ['title' => __('Contact and support'), 'description' => __('Write to the people who run :brand, or find help if you need it now.', ['brand' => config('bu.brand.name')]), 'site' => true])
     <article class="animate-settle">
         <header>
             <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-calm-soft text-calm-text">
@@ -30,6 +26,4 @@
             <a href="{{ route('bu.support') }}" class="font-medium text-calm-text underline underline-offset-4">{{ __('support page') }}</a>.
         </p>
     </article>
-
-    <x-bu::help-links class="mt-14 border-t border-line px-0 pt-6" />
 @endcomponent

@@ -68,5 +68,5 @@
             <li class="flex gap-2.5"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-warm"></span><span><strong class="font-medium">{{ __('Block') }}</strong> {{ __('when you do not want any contact at all.') }}</span></li>
         </ul>
     </section>
-    <x-bu::help-links />
+    <x-bu::main-site-link />
 </x-slot:aside>

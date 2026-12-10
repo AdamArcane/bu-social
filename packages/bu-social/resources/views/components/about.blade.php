@@ -77,6 +77,9 @@
                     <a href="{{ route('bu.contact') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
                         <x-bu::icon name="mail" class="size-4 text-ink-muted" /> {{ __('Contact') }}
                     </a>
+                    <a href="{{ route('bu.child-safety') }}" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-sm text-ink transition-colors hover:bg-surface-sunken/70 focus-visible:outline-2 focus-visible:outline-calm">
+                        <x-bu::icon name="shield" class="size-4 text-ink-muted" /> {{ __('Child safety') }}
+                    </a>
                 </nav>
 
                 <div class="my-6 h-px bg-line"></div>

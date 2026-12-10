@@ -118,5 +118,5 @@
         </div>
     @endif
 
-    <x-bu::help-links />
+    <x-bu::main-site-link />
 </x-slot:aside>

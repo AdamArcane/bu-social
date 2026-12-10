@@ -84,7 +84,7 @@ it('names the site a non-Stripe link opens', function () {
         ->assertDontSee('Give $5 a month');
 });
 
-it('offers donating quietly in More and the footer for signed-in members', function () {
+it('offers donating quietly in More for signed-in members', function () {
     $this->actingAs(buMember());
 
     expect(helpItems()->last())->toMatchArray([
@@ -95,8 +95,7 @@ it('offers donating quietly in More and the footer for signed-in members', funct
 
     $this->get(route('bu.home'))
         ->assertOk()
-        ->assertSee('href="'.route('bu.support-us').'"', false)
-        ->assertSee('Keep '.config('bu.brand.name').' running');
+        ->assertSee('href="'.route('bu.support-us').'"', false);
 });
 
 it('hides every mention of donating when no link is set', function () {

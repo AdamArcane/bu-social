@@ -3,11 +3,7 @@
     $emergency = config('bu.support.emergency');
     $resources = (array) config('bu.support.resources', []);
 @endphp
-@component('bu::layouts.focus', ['title' => __('Support')])
-    @slot('headerAction')
-        @include('bu::partials.page-header-action')
-    @endslot
-
+@component('bu::layouts.focus', ['title' => __('Support'), 'site' => true])
     <article class="animate-settle">
         <header>
             <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-warm-soft text-warm-text">
