@@ -141,7 +141,7 @@
                     @endif
                 </div>
 
-                <div role="radiogroup" aria-labelledby="check-in-title" class="mt-3.5 grid grid-cols-4 gap-2.5 sm:grid-cols-4">
+                <div role="radiogroup" aria-labelledby="check-in-title" class="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     @foreach ($feelings as $option)
                         <button type="button" role="radio" wire:click="choose('{{ $option->value }}')"
                                 aria-checked="{{ $feeling === $option->value ? 'true' : 'false' }}"

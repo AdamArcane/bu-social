@@ -294,7 +294,7 @@ describe('check-ins', function () {
         $this->travelTo(now()->setDate(2024, 3, 1)->setTime(12, 0));
         $march = CheckIn::query()->create([
             'profile_id' => $this->writer->getKey(), 'checked_in_on' => '2024-03-01',
-            'feeling' => Feeling::Steady, 'note' => 'A March note',
+            'feeling' => Feeling::Peaceful, 'note' => 'A March note',
         ]);
         $february = CheckIn::query()->create([
             'profile_id' => $this->writer->getKey(), 'checked_in_on' => '2024-02-29',
@@ -344,7 +344,7 @@ describe('check-ins', function () {
             $entries[] = [
                 'profile_id' => $this->writer->getKey(),
                 'checked_in_on' => now()->subDays($daysAgo)->toDateString(),
-                'feeling' => 'steady',
+                'feeling' => 'peaceful',
                 'note' => $daysAgo === 100 ? 'An older note' : null,
             ];
         }
@@ -364,10 +364,10 @@ describe('check-ins', function () {
             ->call('choose', 'tired')->set('note', 'Slept badly')->call('save')->assertHasNoErrors()
             ->assertSee('Rest counts.')
             ->call('change')->assertSet('feeling', 'tired')->assertSet('note', 'Slept badly')
-            ->call('choose', 'steady')->call('save');
+            ->call('choose', 'peaceful')->call('save');
 
         expect(CheckIn::query()->count())->toBe(1)
-            ->and(CheckIn::query()->first()->feeling->value)->toBe('steady');
+            ->and(CheckIn::query()->first()->feeling->value)->toBe('peaceful');
 
         $this->actingAs($this->friendUser)->get(route('bu.reflections'))->assertOk()->assertDontSee('Slept badly');
     });
@@ -385,7 +385,7 @@ describe('check-ins', function () {
 
     it('offers to ask for company on a harder day, without sharing the note', function () {
         Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
-            ->call('choose', 'steady')->call('save')->assertDontSee('Ask for company')
+            ->call('choose', 'peaceful')->call('save')->assertDontSee('Ask for company')
             ->call('askForCompany')->assertStatus(422);
 
         Livewire::actingAs($this->writerUser)->test(CheckInCard::class)
@@ -428,7 +428,7 @@ describe('check-ins', function () {
     it('cannot decline company without an eligible unshared check-in', function () {
         Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->call('declineCompany')->assertNotFound();
 
-        app(CheckIns::class)->record($this->writer, Feeling::Steady, null);
+        app(CheckIns::class)->record($this->writer, Feeling::Peaceful, null);
         Livewire::actingAs($this->writerUser)->test(CheckInCard::class)->call('declineCompany')->assertStatus(422);
 
         app(CheckIns::class)->record($this->writer, Feeling::Heavy, null);
