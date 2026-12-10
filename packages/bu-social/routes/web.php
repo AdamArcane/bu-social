@@ -10,6 +10,8 @@ use bu\Social\Http\Controllers\ManifestController;
 use bu\Social\Http\Controllers\PostLinkPreviewImageController;
 use bu\Social\Http\Controllers\PostPhotoController;
 use bu\Social\Http\Controllers\PostVideoController;
+use bu\Social\Http\Controllers\RobotsController;
+use bu\Social\Http\Controllers\SitemapController;
 use bu\Social\Http\Controllers\SupportUsController;
 use bu\Social\Http\Middleware\EnsureOnboarded;
 use bu\Social\Livewire\AccountStatus;
@@ -110,6 +112,10 @@ Route::middleware('web')->group(function (): void {
     Route::get('/i/{code}', [InviteController::class, 'show'])->where('code', '[A-Za-z0-9]{1,32}')
         ->middleware('throttle:30,1')->name('bu.invite.show');
 });
+
+// For crawlers: no session, no cookies.
+Route::get('/robots.txt', RobotsController::class)->name('bu.robots');
+Route::get('/sitemap.xml', SitemapController::class)->name('bu.sitemap');
 
 // Live updates. Outside EnsureOnboarded: a background check must never answer with a redirect.
 Route::middleware(['web', 'auth:sanctum', config('jetstream.auth_session', 'auth.session')])

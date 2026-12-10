@@ -1,6 +1,6 @@
 @props(['title', 'intro'])
 @php($brand = config('bu.brand.name'))
-@component('bu::layouts.focus', ['title' => $title])
+@component('bu::layouts.focus', ['title' => $title, 'description' => $intro])
     @slot('headerAction')
         @include('bu::partials.page-header-action')
     @endslot

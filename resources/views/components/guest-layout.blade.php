@@ -7,7 +7,7 @@
     @include('bu::partials.color-scheme')
     @include('bu::partials.analytics')
     <title>{{ isset($title) ? $title.' · '.$brand : $brand }}</title>
-    @include('bu::partials.meta', ['pageTitle' => $title ?? null])
+    @include('bu::partials.meta', ['pageTitle' => $title ?? null, 'pageDescription' => $description ?? null])
 
     @if (config('bu.brand.mark'))
         <link rel="icon" type="image/png" href="{{ asset(config('bu.brand.mark')) }}">
