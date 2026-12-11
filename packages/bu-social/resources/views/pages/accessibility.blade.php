@@ -25,13 +25,14 @@
         </section>
 
         <section aria-labelledby="a11y-standard">
-            <h2 id="a11y-standard">{{ __('Standards and testing') }}</h2>
-            <p>{{ __('We have not had a formal accessibility audit, and we do not claim to meet a particular standard.') }} <x-bu::todo>the standard you are aiming for, and any testing you have done</x-bu::todo></p>
+            <h2 id="a11y-standard">{{ __('Standards') }}</h2>
+            <p>{{ __('Accessibility matters to us, and we want :brand to be usable by everyone. We have not had a formal accessibility audit, and we do not claim to conform to any standard.', ['brand' => $brand]) }}</p>
         </section>
 
         <section aria-labelledby="a11y-tell">
             <h2 id="a11y-tell">{{ __('Tell us about a problem') }}</h2>
-            <p>{{ __('If something is hard or impossible to use, write to') }} <a href="mailto:{{ $email }}" class="font-medium text-calm-text underline underline-offset-4">{{ $email }}</a>. {{ __('It helps to know the page, your device and browser, and any assistive technology you use.') }}</p>
+            <p>{{ __('If something is hard or impossible to use, write to') }} <a href="mailto:{{ $email }}" class="font-medium text-calm-text underline underline-offset-4">{{ $email }}</a>. {{ __('It helps to know the page, your device and browser, and any assistive technology you use.') }} {{ __('Replies usually come within a day or two.') }}</p>
+            <p><a href="{{ route('bu.contact') }}" class="font-medium text-calm-text underline underline-offset-4">{{ __('Contact and support') }}</a></p>
         </section>
     </div>
 </x-bu::public-page>
