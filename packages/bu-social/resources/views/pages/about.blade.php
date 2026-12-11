@@ -23,14 +23,14 @@
         <section aria-labelledby="about-why">
             <h2 id="about-why">{{ __('Why it exists') }}</h2>
             <p>{{ __('Much of social media asks you to compete for attention. Here your Home shows the people you follow and the groups you are in, newest first. Nobody gets ranked, nothing can be boosted, and there are no ads.') }}</p>
-            <p>{{ __('We built :brand to be a different kind of social media, where you are not pressured to perform or to present yourself a certain way. Come as you are. Be you.', ['brand' => $brand]) }}</p>
+            <p>{{ __('We built :brand to be a different kind of social media, where you are not pressured to perform or to present yourself a certain way. Come as you are. Be you. Amber Lee is the brains behind all of it.', ['brand' => $brand]) }}</p>
             <p>{{ __('Sites like Facebook and Instagram put too much emphasis on friends lists, followers and influencers. This is meant to be a no pressure, no judgment zone, modeled loosely on the welcome found in group therapy sessions.') }}</p>
         </section>
 
         <section aria-labelledby="about-parent" class="rounded-card border border-line bg-surface p-5 shadow-soft sm:p-7">
             <h2 id="about-parent">{{ __('Part of :parent', ['parent' => $parentName]) }}</h2>
             <p>{{ __(':brand is the community of :parent.', ['brand' => $brand, 'parent' => $parentName]) }}</p>
-            <p>{{ __(':parent is a podcast being created to talk about mental health, the struggles people have, the stigmas around them and how to overcome them. The host wants to bring in trauma survivors and others to tell their stories.', ['parent' => $parentName]) }}</p>
+            <p>{{ __(':parent is a podcast Amber Lee is creating to talk about mental health, the struggles people have, the stigmas around them and how to overcome them. She wants to bring in trauma survivors and others to tell their stories.', ['parent' => $parentName]) }}</p>
             <a href="{{ $parentUrl }}" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-calm-text underline-offset-4 hover:underline">
                 {{ __('Visit :parent', ['parent' => $parentName]) }} <x-bu::icon name="arrow-right" class="size-4" />
             </a>
