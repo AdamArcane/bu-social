@@ -17,10 +17,45 @@ it('shows the BeU Social lighthouse as the mark and favicon', function () {
         ->assertSee('rel="apple-touch-icon"', false);
 });
 
-it('links the landing CTAs to the real auth routes', function () {
+it('renders the registration form in the landing hero', function () {
     $this->get('/')
-        ->assertSee(route('register'), false)
+        ->assertSeeInOrder([
+            'id="landing-title"',
+            'id="landing-registration-title"',
+            'method="POST" action="'.route('register').'"',
+            'name="_token"',
+            'name="name"',
+            'name="email"',
+            'name="password"',
+            'name="password_confirmation"',
+            'id="about-title"',
+        ], false)
+        ->assertDontSee('autofocus', false)
         ->assertSee(route('login'), false);
+});
+
+it('shows registration errors and restores entered details on the landing', function () {
+    $response = $this->from('/')->post(route('register'), [
+        'name' => 'Robin Ash',
+        'email' => 'robin@example.com',
+        'password' => 'long-password',
+        'password_confirmation' => 'different-password',
+    ]);
+
+    $response->assertRedirect('/')->assertSessionHasErrors('password');
+
+    $this->withCookie(config('session.cookie'), session()->getId())->get('/')
+        ->assertSee('role="alert"', false)
+        ->assertSee('value="Robin Ash"', false)
+        ->assertSee('value="robin@example.com"', false)
+        ->assertDontSee('long-password', false);
+});
+
+it('still serves the dedicated signup page', function () {
+    $this->get(route('register'))
+        ->assertOk()
+        ->assertSee('method="POST" action="'.route('register').'"', false)
+        ->assertSee('autofocus', false);
 });
 
 it('no longer ships the stock Laravel welcome scaffold or the retired island page', function () {

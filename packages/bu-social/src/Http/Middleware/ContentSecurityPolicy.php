@@ -23,6 +23,12 @@ final class ContentSecurityPolicy
         $hosts = collect((array) config('bu.embeds'))->pluck('embed_host')->unique()->map(fn (string $host): string => "https://{$host}");
         $response->headers->set('Content-Security-Policy', 'frame-src '.$hosts->implode(' '));
 
+        // Livewire navigation retains the policy of the first document in the member shell.
+        if ($request->routeIs('bu.*') && $request->user() && $response->isSuccessful()
+            && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+            $response->headers->set('Permissions-Policy', 'geolocation=(), camera=(self), microphone=(), interest-cohort=()');
+        }
+
         return $response;
     }
 }

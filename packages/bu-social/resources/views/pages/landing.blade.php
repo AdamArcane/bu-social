@@ -9,6 +9,7 @@
     $parentName = (string) config('bu.brand.parent.name');
     $parentUrl = (string) config('bu.brand.parent.url');
     $donations = \bu\Social\Donations\Donations::enabled();
+    $registrationOpen = Route::has('register');
     // "BU means *be you.*": the starred words take the accent. Blank when the brand has no story to tell.
     $meaning = preg_replace('/\*(.+?)\*/u', '<em class="font-normal text-calm-text">$1</em>', e((string) config('bu.brand.meaning')));
 
@@ -96,7 +97,7 @@
     @include('bu::partials.pwa')
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces:400,400i,500,600|instrument-sans:400,500,600&display=swap">
-    <link rel="preload" as="image" href="{{ asset('images/bu-lighthouse.webp') }}" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ asset('images/bu-lighthouse.webp') }}" fetchpriority="high" @if ($registrationOpen) media="(min-width: 64rem)" @endif>
     @vite('packages/bu-social/resources/css/bu.css')
 </head>
 <body class="min-h-full bg-canvas font-sans text-ink antialiased">
@@ -114,7 +115,7 @@
 
         <main id="main" tabindex="-1" class="focus:outline-none">
             {{-- Hero --}}
-            <section class="mx-auto grid max-w-6xl gap-8 px-5 pt-2 pb-14 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:pt-10 lg:pb-24" aria-labelledby="landing-title">
+            <section class="mx-auto grid max-w-6xl gap-7 px-5 pt-7 pb-14 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-16 lg:pt-12 lg:pb-20" aria-labelledby="landing-title">
                 <div class="animate-settle">
                     @if ($tagline !== '')
                         <p class="flex items-center gap-3 font-display text-[1.15rem] leading-tight italic text-calm-text sm:text-[1.3rem]" data-tagline>
@@ -127,26 +128,39 @@
                     <p class="mt-5 max-w-[36ch] text-[1.075rem] leading-relaxed text-ink-muted sm:text-[1.15rem]">
                         {{ __(':brand is a calmer kind of social space, for real conversation and people cheering each other on. Come as you are, and join in at your own pace.', ['brand' => $brand]) }}
                     </p>
-                    <div class="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                        @if (Route::has('register'))
-                            <a href="{{ route('register') }}" class="cs-btn cs-btn--primary min-h-12 px-6 text-[0.95rem]">
-                                {{ __('Join :brand', ['brand' => $brand]) }} <x-bu::icon name="arrow-right" class="size-4" />
-                            </a>
-                        @endif
-                        @if (Route::has('login'))
-                            <a href="{{ route('login') }}" class="cs-btn cs-btn--ghost min-h-12 px-6 text-[0.95rem]">{{ __('I already have an account') }}</a>
-                        @endif
-                    </div>
-                    <p class="mt-4 text-sm text-ink-faint">{{ __('Free to join. No ads.') }}</p>
+                    @if ($registrationOpen)
+                        <div class="mt-8 hidden overflow-hidden rounded-card bg-bu-ink ring-1 ring-line/60 lg:block" aria-hidden="true">
+                            <img src="{{ asset('images/bu-lighthouse.webp') }}" alt="" width="555" height="831" decoding="async" fetchpriority="high"
+                                 class="h-44 w-full object-cover object-[center_42%]">
+                        </div>
+                    @elseif (Route::has('login'))
+                        <a href="{{ route('login') }}" class="cs-btn cs-btn--ghost mt-7 min-h-12 px-6 text-[0.95rem]">{{ __('I already have an account') }}</a>
+                    @endif
                 </div>
 
-                <div class="relative order-first lg:order-none" aria-hidden="true">
-                    <div class="overflow-hidden rounded-[1.25rem] bg-bu-ink shadow-lift ring-1 ring-line/60 lg:rounded-[1.75rem]">
-                        <img src="{{ asset('images/bu-lighthouse.webp') }}" alt="" width="555" height="831" decoding="async" fetchpriority="high"
-                             class="h-[clamp(11rem,30svh,15rem)] w-full object-cover object-[center_30%] sm:h-80 lg:aspect-[4/5] lg:h-auto">
+                @if ($registrationOpen)
+                    <section class="landing-registration w-full max-w-xl rounded-card border border-line bg-surface p-5 shadow-lift sm:p-7" aria-labelledby="landing-registration-title">
+                        <h2 id="landing-registration-title" class="font-display text-3xl leading-tight font-medium tracking-tight text-ink">{{ __('Join :brand', ['brand' => $brand]) }}</h2>
+                        <p class="mt-1 mb-5 text-sm text-ink-muted">{{ __('Free to join. No ads.') }}</p>
+
+                        <x-validation-errors />
+                        @include('auth.registration-form')
+
+                        @if (Route::has('login'))
+                            <p class="mt-4 border-t border-line pt-4 text-center text-sm text-ink-muted">
+                                {{ __('Already have an account?') }} <a href="{{ route('login') }}" class="cs-link font-semibold">{{ __('Log in') }}</a>
+                            </p>
+                        @endif
+                    </section>
+                @else
+                    <div class="relative order-first lg:order-none" aria-hidden="true">
+                        <div class="overflow-hidden rounded-[1.25rem] bg-bu-ink shadow-lift ring-1 ring-line/60 lg:rounded-[1.75rem]">
+                            <img src="{{ asset('images/bu-lighthouse.webp') }}" alt="" width="555" height="831" decoding="async" fetchpriority="high"
+                                 class="h-[clamp(11rem,30svh,15rem)] w-full object-cover object-[center_30%] sm:h-80 lg:aspect-[4/5] lg:h-auto">
+                        </div>
+                        <span class="absolute -bottom-3 left-6 hidden h-1 w-20 rounded-full bg-bu-pink lg:block"></span>
                     </div>
-                    <span class="absolute -bottom-3 left-6 hidden h-1 w-20 rounded-full bg-bu-pink lg:block"></span>
-                </div>
+                @endif
             </section>
 
             {{-- What it is --}}
@@ -260,5 +274,8 @@
             </div>
         </footer>
     </div>
+    @if ($registrationOpen)
+        @include('auth.password-reveal-script')
+    @endif
 </body>
 </html>

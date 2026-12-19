@@ -2,18 +2,13 @@
     $user = auth()->user();
     $uid = $this->getId();
     $action = $editing ? 'update' : 'publish';
+    $draftKey = 'bu.attachment-draft.'.$user->getAuthIdentifier().'.'.($editing ? $this->editing : 'new');
 @endphp
 <section id="compose"
-         x-data="{
-             shared: false,
-             max: {{ $maxLength }},
-             get open() { return this.$wire.expanded },
-             get length() { return this.$wire.body.length },
-             focusComposer() { this.$wire.expanded = true; this.$nextTick(() => { this.$refs.body.focus({ preventScroll: true }); this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }) },
-         }"
-         x-init="if (@js($editing) || new URLSearchParams(location.search).has('compose')) { $nextTick(() => focusComposer()) }"
+         x-data="buComposer(@js($draftKey), {{ $maxLength }}, @js((int) config('bu.media.sizes.photo')))"
+         x-init="if (! recovering && (@js($editing) || new URLSearchParams(location.search).has('compose'))) { $nextTick(() => focusComposer()) }"
          x-on:bu-compose.window="focusComposer()"
-         x-on:bu-post-published.window="shared = true; setTimeout(() => shared = false, 2600)"
+         x-on:bu-post-published.window="clearDraft(); shared = true; setTimeout(() => shared = false, 2600)"
          aria-label="{{ __('Share something') }}"
          class="rounded-card border border-line bg-surface p-3 shadow-soft transition-shadow duration-300 focus-within:shadow-lift sm:p-5">
     {{-- Collapsed until it is wanted: one inviting line that opens the whole composer. --}}
@@ -24,7 +19,9 @@
         <x-bu::icon name="pen" class="size-4 shrink-0 text-calm-text transition-transform duration-200 group-hover:-rotate-12" />
     </button>
 
-    <form wire:submit="{{ $action }}" x-cloak x-show="open" class="flex gap-3.5">
+    <form wire:submit="{{ $action }}" x-cloak x-show="open && ! recovering"
+          x-on:submit.capture="if (busy) { $event.preventDefault(); $event.stopImmediatePropagation() }"
+          class="flex gap-3.5">
         <div class="mt-0.5 hidden shrink-0 sm:block">
             <x-bu::avatar :name="$user->name" :url="$user->profile_photo_path ? $user->profile_photo_url : null" />
         </div>
@@ -37,8 +34,8 @@
                           aria-describedby="{{ $uid }}-body-error"
                           x-image-drop="'photo'"
                           data-preview-links
-                          x-on:keydown.meta.enter.prevent="$wire.{{ $action }}()"
-                          x-on:keydown.ctrl.enter.prevent="$wire.{{ $action }}()"
+                          x-on:keydown.meta.enter.prevent="if (! busy) $wire.{{ $action }}()"
+                          x-on:keydown.ctrl.enter.prevent="if (! busy) $wire.{{ $action }}()"
                           class="max-h-[50vh] min-h-[3.5rem] overflow-y-auto py-1.5 text-[1.0625rem] leading-relaxed text-ink focus:outline-none" />
 
             {{-- Uploaded media preview. --}}
@@ -77,22 +74,45 @@
             @endif
 
             <div role="group" aria-label="{{ __('Attachments') }}" class="mt-3 flex flex-wrap items-center gap-1.5">
-                <button type="button" x-on:click="$refs.attachment.click()" wire:loading.attr="disabled" wire:target="photo"
+                <button type="button" x-on:click="chooseAttachment()" x-bind:disabled="busy" wire:loading.attr="disabled" wire:target="photo"
                         aria-label="{{ __('Attach a photo or video') }}" title="{{ __('Attach a photo or video') }}"
                         class="inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm disabled:opacity-50">
                     <x-bu::icon name="paperclip" class="size-[1.125rem]" />
                 </button>
-                {{-- Only inside the native app, where the camera plugin exists: the browser keeps the file picker. --}}
-                <button type="button" x-cloak x-show="window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable('Camera')"
-                        x-on:click="const shot = await window.Capacitor.Plugins.Camera.getPhoto({ source: 'CAMERA', resultType: 'uri', quality: 85, correctOrientation: true }).catch(() => null);
-                                    if (shot) { const blob = await (await fetch(shot.webPath)).blob(); $wire.upload('photo', new File([blob], 'camera.' + (shot.format || 'jpeg'), { type: blob.type })) }"
+                <button type="button" x-cloak x-show="canTakePhoto" x-on:click="takePhoto()" x-bind:disabled="busy"
                         wire:loading.attr="disabled" wire:target="photo"
                         aria-label="{{ __('Take a photo') }}" title="{{ __('Take a photo') }}"
                         class="inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunken/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-calm disabled:opacity-50">
                     <x-bu::icon name="camera" class="size-[1.125rem]" />
                 </button>
-                <input type="file" x-ref="attachment" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
+                <input type="file" x-ref="attachment" wire:model="photo" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                       x-on:cancel="clearDraft()" x-on:livewire-upload-finish="clearDraft()" x-on:livewire-upload-error="clearDraft()" hidden>
+                <dialog wire:ignore x-ref="cameraDialog" aria-label="{{ __('Take a photo') }}" x-on:cancel.prevent="closeCamera()"
+                        class="m-auto w-[min(92vw,32rem)] rounded-card border border-line bg-surface p-4 text-ink shadow-lift backdrop:bg-ink/60">
+                    <video x-ref="cameraPreview" muted playsinline class="aspect-[4/3] w-full rounded-xl bg-ink object-contain"></video>
+                    <div class="mt-3 flex justify-end gap-2">
+                        <button type="button" x-on:click="closeCamera()" class="rounded-full border border-line px-4 py-2 text-sm">
+                            {{ __('Cancel') }}
+                        </button>
+                        <button type="button" x-on:click="captureFrame()" x-bind:disabled="! cameraReady"
+                                class="rounded-full bg-action px-4 py-2 text-sm font-medium text-on-ink disabled:opacity-50">
+                            {{ __('Take a photo') }}
+                        </button>
+                    </div>
+                </dialog>
             </div>
+            <p x-cloak x-show="attachmentError === 'camera'" role="alert" class="mt-2 text-sm text-warm-text">
+                {{ __('Could not open the camera. Check your camera permissions or choose a photo to attach.') }}
+            </p>
+            <p x-cloak x-show="attachmentError === 'photo'" role="alert" class="mt-2 text-sm text-warm-text">
+                {{ __('Could not attach the photo. Please try again.') }}
+            </p>
+            <p x-cloak x-show="attachmentError === 'interrupted'" role="status" class="mt-2 text-sm text-ink-muted">
+                {{ __('Your draft was restored. Please choose the attachment again.') }}
+            </p>
+            <p x-cloak x-show="attachmentError === 'restored'" role="status" class="mt-2 text-sm text-ink-muted">
+                {{ __('Your draft was restored. If the photo does not appear, take it again.') }}
+            </p>
 
             @if ($embed || $errors->has('video.link'))
                 <x-bu::video-field class="mt-2" :id="$uid.'-video'" model="video" add="addVideo" remove="removeVideo" :embed="$embed" />
@@ -181,7 +201,7 @@
 
                     <button type="submit"
                             wire:loading.attr="disabled" wire:target="{{ $action }},photo,attachExternalLink"
-                            x-bind:disabled="length === 0 && ! $wire.body && ! $wire.photo && {{ ($previewUrl || $videoPreviewUrl || $embed) ? 'false' : 'true' }}"
+                            x-bind:disabled="busy || (length === 0 && ! $wire.body && ! $wire.photo && {{ ($previewUrl || $videoPreviewUrl || $embed) ? 'false' : 'true' }})"
                             class="inline-flex items-center gap-2 rounded-full bg-action px-4 py-2 text-sm sm:px-5 font-medium text-on-ink transition duration-200 hover:bg-action-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100">
                         <x-bu::icon name="loader" class="size-4 animate-spin" wire:loading wire:target="{{ $action }}" />
                         {{ $editing ? __('Save') : __('Share') }}
@@ -197,4 +217,7 @@
             </p>
         </div>
     </form>
+    <p x-cloak x-show="attachmentError === 'draft'" role="alert" class="mt-2 text-sm text-warm-text">
+        {{ __('Could not restore your draft. Reload the page to try again.') }}
+    </p>
 </section>

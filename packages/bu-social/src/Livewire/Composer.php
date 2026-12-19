@@ -18,6 +18,7 @@ use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Support\ImageStore;
+use bu\Social\Support\Markup;
 use bu\Social\Video\InvalidVideo;
 use Closure;
 use Illuminate\Contracts\View\View;
@@ -139,6 +140,16 @@ final class Composer extends Component
 
     /** How the writer would like people to respond: a ReplyWish value, or null for no preference. */
     public ?string $wish = null;
+
+    public function restoreAttachmentDraft(string $body, string $audience, ?string $wish, Markup $markup): string
+    {
+        $this->body = mb_substr($body, 0, $this->maxLength());
+        $this->audience = Level::tryFrom($audience)?->value ?? $this->audience;
+        $this->wish = $this->editing === null ? ReplyWish::tryFromInput($wish)?->value : null;
+        $this->expanded = true;
+
+        return $markup->html($this->body)->toHtml();
+    }
 
     /** The largest photo, in kilobytes; an animated GIF is kept as uploaded, so it gets more room. */
     private const PHOTO_KB = 5120;

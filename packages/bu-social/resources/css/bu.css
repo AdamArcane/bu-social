@@ -262,6 +262,23 @@
     .cs-input::placeholder { color: var(--color-ink-faint); }
     .cs-check { width: 1.05rem; height: 1.05rem; accent-color: var(--color-calm-text); }
     .cs-error { color: var(--color-calm-text); font-size: .85rem; }
+
+    .landing-registration {
+        .cs-form { @apply grid gap-3.5; }
+        .cs-input { @apply text-base; }
+        .cs-hint { @apply mt-1 text-xs leading-relaxed text-ink-muted; }
+        .cs-link { @apply text-calm-text underline underline-offset-2; }
+        .cs-choice { @apply flex items-start gap-2.5 text-sm; }
+        .cs-choice .cs-check { @apply mt-0.5 shrink-0; }
+        .cs-btn--block { @apply min-h-12 w-full text-base; }
+        .cs-errors { @apply mb-4 rounded-control bg-calm-soft p-3 text-sm text-calm-text; }
+        .cs-errors__title { @apply font-semibold; }
+        .cs-errors ul:not(:only-child) { @apply mt-1 list-disc pl-5; }
+        .cs-password { @apply relative; }
+        .cs-password .cs-input { @apply pr-16; }
+        .cs-reveal { @apply absolute inset-y-1 right-1 rounded-control px-2.5 text-sm font-semibold text-calm-text hover:bg-calm-soft; }
+    }
+
     .cs-btn {
         display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: .5rem;
         padding: .55rem 1.15rem; border: 1px solid transparent; border-radius: 9999px;

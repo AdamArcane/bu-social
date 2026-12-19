@@ -222,7 +222,7 @@ it('starts a new post collapsed to one entry line that opens the whole composer'
     Livewire::actingAs($this->user)->test(Composer::class)
         ->assertSet('expanded', false)
         ->assertSeeHtml('x-show="! open"')->assertSeeHtml('x-on:click="focusComposer()"')
-        ->assertSeeHtml('x-show="open"')->assertSee('What is on your mind today?');
+        ->assertSeeHtml('x-show="open && ! recovering"')->assertSee('What is on your mind today?');
 });
 
 it('opens a post being edited already expanded', function () {
@@ -231,10 +231,11 @@ it('opens a post being edited already expanded', function () {
     Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSet('expanded', true);
 });
 
-it('offers a camera button that only shows inside the native app and still has one file input', function () {
+it('offers a camera button on supported devices and still has one file input', function () {
     $composer = Livewire::actingAs($this->user)->test(Composer::class)
         ->assertSeeHtml('aria-label="Take a photo"')
-        ->assertSeeHtml('window.Capacitor?.isNativePlatform?.()');
+        ->assertSeeHtml('x-show="canTakePhoto"')
+        ->assertSeeHtml('x-on:click="takePhoto()"');
 
     expect(substr_count($composer->html(), 'type="file"'))->toBe(1);
 });

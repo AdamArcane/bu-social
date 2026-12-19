@@ -1,4 +1,5 @@
 import registerEditor from './editor.js';
+import registerComposer from './composer.js';
 import reactions from './reactions.js';
 
 /**
@@ -288,6 +289,7 @@ function boot() {
 
 function register(Alpine) {
     registerEditor(Alpine);
+    registerComposer(Alpine);
     Alpine.store('buCounts', {});
     Alpine.store('buLive', { available: false, enabled: false, connected: false, busy: false });
 
