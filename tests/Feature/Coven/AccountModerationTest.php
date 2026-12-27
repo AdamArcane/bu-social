@@ -332,17 +332,6 @@ describe('a restricted member', function () {
             ->get(route('bu.account.status'))->assertOk()->assertSee('Your account is closed')->assertSee('does not end by itself');
     });
 
-    it('sends a password reset link from the members list', function () {
-        Notification::fake();
-        $this->actingAs($this->keeper->user);
-
-        Livewire::test(ListMembers::class)
-            ->callTableAction('sendPasswordReset', $this->rowan)
-            ->assertNotified(__('Password reset link sent'));
-
-        Notification::assertSentTo($this->rowan->user, ResetPassword::class);
-    });
-
     it('shows a suspension from before records were kept as lasting until it is lifted', function () {
         $this->restriction->update(['ends_at' => null]);
 
@@ -603,6 +592,17 @@ describe('in the admin panel', function () {
         Livewire::test(ListMembers::class)
             ->callTableAction('restrict', $this->ash, ['kind' => 'ban', 'memberReason' => 'Scams.', 'privateReason' => 'Confirmed.'])
             ->assertSee('Closed');
+    });
+
+    it('sends a password reset link from the members list', function () {
+        Notification::fake();
+        $this->actingAs($this->keeper->user);
+
+        Livewire::test(ListMembers::class)
+            ->callTableAction('sendPasswordReset', $this->rowan)
+            ->assertNotified(__('Password reset link sent'));
+
+        Notification::assertSentTo($this->rowan->user, ResetPassword::class);
     });
 
     it('shows a suspension from before records were kept, and cannot lift one it has no record of', function () {
