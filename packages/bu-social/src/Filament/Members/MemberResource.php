@@ -12,10 +12,12 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Password;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 
 /** Admin > Community > Members: who is here, and pausing, closing or reopening an account. */
@@ -74,6 +76,12 @@ class MemberResource extends Resource
                 TextColumn::make('created_at')->label(__('Joined'))->since()->sortable(),
             ])
             ->recordActions([
+                Action::make('sendPasswordReset')->label(__('Send password reset'))->icon('heroicon-o-key')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (Profile $record): string => __('Send :name a password reset link?', ['name' => $record->user?->getAttribute('name')]))
+                    ->modalDescription(fn (Profile $record): string => __('We will email a reset link to :email. Their current password keeps working until they choose a new one.', ['email' => $record->user?->getAttribute('email')]))
+                    ->modalSubmitActionLabel(__('Send link'))
+                    ->action(fn (Profile $record) => static::sendPasswordReset($record)),
                 Action::make('restrict')->label(__('Pause or close'))->icon('heroicon-o-no-symbol')->color('danger')
                     ->visible(fn (Profile $record): bool => $record->lifecycle_state === 'active' && ! Moderators::allows($record->user))
                     ->modalHeading(fn (Profile $record): string => __('Pause or close :name’s account?', ['name' => $record->user?->getAttribute('name')]))
@@ -110,6 +118,15 @@ class MemberResource extends Resource
     public static function getPages(): array
     {
         return ['index' => Pages\ListMembers::route('/')];
+    }
+
+    private static function sendPasswordReset(Profile $profile): void
+    {
+        $status = Password::sendResetLink(['email' => $profile->user->getAttribute('email')]);
+
+        $status === Password::RESET_LINK_SENT
+            ? Notification::make()->success()->title(__('Password reset link sent'))->send()
+            : Notification::make()->danger()->title(__('The reset link was not sent'))->body(__($status))->send();
     }
 
     private static function status(Profile $profile): string

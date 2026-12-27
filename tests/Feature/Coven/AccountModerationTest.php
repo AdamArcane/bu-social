@@ -43,9 +43,11 @@ use bu\Social\Safety\ReportAction;
 use bu\Social\Safety\Reports;
 use Database\Seeders\StarterGroupsSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Liberu\Foundation\Organizations\Models\Team;
@@ -328,6 +330,17 @@ describe('a restricted member', function () {
 
         $this->withSession([EnsureNotSuspended::SESSION_KEY => $this->rowan->user_id])
             ->get(route('bu.account.status'))->assertOk()->assertSee('Your account is closed')->assertSee('does not end by itself');
+    });
+
+    it('sends a password reset link from the members list', function () {
+        Notification::fake();
+        $this->actingAs($this->keeper->user);
+
+        Livewire::test(ListMembers::class)
+            ->callTableAction('sendPasswordReset', $this->rowan)
+            ->assertNotified(__('Password reset link sent'));
+
+        Notification::assertSentTo($this->rowan->user, ResetPassword::class);
     });
 
     it('shows a suspension from before records were kept as lasting until it is lifted', function () {
