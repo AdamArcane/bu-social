@@ -221,7 +221,7 @@ it('offers one icon-only attachment picker for photos, GIFs and videos', functio
 it('starts a new post collapsed to one entry line that opens the whole composer', function () {
     Livewire::actingAs($this->user)->test(Composer::class)
         ->assertSet('expanded', false)
-        ->assertSeeHtml('x-show="! open"')->assertSeeHtml('x-on:click="focusComposer()"')
+        ->assertSeeHtml('x-show="! open || recovering"')->assertSeeHtml('x-on:click="focusComposer()"')
         ->assertSeeHtml('x-show="open && ! recovering"')->assertSee('What is on your mind today?');
 });
 

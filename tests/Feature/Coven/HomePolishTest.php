@@ -30,6 +30,13 @@ it('offers every level in the composer and says when a post is open to everyone'
         ->assertSee('Anyone with an account here can see this post on your profile.');
 });
 
+it('shows the collapsed post line without waiting for the script', function () {
+    $this->actingAs(buMember());
+
+    Livewire::test(Composer::class)
+        ->assertSeeHtml('<button type="button"  x-show="! open || recovering"');
+});
+
 it('restores a formatted attachment draft with its original audience', function () {
     $this->actingAs(buMember());
 

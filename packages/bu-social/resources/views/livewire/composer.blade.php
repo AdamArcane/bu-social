@@ -12,7 +12,8 @@
          aria-label="{{ __('Share something') }}"
          class="rounded-card border border-line bg-surface p-3 shadow-soft transition-shadow duration-300 focus-within:shadow-lift sm:p-5">
     {{-- Collapsed until it is wanted: one inviting line that opens the whole composer. --}}
-    <button type="button" x-cloak x-show="! open" x-on:click="focusComposer()"
+    {{-- Not cloaked while collapsed: the line must show even when the script stalls or never starts. --}}
+    <button type="button" @if ($expanded) x-cloak @endif x-show="! open || recovering" x-on:click="focusComposer()"
             class="group flex w-full items-center gap-3 rounded-full border border-line bg-surface-sunken/50 py-2 pr-3.5 pl-2 text-left transition-colors duration-200 hover:border-calm hover:bg-calm-soft/40 focus-visible:outline-2">
         <x-bu::avatar size="sm" :name="$user->name" :url="$user->profile_photo_path ? $user->profile_photo_url : null" />
         <span class="min-w-0 flex-1 truncate text-base sm:text-[1.0625rem] text-ink-muted">{{ __('What is on your mind today?') }}</span>
