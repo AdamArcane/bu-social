@@ -19,9 +19,12 @@ function mount(t, storage, wire, camera) {
         Plugins: {
             Camera: camera,
             App: {
-                async addListener(event, callback) {
+                // The bridge the installed app injects returns a plain handle here, not a promise.
+                addListener(event, callback) {
                     assert.equal(event, 'appRestoredResult');
                     onRestoredResult = callback;
+
+                    return { remove: async () => {} };
                 },
             },
         },

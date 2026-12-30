@@ -9,12 +9,13 @@ export default function registerComposer(Alpine) {
 
     // Android can recreate the WebView before Alpine mounts the composer.
     if (camera && capacitor.isPluginAvailable('App')) {
-        capacitor.Plugins.App.addListener('appRestoredResult', (result) => {
+        // The app's injected bridge returns a plain handle, so there is no promise to chain on.
+        Promise.resolve(capacitor.Plugins.App.addListener('appRestoredResult', (result) => {
             if (result.pluginId === 'Camera' && result.methodName === 'getPhoto') {
                 restoredPhoto = result;
                 receiveRestoredPhoto?.();
             }
-        }).catch(() => {});
+        })).catch(() => {});
     }
 
     Alpine.data('buComposer', (draftKey, max, photoSize) => ({
