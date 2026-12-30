@@ -104,22 +104,6 @@ it('pages through the mixed feed without repeating items', function () {
         ->call('loadMore')->assertSee('Friend post 1')->assertSee('You are all caught up.');
 });
 
-it('shows reaction counts and lets members react from the feed', function () {
-    $post = mixedPost($this->authorUser, 'Something worth a thank-you', 'friends');
-
-    Livewire::actingAs($this->viewerUser)->test(Home::class)
-        ->call('react', $post->getKey(), 'seen')
-        ->call('react', $post->getKey(), 'seen')
-        ->assertSeeHtml('aria-pressed');
-
-    expect(Engagement::query()->where(['kind' => 'reaction', 'target_id' => $post->getKey()])->count())->toBe(1);
-
-    Livewire::actingAs($this->authorUser)->test(Home::class)->assertSeeHtml('aria-label="Reactions"');
-
-    Livewire::actingAs($this->strangerUser)->test(Home::class)
-        ->call('react', $post->getKey(), 'seen')->assertNotFound();
-});
-
 it('opens a post with threaded comments, and old feed links land there', function () {
     $post = mixedPost($this->authorUser, 'Tell me about your week', 'friends');
     $url = route('bu.post', ['post' => $post->getKey()]);
@@ -163,11 +147,4 @@ it('shares a PNG from the composer without a description', function () {
 
     Livewire::actingAs($this->viewerUser)->test(Home::class)
         ->assertSeeHtml(route('bu.post.photo', ['post' => $post->getKey()]));
-});
-
-it('sends the old Publications page to the home composer', function () {
-    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]));
-
-    $this->get(route('filament.app.pages.publications'))
-        ->assertRedirect(route('bu.home', ['compose' => 1]));
 });

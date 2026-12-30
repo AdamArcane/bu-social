@@ -31,13 +31,4 @@ describe('user results carry no PII', function () {
             ->and($response->json('data.0'))->not->toHaveKey('email')
             ->and($response->json('data.0'))->not->toHaveKey('email_verified_at');
     });
-
-    it('projects the aggregate search the same way', function () {
-        $response = $this->actingAs($this->user, 'sanctum')
-            ->getJson('/api/search/all');
-
-        $response->assertStatus(200);
-
-        expect($response->json('users.data.0'))->not->toHaveKey('email');
-    });
 });

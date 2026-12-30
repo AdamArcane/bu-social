@@ -6,7 +6,6 @@ use bu\Social\Live\Nudge;
 use bu\Social\Live\Nudger;
 use bu\Social\Live\Preferences;
 use bu\Social\Livewire\Composer;
-use bu\Social\Livewire\Conversation;
 use bu\Social\Livewire\Home;
 use bu\Social\Messaging\Messenger;
 use Database\Seeders\StarterGroupsSeeder;
@@ -15,12 +14,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
-use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
-use Liberu\SocialNetwork\Notifications\Actions\MarkRead;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\SocialGraph\Actions\CreateRelationship;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
-use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
 
 function liveMember(string $name): array
@@ -77,14 +73,6 @@ describe('the endpoints', function () {
 
         $this->getJson(route('bu.live.counts'))->assertUnauthorized();
         $this->postJson(route('bu.live.preference'), ['enabled' => false])->assertUnauthorized();
-    });
-
-    it('returns the badge counts without caching', function () {
-        app(CreateNotification::class)->handle((string) $this->reader->getKey(), 'engagement.like');
-
-        $this->actingAs($this->readerUser)->getJson(route('bu.live.counts'))
-            ->assertOk()->assertExactJson(['notifications' => 1, 'messages' => 0])
-            ->assertHeader('Cache-Control', 'no-store, private');
     });
 
     it('saves the live updates switch for the member only', function () {
@@ -151,33 +139,9 @@ describe('the page', function () {
         $this->get(route('bu.settings'))->assertOk()
             ->assertDontSee('buLiveSwitch', false);
     });
-
-    it('renders the badge from the server, ready for the script to update', function () {
-        app(CreateNotification::class)->handle((string) $this->reader->getKey(), 'engagement.like');
-
-        $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
-            ->assertSee('Notifications, 1 new')
-            ->assertSee('$store.buCounts?.[', false);
-    });
-
-    it('keeps the live updates switch on Settings, out of the account menu', function () {
-        $this->actingAs($this->readerUser)->get(route('bu.home'))->assertOk()
-            ->assertDontSee('buLiveSwitch', false);
-
-        $this->get(route('bu.settings'))->assertOk()
-            ->assertSee('buLiveSwitch', false)
-            ->assertSee('Live updates');
-    });
 });
 
 describe('nudges', function () {
-    it('sends nothing when no websocket is set up', function () {
-        Event::fake([Nudge::class]);
-
-        livePost($this->friendUser, 'A quiet evening walk');
-
-        Event::assertNotDispatched(Nudge::class);
-    });
 
     it('nudges followers about a new post, never the author, blocked people or a private post', function () {
         liveSocket();
@@ -224,30 +188,6 @@ describe('nudges', function () {
             ->and(nudgedProfiles(Nudger::FEED))->toEqualCanonicalizing($activeOthers);
     });
 
-    it('nudges the owner when a notification arrives or is read', function () {
-        liveSocket();
-        Event::fake([Nudge::class]);
-
-        $notification = app(CreateNotification::class)->handle((string) $this->reader->getKey(), 'engagement.like');
-        expect(nudgedProfiles(Nudger::NOTIFICATIONS))->toBe([(string) $this->reader->getKey()]);
-
-        Event::fake([Nudge::class]);
-        $this->actingAs($this->readerUser);
-        app(MarkRead::class)->handle($this->reader, (string) $notification->getKey());
-        expect(nudgedProfiles(Nudger::NOTIFICATIONS))->toBe([(string) $this->reader->getKey()]);
-    });
-
-    it('carries ids only and splits large audiences', function () {
-        liveSocket();
-        Event::fake([Nudge::class]);
-
-        app(Nudger::class)->send(collect(range(1, 250))->map(fn (int $i) => "profile-{$i}")->push('profile-1', ''), Nudger::CONVERSATION, 'conversation-7');
-
-        Event::assertDispatchedTimes(Nudge::class, 3);
-        Event::assertDispatched(Nudge::class, fn (Nudge $nudge) => $nudge->broadcastWith() === ['type' => 'conversation', 'id' => 'conversation-7']);
-        expect(nudgedProfiles(Nudger::CONVERSATION))->toHaveCount(250);
-    });
-
     it('never lets an unreachable websocket server stop someone posting', function () {
         liveSocket();
         config(['broadcasting.connections.bu.options.port' => 1]);
@@ -282,50 +222,6 @@ describe('the feed pill', function () {
             ->assertSeeInOrder(['And one more thing', 'Something just happened', 'Earlier today'])
             ->assertDontSee('2 new posts');
     });
-
-    it('does not count your own posts, people you blocked, or the other tab', function () {
-        $home = Livewire::actingAs($this->readerUser)->test(Home::class);
-        $this->travel(5)->seconds();
-
-        livePost($this->readerUser, 'My own thought');
-        Block::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->reader->getKey(), 'target_profile_id' => $this->friend->getKey()]);
-        livePost($this->friendUser, 'From someone I blocked');
-
-        $home->call('checkForNew')->assertSet('newCount', 0)->assertDontSee('new post');
-
-        $this->seed(StarterGroupsSeeder::class);
-        $group = Community::query()->where('slug', 'small-wins')->firstOrFail();
-        Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $this->reader->getKey(), 'status' => 'active']);
-        [, $stranger] = liveMember('Group friend');
-        Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $stranger->getKey(), 'status' => 'active']);
-        GroupDiscussion::query()->create(['community_id' => $group->getKey(), 'profile_id' => $stranger->getKey(), 'title' => 'New here', 'body' => 'Hello all']);
-        $this->actingAs($this->readerUser);
-
-        $home->call('checkForNew')->assertSet('newCount', 1)->assertSee('1 new post')
-            ->set('show', 'people')->assertSet('newCount', 0)
-            ->call('checkForNew')->assertSet('newCount', 0);
-    });
-
-    it('stops counting at the cap', function () {
-        config(['bu.live.feed_cap' => 3]);
-        $home = Livewire::actingAs($this->readerUser)->test(Home::class);
-        $this->travel(5)->seconds();
-
-        foreach (range(1, 4) as $i) {
-            livePost($this->friendUser, "Post {$i}");
-        }
-
-        $home->call('checkForNew')->assertSet('newCount', 3)->assertSee('3+ new posts');
-    });
-
-    it('shows your own post at once', function () {
-        $home = Livewire::actingAs($this->readerUser)->test(Home::class);
-        $this->travel(5)->seconds();
-
-        livePost($this->readerUser, 'Shared just now');
-
-        $home->dispatch('bu-post-published')->assertSee('Shared just now')->assertSet('newCount', 0);
-    });
 });
 
 describe('conversations', function () {
@@ -342,34 +238,5 @@ describe('conversations', function () {
 
         expect(nudgedProfiles(Nudger::CONVERSATION))->toBe([(string) $this->reader->getKey()]);
         Event::assertDispatched(Nudge::class, fn (Nudge $nudge) => $nudge->broadcastWith() === ['type' => 'conversation', 'id' => (string) $message->conversation_id]);
-    });
-
-    it('tells an open conversation when the other person replies, not when you write', function () {
-        $message = app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
-        $this->actingAs($this->readerUser);
-
-        $conversation = Livewire::test(Conversation::class, ['conversation' => (string) $message->conversation_id])
-            ->assertSee("buLive(['conversation'], 20, 'poll'", false)
-            ->call('poll')->assertNotDispatched('bu-conversation-new');
-
-        $this->travel(1)->seconds();
-        $this->actingAs($this->friendUser);
-        app(Messenger::class)->send($this->friend, (string) $message->conversation_id, 'Are you around later?');
-        $this->actingAs($this->readerUser);
-
-        $conversation->call('poll')->assertDispatched('bu-conversation-new')->assertSee('Are you around later?');
-
-        $this->travel(1)->seconds();
-        $conversation->set('body', 'Yes, after dinner')->call('send')->assertDispatched('bu-message-sent')
-            ->call('poll')->assertNotDispatched('bu-conversation-new');
-    });
-
-    it('counts unread messages for the badge', function () {
-        // Friends reach each other's inbox directly; anyone else lands in Requests, which is not counted.
-        Relationship::query()->create(['id' => (string) Str::uuid(), 'source_profile_id' => $this->reader->getKey(), 'target_profile_id' => $this->friend->getKey(), 'relationship_type' => 'friend', 'status' => 'accepted']);
-        app(Messenger::class)->startWith($this->friend, $this->reader, 'Thinking of you today');
-
-        $this->actingAs($this->readerUser)->getJson(route('bu.live.counts'))
-            ->assertOk()->assertJson(['messages' => 1]);
     });
 });

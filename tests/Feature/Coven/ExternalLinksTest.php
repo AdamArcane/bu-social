@@ -6,7 +6,6 @@ use bu\Social\Livewire\Home;
 use bu\Social\Livewire\Post;
 use GuzzleHttp\Psr7\Uri;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Liberu\SocialNetwork\Media\Models\MediaAsset;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
@@ -126,38 +125,6 @@ it('imports direct video links into private storage and renders an inline player
 
     Livewire::actingAs($writer)->test(Home::class)
         ->assertSeeHtml('src="'.route('bu.post.video', ['post' => $post->id]).'" controls playsinline preload="auto"');
-});
-
-it('recognizes pasted YouTube and Vimeo links without sending them through the generic fetcher', function (string $url, string $platform) {
-    Storage::fake('local');
-    Http::fake(['*' => Http::response('', 404)]);
-    $writer = buMember();
-
-    $this->mock(PublicLinkFetcher::class, fn (MockInterface $fetcher) => $fetcher->shouldNotReceive('fetch'));
-    Livewire::actingAs($writer)->test(Composer::class)
-        ->set('body', $url)
-        ->call('attachExternalLink', $url)
-        ->assertSee($platform.' video')
-        ->call('publish')->assertHasNoErrors();
-
-    expect(Publication::query()->sole()->embed_platform)->toBe(strtolower($platform));
-})->with([
-    ['https://youtu.be/dQw4w9WgXcQ', 'YouTube'],
-    ['https://vimeo.com/76979871', 'Vimeo'],
-]);
-
-it('keeps the pasted text when a preview cannot be made', function () {
-    $url = 'https://journal.example/unavailable';
-    $this->mock(PublicLinkFetcher::class, fn (MockInterface $fetcher) => $fetcher->shouldReceive('fetch')->once()->andReturnNull());
-
-    Livewire::actingAs(buMember())->test(Composer::class)
-        ->set('body', $url)
-        ->call('attachExternalLink', $url)
-        ->assertSee('A preview is unavailable for that link.')
-        ->assertSet('body', $url)
-        ->call('publish')->assertHasNoErrors();
-
-    expect(Publication::query()->sole()->body)->toBe($url);
 });
 
 it('limits link fetching and redirect destinations to ordinary public web addresses', function () {

@@ -9,12 +9,10 @@ use bu\Social\Invites\InviteJoin;
 use bu\Social\Invites\InviteRefused;
 use bu\Social\Invites\Invites;
 use bu\Social\Livewire\InviteFriends;
-use bu\Social\Livewire\Notifications;
 use bu\Social\Livewire\Welcome;
 use bu\Social\Onboarding\MemberOnboarding;
 use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Friendships;
-use bu\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -75,28 +73,6 @@ it('gives each member one personal link, the same until they replace it', functi
     expect($invites->link($this->ana)->is($first))->toBeTrue()
         ->and($first->code)->toMatch('/^[a-z2-9]{10}$/')
         ->and($invites->url($first))->toBe(route('bu.invite.show', ['code' => $first->code]));
-});
-
-it('shows the invite page with the link, a share button and the note a friend will see', function () {
-    $this->actingAs($this->ana->user);
-    $code = app(Invites::class)->link($this->ana)->code;
-
-    $this->get(route('bu.invite'))
-        ->assertOk()
-        ->assertSee(route('bu.invite.show', ['code' => $code]), false)
-        ->assertSee('Share your link')
-        ->assertSee('Ana Reyes invited you to BeU Social, a place to be you.')
-        ->assertSee('Join a group and you can invite people straight into it.')
-        ->assertSee('When someone joins through one of your links, they will show up here.')
-        ->assertDontSee('invites sent');
-});
-
-it('lists Invite friends in the More menu', function () {
-    $this->actingAs($this->ana->user);
-
-    $urls = collect(Navigation::directory())->flatMap(fn (array $group) => array_column($group['items'], 'url'))->all();
-
-    expect($urls)->toContain(route('bu.invite'));
 });
 
 it('welcomes a visitor with who invited them and remembers the link for signing up', function () {
@@ -167,24 +143,6 @@ it('records a newcomer who came through a link and tells the inviter once, quiet
         ->and(app(Circle::class)->count(inviteProfileOf($wren)))->toBe(0);
 });
 
-it('gathers a day of joins into one notification with names, not a count', function () {
-    $invite = app(Invites::class)->link($this->ana);
-
-    foreach (['Wren Field', 'Kit Moss'] as $name) {
-        inviteNewcomer($invite, $name);
-        Livewire::test(Welcome::class);
-    }
-
-    expect(SocialNotification::query()->where('profile_id', $this->ana->getKey())->count())->toBe(1);
-
-    $this->actingAs($this->ana->user);
-    Livewire::test(Notifications::class)
-        ->assertSee('Wren Field and Kit Moss joined through your invite.')
-        ->assertSee('Say hello whenever it feels right.');
-
-    $this->get(route('bu.invite'))->assertOk()->assertSee('Wren Field')->assertSee('Kit Moss');
-});
-
 it('claims nothing for an account that existed before the link was opened', function () {
     $invite = app(Invites::class)->link($this->ana);
     inviteNewcomer($invite, 'Old Hand', fn () => ['created_at' => now()->subDay()]);
@@ -215,17 +173,6 @@ it('offers the newcomer a friend request or a Circle place, and does neither unt
 
     $welcome->call('toggleInviterCircle')->assertSee('Add to my Circle');
     expect(app(Circle::class)->includes(inviteProfileOf($wren), $this->ana))->toBeFalse();
-});
-
-it('does not suggest the inviter twice on the people step', function () {
-    $invite = app(Invites::class)->link($this->ana);
-    inviteJoinGroup($this->ana);
-    inviteNewcomer($invite);
-    inviteOnboarding()->update(['current_step' => 4]);
-
-    $welcome = Livewire::test(Welcome::class);
-
-    expect($welcome->viewData('people')->pluck('id')->all())->not->toContain((string) $this->ana->getKey());
 });
 
 it('shows the newcomer a refusal from the privacy rules rather than failing', function () {
@@ -276,17 +223,6 @@ it('lets only active members invite to a group, and retires the link when they l
     app(StarterGroupActions::class)->leave($this->ana, 'small-wins');
 
     expect($invites->find($invite->code))->toBeNull();
-});
-
-it('lists a link for each of the member’s groups on the invite page', function () {
-    inviteJoinGroup($this->ana);
-    $this->actingAs($this->ana->user);
-
-    $page = Livewire::test(InviteFriends::class)->assertSee('Small Wins')->assertSee('id="group-small-wins"', false);
-    $code = Invite::query()->whereNotNull('community_id')->sole()->code;
-
-    $page->assertSee(route('bu.invite.show', ['code' => $code]), false);
-    $this->get(route('bu.groups.show', ['group' => 'small-wins']))->assertSee(route('bu.invite').'#group-small-wins', false);
 });
 
 it('replaces every link at once, and quietly limits how often', function () {

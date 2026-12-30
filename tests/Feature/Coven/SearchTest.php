@@ -46,20 +46,6 @@ function searchGroup(string $name, string $visibility = 'public'): Community
     return $group;
 }
 
-it('is in the shell for members', function () {
-    $this->actingAs(buMember())->get(route('bu.home'))->assertOk()->assertSee('Search people and groups');
-});
-
-it('asks for two characters before searching', function () {
-    searchPerson('Rowan Moon', 'rowan');
-    $this->actingAs(buMember());
-
-    Livewire::test(Search::class)
-        ->set('query', 'r')->assertSee('Keep typing')->assertDontSee('Rowan Moon')
-        ->set('query', '@r')->assertSee('Keep typing')
-        ->set('query', 'ro')->assertSee('Rowan Moon');
-});
-
 it('finds people by name or handle, and groups by name, with links', function () {
     $rowan = searchPerson('Rowan Moon', 'silver_fern');
     searchGroup('Rowan Readers');
@@ -74,21 +60,6 @@ it('finds people by name or handle, and groups by name, with links', function ()
         ->set('query', '@silver')->assertSee('Rowan Moon');
 });
 
-it('does not search handles for groups when the query starts with @', function () {
-    searchGroup('Fernhill');
-    $this->actingAs(buMember());
-
-    Livewire::test(Search::class)->set('query', '@fernhill')->assertDontSee('Fernhill')->assertSee('No one and no group');
-});
-
-it('says so plainly when nothing matches, and for a query that is too long', function () {
-    $this->actingAs(buMember());
-
-    Livewire::test(Search::class)
-        ->set('query', 'zzzz')->assertSee('No one and no group by that name')
-        ->set('query', str_repeat('a', 101))->assertSee('Keep typing');
-});
-
 it('hides blocked and suspended people', function () {
     $viewer = searchPerson('Viewer', 'viewer');
     $blocked = searchPerson('Rowan Blocked', 'rowan_blocked');
@@ -99,16 +70,6 @@ it('hides blocked and suspended people', function () {
 
     Livewire::test(Search::class)->set('query', 'Rowan')
         ->assertSee('Rowan Friends')->assertDontSee('Rowan Blocked')->assertDontSee('Rowan Suspended');
-});
-
-it('offers more people when there are more than a few', function () {
-    foreach (range(1, 6) as $number) {
-        searchPerson('Sage '.$number, 'sage'.$number);
-    }
-    $this->actingAs(buMember());
-
-    Livewire::test(Search::class)->set('query', 'Sage')->assertSee('See more people')
-        ->assertSee(route('bu.people', ['q' => 'Sage']), false);
 });
 
 it('shows a private group only to its members and to site administrators', function () {

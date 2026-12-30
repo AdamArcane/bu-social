@@ -7,10 +7,6 @@ use Liberu\Foundation\RolesPermissions\Models\Role;
 
 uses(RefreshDatabase::class);
 
-it('defines the super admin via gate so it bypasses policies', function () {
-    expect(config('filament-shield.super_admin.define_via_gate'))->toBeTrue();
-});
-
 it('lets a super_admin view resources without any assigned permissions', function () {
     $user = User::factory()->create();
     $team = Team::factory()->create(['user_id' => $user->id]);

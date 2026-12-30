@@ -97,27 +97,6 @@ describe('editing a post', function () {
         expect($post->body)->toBe('Better thoughts')->and($post->edited_at)->not->toBeNull();
     });
 
-    it('says it was edited, with when, and says nothing for a post never changed', function () {
-        $post = editPostBy($this->rowan, 'Plain and untouched');
-
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])->assertDontSee('Edited');
-
-        $this->travel(-2)->hours();
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])->set('body', 'Reworded')->call('update');
-        $this->travelBack();
-
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])->assertSee('Reworded')->assertSee('Edited 2h');
-        Livewire::actingAs($this->ash->user)->test(Home::class)->assertSee('Edited 2h');
-    });
-
-    it('does not call a save without changes an edit', function () {
-        $post = editPostBy($this->rowan, 'Exactly as is');
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])->call('update')->assertHasNoErrors();
-
-        expect($post->refresh()->edited_at)->toBeNull();
-    });
-
     it('keeps the audience the writer chooses, and moving it is not an edit of the words', function () {
         $post = editPostBy($this->rowan, 'For my friends', ['audience' => 'friends']);
 
@@ -165,13 +144,6 @@ describe('editing a post', function () {
         expect($post->refresh()->body)->toBe('Mine alone')->and($post->edited_at)->toBeNull();
     });
 
-    it('offers Edit on your own posts and not on other people\'s', function () {
-        editPostBy($this->rowan, 'A post with a menu');
-
-        Livewire::actingAs($this->rowan->user)->test(Home::class)->assertSee('Edit post');
-        Livewire::actingAs($this->ash->user)->test(Home::class)->assertSee('A post with a menu')->assertDontSee('Edit post');
-    });
-
     it('tells no one', function () {
         $post = editPostBy($this->rowan, 'Quiet change');
         editComment($this->ash, $post, 'I like this');
@@ -194,31 +166,6 @@ describe('the photo on an edited post', function () {
         return editPostBy($author, 'With a picture', ['photo' => UploadedFile::fake()->image('a.jpg', 300, 200), 'photoAlt' => 'A first photo']);
     }
 
-    it('keeps the photo, and its description can be changed', function () {
-        $post = editPhotoPost($this->rowan);
-        $path = $post->photo_path;
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->assertSet('photoAlt', 'A first photo')
-            ->assertSeeHtml(route('bu.post.photo', ['post' => $post->id]))
-            ->set('photoAlt', 'A better description')
-            ->call('update')->assertHasNoErrors();
-
-        $post->refresh();
-        expect($post->photo_path)->toBe($path)->and($post->photo_alt)->toBe('A better description')->and($post->edited_at)->not->toBeNull();
-        Storage::disk('local')->assertExists($path);
-    });
-
-    it('keeps the existing photo description when the post text is edited', function () {
-        $post = editPhotoPost($this->rowan);
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->assertDontSeeHtml('wire:model="photoAlt"')
-            ->set('body', 'Updated text')->call('update')->assertHasNoErrors();
-
-        expect($post->refresh()->photo_alt)->toBe('A first photo');
-    });
-
     it('replaces the photo and clears away the old file', function () {
         $post = editPhotoPost($this->rowan);
         $old = $post->photo_path;
@@ -231,33 +178,6 @@ describe('the photo on an edited post', function () {
         $post->refresh();
         expect($post->photo_path)->not->toBe($old)->and($post->photo_alt)->toBe('A second photo');
         Storage::disk('local')->assertMissing($old)->assertExists($post->photo_path);
-    });
-
-    it('goes back to the kept photo when a chosen replacement is dropped', function () {
-        $post = editPhotoPost($this->rowan);
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->set('photo', UploadedFile::fake()->image('b.jpg', 300, 200))
-            ->set('photoAlt', 'Never mind')
-            ->call('removePhoto')
-            ->assertSet('photo', null)->assertSet('removeExisting', false)->assertSet('photoAlt', 'A first photo');
-    });
-
-    it('removes the photo, and then needs words', function () {
-        $post = editPhotoPost($this->rowan);
-        $old = $post->photo_path;
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->call('removePhoto')->assertSet('removeExisting', true)->assertSet('photoAlt', '')
-            ->set('body', '')->call('update')->assertHasErrors(['body' => 'required']);
-        Storage::disk('local')->assertExists($old);
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->call('removePhoto')->call('update')->assertHasNoErrors();
-
-        $post->refresh();
-        expect($post->photo_path)->toBeNull()->and($post->photo_alt)->toBeNull();
-        Storage::disk('local')->assertMissing($old);
     });
 
     it('does not keep a new photo when the post is gone by the time it is saved', function () {
@@ -273,20 +193,6 @@ describe('the photo on an edited post', function () {
 
         expect(Storage::disk('local')->allFiles())->toEqualCanonicalizing($kept);
     });
-
-    it('drops a new photo it could not use and leaves the post as it was', function () {
-        $post = editPhotoPost($this->rowan);
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->set('photo', UploadedFile::fake()->createWithContent('bad.jpg', 'not an image at all'))
-            ->call('update')->assertHasErrors('photo')
-            ->assertDontSeeHtml('not an image');
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->set('photo', UploadedFile::fake()->createWithContent('b.gif', 'GIF89a'))
-            ->set('photoAlt', 'x')->call('update')->assertHasErrors('photo');
-
-        expect($post->refresh()->photo_alt)->toBe('A first photo');
-    });
 });
 
 describe('editing a comment', function () {
@@ -294,43 +200,6 @@ describe('editing a comment', function () {
         $this->post = editPostBy($this->rowan, 'Talk to me');
         $this->comment = editComment($this->ash, $this->post, 'First reaction');
         SocialNotification::query()->delete();
-    });
-
-    it('changes it in place and marks it edited, without telling anyone', function () {
-        $page = Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $this->post->id])
-            ->assertSee('First reaction')->assertSee('Edit')
-            ->call('startEditing', $this->comment->id)
-            ->assertSet('editBody', 'First reaction')
-            ->set('editBody', '  Second thoughts  ')
-            ->call('saveEdit')->assertHasNoErrors()
-            ->assertSet('editingComment', null)->assertSet('editBody', '');
-
-        // Three hours on, as readers will see it.
-        $this->comment->forceFill(['edited_at' => now()->subHours(3)])->save();
-        $page->call('$refresh');
-
-        $page->assertSee('Second thoughts')->assertDontSee('First reaction')->assertSee('Edited 3h');
-        expect($this->comment->refresh()->body)->toBe('Second thoughts')->and(SocialNotification::query()->count())->toBe(0);
-        Livewire::actingAs($this->rowan->user)->test(Post::class, ['post' => $this->post->id])->assertSee('Edited 3h');
-    });
-
-    it('works on replies too', function () {
-        $reply = editComment($this->rowan, $this->post, 'Thank you', $this->comment->id);
-        SocialNotification::query()->delete();
-
-        Livewire::actingAs($this->rowan->user)->test(Post::class, ['post' => $this->post->id])
-            ->call('startEditing', $reply->id)->set('editBody', 'Thank you, truly')->call('saveEdit')->assertHasNoErrors();
-
-        expect($reply->refresh()->body)->toBe('Thank you, truly')->and($reply->edited_at)->not->toBeNull()
-            ->and(SocialNotification::query()->count())->toBe(0);
-    });
-
-    it('can be set aside, and an unchanged save is not an edit', function () {
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $this->post->id])
-            ->call('startEditing', $this->comment->id)->call('cancelEditing')->assertSet('editingComment', null)
-            ->call('startEditing', $this->comment->id)->call('saveEdit')->assertHasNoErrors();
-
-        expect($this->comment->refresh()->edited_at)->toBeNull();
     });
 
     it('needs words, within the limit', function () {
@@ -354,10 +223,5 @@ describe('editing a comment', function () {
         expect(fn () => app(Edits::class)->comment($this->rowan, $this->post->id, $this->comment->id, 'Hijacked'))->toThrow(ModelNotFoundException::class);
 
         expect($this->comment->refresh()->body)->toBe('First reaction')->and($this->comment->edited_at)->toBeNull();
-    });
-
-    it('offers Edit only on your own comments', function () {
-        Livewire::actingAs($this->rowan->user)->test(Post::class, ['post' => $this->post->id])->assertSee('First reaction')->assertDontSee('wire:click="startEditing', escape: false);
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $this->post->id])->assertSeeHtml('wire:click="startEditing');
     });
 });

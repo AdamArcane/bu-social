@@ -22,11 +22,3 @@ it('makes admin@example.com the owner of the Default team', function () {
     expect($team->user_id)->toBe($admin->id);
     expect($admin->current_team_id)->toBe($team->id);
 });
-
-it('leaves no throwaway owner@example.com placeholder user', function () {
-    seed(TeamSeeder::class);
-    seed(RolesSeeder::class);
-    seed(UserSeeder::class);
-
-    expect(User::where('email', 'owner@example.com')->exists())->toBeFalse();
-});

@@ -67,4 +67,4 @@ jobs:
       # The threshold measures app/ alone — the host's five composition classes. Package
       # coverage is each package's own gate, against its own phpunit.xml (§3.10).
       - name: Run tests
-        run: php artisan test --coverage --min=100
+        run: php artisan test --parallel --coverage --min=100

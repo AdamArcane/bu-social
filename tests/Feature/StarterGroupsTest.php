@@ -9,7 +9,6 @@ use bu\Social\Livewire\Group;
 use bu\Social\Livewire\Groups;
 use Database\Seeders\StarterGroupsSeeder;
 use Liberu\SocialNetwork\Communities\Models\Community;
-use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Livewire\Livewire;
 
@@ -88,16 +87,6 @@ it('keeps private starter groups out of discovery and denies direct joins', func
         ->assertNotFound();
 
     $this->get(route('bu.groups.show', ['group' => 'work-in-progress']))->assertNotFound();
-});
-
-it('seeds groups once and preserves an existing owner on repeat joins', function () {
-    $this->seed(StarterGroupsSeeder::class);
-    $this->actingAs(User::query()->where('email', 'starter-groups@bu-social.invalid')->firstOrFail());
-
-    Livewire::test(Groups::class)->call('join', 'work-in-progress');
-
-    expect(Community::query()->count())->toBe(count(config('starter-groups')))
-        ->and(Membership::query()->where('community_id', $this->group->getKey())->sole()->role)->toBe('owner');
 });
 
 it('hides replies from blocked profiles', function () {

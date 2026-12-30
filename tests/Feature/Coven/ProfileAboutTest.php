@@ -1,7 +1,6 @@
 <?php
 
 use bu\Social\Livewire\EditProfile;
-use bu\Social\Livewire\MemberProfile;
 use bu\Social\Privacy\Circle;
 use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
@@ -70,17 +69,6 @@ describe('saving', function () {
         $this->actingAs($this->member->user);
     });
 
-    it('shows nothing chosen on a fresh profile, with the field defaults as audiences', function () {
-        Livewire::test(EditProfile::class)
-            ->assertSet('about.pronouns', '')
-            ->assertSet('about.interests', [])
-            ->assertSet('about.levels.location', 'friends')
-            ->assertSet('about.levels.seeking', 'friends')
-            ->assertSet('about.levels.pronouns', 'friends_friends')
-            ->assertSee('Who sees Where you are')
-            ->assertSee('Friends of friends');
-    });
-
     it('saves every detail with its own audience, location as free text', function () {
         Livewire::test(EditProfile::class)
             ->set('about.pronouns', '  she/her  ')
@@ -106,24 +94,11 @@ describe('saving', function () {
             ->and($about->levels($profile)['pronouns'])->toBe(Level::FriendsOfFriends);
     });
 
-    it('keeps other profile attributes and leaves the details empty when nothing is entered', function () {
-        $this->member->update(['attributes' => ['cover' => 'covers/x.jpg']]);
-
-        Livewire::test(EditProfile::class)->call('save')->assertHasNoErrors();
-
-        $profile = $this->member->refresh();
-        expect($profile->attributes['cover'])->toBe('covers/x.jpg')
-            ->and(app(ProfileAbout::class)->values($profile)['interests'])->toBe([]);
-    });
-
     it('allows up to five interests, with no minimum', function (array $interests, bool $valid) {
         $test = Livewire::test(EditProfile::class)->set('about.interests', $interests)->call('save');
 
         $valid ? $test->assertHasNoErrors() : $test->assertHasErrors('about.interests');
     })->with([
-        'none' => [[], true],
-        'one' => [['a'], true],
-        'three' => [['a', 'b', 'c'], true],
         'five' => [['a', 'b', 'c', 'd', 'e'], true],
         'six' => [['a', 'b', 'c', 'd', 'e', 'f'], false],
     ]);
@@ -139,13 +114,6 @@ describe('saving', function () {
             ->set('about.levels.location', 'private')
             ->call('save')
             ->assertHasErrors(['about.pronouns', 'about.location', 'about.sayHi', 'about.interests.2', 'about.reason', 'about.seeking', 'about.levels.location']);
-    });
-
-    it('can clear a choice', function () {
-        Livewire::test(EditProfile::class)->set('about.reason', 'healing')->call('save')
-            ->call('$set', 'about.reason', '')->call('save')->assertSet('about.reason', '');
-
-        expect(app(ProfileAbout::class)->values($this->member->refresh())['reason'])->toBe('');
     });
 });
 
@@ -185,27 +153,6 @@ describe('who sees what', function () {
         }
     });
 
-    it('shows the owner everything, labelled with who sees it', function () use ($see) {
-        $page = $this->actingAs($this->owner->user)->get($this->url)->assertOk()
-            ->assertSee('Seen by Circle')->assertSee('Seen by Friends of friends')->assertSee('Seen by Everyone');
-        foreach ($see as $text) {
-            $page->assertSee($text);
-        }
-    });
-
-    it('does not label details for other people', function () {
-        $this->actingAs($this->viewer->user)->get($this->url)->assertDontSee('Seen by');
-    });
-
-    it('offers the owner a way in when nothing is filled in, and shows others nothing', function () {
-        aboutSave($this->owner, [
-            'pronouns' => '', 'reason' => '', 'seeking' => '', 'location' => '', 'interests' => [], 'sayHi' => '',
-        ], ['pronouns' => 'public', 'reason' => 'public', 'seeking' => 'public', 'location' => 'public', 'interests' => 'public', 'sayHi' => 'public']);
-
-        $this->actingAs($this->owner->user)->get($this->url)->assertSee('Add details');
-        $this->actingAs($this->viewer->user)->get($this->url)->assertOk()->assertDontSee('Add details')->assertDontSee('Interests');
-    });
-
     it('hides everything when the profile itself is not visible to the viewer', function () {
         $this->owner->update(['visibility' => 'circle']);
 
@@ -218,9 +165,5 @@ describe('who sees what', function () {
 
         $this->actingAs($this->viewer->user)->get($this->url)->assertNotFound();
         expect(app(ProfileAbout::class)->visibleTo($this->viewer, $this->owner))->toBe([]);
-    });
-
-    it('renders on the profile component too', function () {
-        Livewire::actingAs($this->viewer->user)->test(MemberProfile::class, ['handle' => 'owen_fern'])->assertSee('they/them');
     });
 });

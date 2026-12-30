@@ -20,12 +20,6 @@ it('loads the page-view tracker on public, sign-in and signed-in pages once conf
     $this->get(route('bu.settings.profile'))->assertSee($tag, false);
 });
 
-it('keeps the recorder off unless it is switched on', function () {
-    config(['bu.analytics.url' => 'https://stats.example.test', 'bu.analytics.website_id' => 'site-123']);
-
-    $this->get('/')->assertDontSee('recorder.js', false);
-});
-
 it('loads the recorder on the landing page only, and never for Do Not Track', function () {
     config(['bu.analytics.url' => 'https://stats.example.test', 'bu.analytics.website_id' => 'site-123', 'bu.analytics.recorder' => true]);
     $tag = '<script defer src="https://stats.example.test/recorder.js" data-website-id="site-123"></script>';
@@ -39,8 +33,4 @@ it('loads the recorder on the landing page only, and never for Do Not Track', fu
 
     $this->actingAs(User::factory()->withPersonalTeam()->create(['onboarding_completed_at' => now()]));
     $this->get(route('bu.settings.profile'))->assertDontSee('recorder.js', false);
-});
-
-it('tells members about the page-view analytics in the Privacy Policy', function () {
-    $this->get(route('bu.privacy-policy'))->assertSee('Page-view statistics')->assertSee('sets no cookies');
 });

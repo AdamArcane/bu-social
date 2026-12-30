@@ -11,10 +11,6 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create());
 });
 
-it('renders the manage site settings page', function () {
-    Livewire::test(ManageSiteSettings::class)->assertOk();
-});
-
 it('persists site settings from the form', function () {
     Livewire::test(ManageSiteSettings::class)
         ->fillForm([

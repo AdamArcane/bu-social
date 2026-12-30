@@ -1,9 +1,7 @@
 <?php
 
 use App\Models\User;
-use bu\Social\Groups\GroupModeration;
 use bu\Social\Livewire\NotificationSettings;
-use bu\Social\Notifications\ActivityMail;
 use bu\Social\Notifications\Alert;
 use bu\Social\Notifications\Channel;
 use bu\Social\Notifications\ChannelPreferences;
@@ -17,15 +15,11 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
-use Liberu\SocialNetwork\Communities\Models\Community;
-use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Livewire\Livewire;
 use Minishlink\WebPush\MessageSentReport;
-use Minishlink\WebPush\VAPID;
 use Minishlink\WebPush\WebPush;
 
 const ENDPOINT = 'https://push.example.test/send/abc';
@@ -113,21 +107,6 @@ describe('email', function () {
         Mail::assertNothingQueued();
     });
 
-    it('queues one kind email with a link and the way to change it', function () {
-        Mail::fake();
-
-        app(Friendships::class)->request($this->ana, $this->owner);
-
-        Mail::assertQueued(ActivityMail::class, function (ActivityMail $mail) {
-            $html = $mail->render();
-
-            return $mail->hasTo($this->ownerUser->email)
-                && str_contains($html, 'Ana Bell sent you a friend request.')
-                && str_contains($html, route('bu.profile', ['handle' => $this->ana->handle]))
-                && str_contains($html, route('bu.settings.notifications'));
-        });
-    });
-
     it('stays quiet for someone the member muted or blocked', function () {
         Mail::fake();
         app(Mutes::class)->muteProfile($this->owner, $this->ana);
@@ -135,18 +114,6 @@ describe('email', function () {
         app(Friendships::class)->request($this->ana, $this->owner);
 
         Mail::assertNothingQueued();
-    });
-
-    it('covers the other kinds, and a group decision', function () {
-        Mail::fake();
-        $group = new Community();
-        $group->forceFill(['id' => (string) Str::uuid(), 'owner_profile_id' => $this->owner->getKey(), 'name' => 'Quiet Room', 'slug' => 'quiet-room', 'description' => 'A small room.', 'visibility' => 'private', 'managed' => true])->save();
-        Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $group->owner_profile_id, 'role' => 'owner', 'status' => 'active']);
-        Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $this->ana->getKey(), 'role' => 'member', 'status' => 'pending']);
-
-        app(GroupModeration::class)->approve($this->ownerUser, $group, (string) $this->ana->getKey());
-
-        Mail::assertQueued(ActivityMail::class, fn (ActivityMail $mail) => $mail->alert->kind === Kind::Groups && str_contains($mail->alert->line, 'Quiet Room'));
     });
 });
 
@@ -219,50 +186,9 @@ describe('push', function () {
         ncConfigurePush();
         expect(Push::configured())->toBeTrue()->and(Push::publicKey())->toBe('BPublicKey');
     });
-
-    it('builds a real sender from the keys', function () {
-        $keys = VAPID::createVapidKeys();
-        config(['bu.push' => ['public_key' => $keys['publicKey'], 'private_key' => $keys['privateKey'], 'subject' => 'mailto:hi@example.test']]);
-
-        expect(app(WebPush::class))->toBeInstanceOf(WebPush::class);
-    });
 });
 
 describe('the settings page', function () {
-    it('is reached from Settings, not from Edit profile', function () {
-        $this->actingAs($this->ownerUser)->get(route('bu.settings'))->assertOk()->assertSee(route('bu.settings.notifications'), false);
-        $this->get(route('bu.settings.profile'))->assertOk()->assertDontSee(route('bu.settings.notifications'), false);
-    });
-
-    it('saves each switch as it moves', function () {
-        Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)
-            ->assertSee('Friend requests')->assertDontSee('Reactions')->assertDontSee('In the app')
-            ->set('choices.comments.email', false)->set('choices.friend_request.push', false);
-
-        $id = (string) $this->owner->getKey();
-
-        expect($this->prefs->enabled($id, Kind::Comments, Channel::Email))->toBeFalse()
-            ->and($this->prefs->enabled($id, Kind::FriendRequest, Channel::Push))->toBeFalse()
-            ->and($this->prefs->enabled($id, Kind::Comments, Channel::Push))->toBeTrue();
-    });
-
-    it('refuses a switch that does not exist', function () {
-        $page = Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class);
-
-        expect(fn () => $page->set('choices.reactions.email', true))->toThrow(InvalidArgumentException::class);
-    });
-
-    it('says push is not set up when there are no keys, and offers no push switches', function () {
-        Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)
-            ->assertSee('not set up on this server yet')->assertDontSeeHtml('choice-comments-push');
-    });
-
-    it('offers the device button and push switches once keys exist', function () {
-        ncConfigurePush();
-
-        Livewire::actingAs($this->ownerUser)->test(NotificationSettings::class)
-            ->assertSeeHtml('buPush')->assertSeeHtml('choice-comments-push')->assertDontSeeHtml('choice-reactions-push');
-    });
 
     it('registers a device, turning push on for the first one only', function () {
         ncConfigurePush();

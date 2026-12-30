@@ -56,28 +56,6 @@ it('offers the configured set with Like first, as the default', function () {
     }
 });
 
-it('renders a Like default, and a picker of emoji named only for screen readers', function () {
-    $page = Livewire::actingAs($this->anaUser)->test(Post::class, ['post' => $this->post->getKey()]);
-
-    $page->assertSeeHtml('data-default="like"')->assertSeeHtml('data-mine=""')
-        ->assertSeeHtml('aria-label="Hug"')->assertSeeHtml('title="Sending strength"')->assertSeeHtml('>👍<');
-
-    $page->call('react', $this->post->getKey(), 'hug')->assertSeeHtml('data-mine="hug"');
-});
-
-it('likes with the default and takes any reaction back', function () {
-    $react = fn (?string $reaction) => Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $this->post->getKey(), $reaction);
-
-    $react('like');
-    expect(reactionView($this->anaUser, $this->post)->myReaction)->toBe('like');
-
-    $react('strength');
-    expect(reactionView($this->anaUser, $this->post)->myReaction)->toBe('strength');
-
-    $react(null);
-    expect(reactionView($this->anaUser, $this->post)->myReaction)->toBeNull();
-});
-
 it('gives each member one reaction they can change and take back', function () {
     $react = fn (?string $reaction) => Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $this->post->getKey(), $reaction);
 

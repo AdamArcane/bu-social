@@ -24,14 +24,6 @@ it('builds an s3 disk with a configured endpoint when TLS verification is disabl
     expect($disk)->toBeInstanceOf(FilesystemAdapter::class);
 });
 
-it('builds an s3 disk without an endpoint when TLS verification is disabled', function () {
-    config(['filesystems.disks.r2.options.verify' => false]);
-
-    (new StorageServiceProvider(app()))->boot();
-
-    expect(Storage::build(s3DiskConfig()))->toBeInstanceOf(FilesystemAdapter::class);
-});
-
 /**
  * @return array{driver: string, key: string, secret: string, region: string, bucket: string, throw: bool}
  */

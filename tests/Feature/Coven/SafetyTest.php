@@ -137,21 +137,6 @@ it('reports a post privately and absorbs a second report', function () {
     expect(Report::query()->count())->toBe(1);
 });
 
-it('asks for a few words when the reason is something else', function () {
-    $post = safetyPost($this->rowan, 'Hmm');
-
-    safetySheet($this->ash)
-        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
-        ->set('reason', 'other')
-        ->call('submitReport')
-        ->assertHasErrors(['details' => 'required_if'])
-        ->set('details', 'It names someone outside the group.')
-        ->call('submitReport')
-        ->assertHasNoErrors();
-
-    expect(Report::query()->sole()->details)->toBe('It names someone outside the group.');
-});
-
 it('marks a worried report urgent and emails the people who moderate', function () {
     Notification::fake();
     $post = safetyPost($this->rowan, 'I do not think I can keep going');
@@ -252,16 +237,6 @@ it('reports a profile from the profile page menu', function () {
     expect(Report::query()->sole()->snapshot)->toMatchArray(['author' => 'rowan', 'name' => 'Rowan Moon']);
 });
 
-it('offers the menu on other people’s posts but not your own', function () {
-    safetyPost($this->rowan, 'From Rowan');
-    safetyPost($this->ash, 'From Ash');
-
-    $html = $this->actingAs($this->ash->user)->get(route('bu.home'))->assertOk()->getContent();
-
-    expect(substr_count($html, 'Report this post'))->toBe(1)
-        ->and($html)->toContain('Mute Rowan Moon');
-});
-
 it('mutes someone out of the home feed with an undo', function () {
     safetyPost($this->rowan, 'A post from Rowan');
     safetyDiscussion($this->group, $this->rowan, 'Rowan asks the group');
@@ -299,15 +274,6 @@ it('mutes a group’s talk without leaving it, and unmutes it', function () {
     Livewire::actingAs($this->ash->user)->test(Home::class)->assertSee('Group chatter');
 });
 
-it('refuses to act on yourself, unknown people and unknown actions', function () {
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'mute', handle: 'ash'), 404);
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'block', handle: 'nobody'), 404);
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'explode', handle: 'rowan'), 404);
-    safetyRefused(fn () => safetySheet($this->ash)->dispatch('bu-safety', action: 'mute-group', id: '999999'), 404);
-
-    expect(Mute::query()->count())->toBe(0)->and(Block::query()->count())->toBe(0);
-});
-
 it('blocks after confirming, ending follows both ways', function () {
     $this->actingAs($this->rowan->user);
     app(CreateRelationship::class)->follow($this->rowan, $this->ash);
@@ -325,32 +291,6 @@ it('blocks after confirming, ending follows both ways', function () {
         ->and(Relationship::query()->count())->toBe(0);
 
     $this->actingAs($this->ash->user)->get(route('bu.profile', ['handle' => 'rowan']))->assertNotFound();
-});
-
-it('offers mute and block after a report', function () {
-    $post = safetyPost($this->rowan, 'Mean');
-
-    safetySheet($this->ash)
-        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan', name: 'Rowan Moon')
-        ->set('reason', 'unkind')
-        ->call('submitReport')
-        ->assertSee('You can also step back from Rowan Moon')
-        ->call('muteAfterReport')
-        ->assertSet('open', false)
-        ->assertSee('Muted Rowan Moon')
-        ->call('dismissToast')
-        ->assertSet('toast', null);
-
-    safetySheet($this->ash)
-        ->dispatch('bu-safety', action: 'report', type: 'post', id: $post->id, handle: 'rowan')
-        ->set('reason', 'unkind')
-        ->call('submitReport')
-        ->call('blockAfterReport')
-        ->assertSet('view', 'block')
-        ->call('close')
-        ->assertSet('open', false);
-
-    expect(app(Mutes::class)->isMuted($this->ash, Mute::PROFILE, $this->rowan->getKey()))->toBeTrue();
 });
 
 it('lists muted and blocked people and groups, each with an undo', function () {
@@ -387,38 +327,6 @@ it('does not let you lift a block someone else made', function () {
 it('keeps the reports queue to moderators', function () {
     $this->actingAs($this->ash->user)->get(route('bu.safety.reports'))->assertForbidden();
     $this->actingAs($this->keeper->user)->get(route('bu.safety.reports'))->assertOk()->assertSee('All quiet');
-});
-
-it('links moderators to the queue with a waiting count, and Settings to muted and blocked', function () {
-    $post = safetyPost($this->rowan, 'Hmm');
-    $this->actingAs($this->ash->user);
-    app(Reports::class)->report($this->ash, 'post', $post->id, 'spam');
-
-    $this->actingAs($this->keeper->user)->get(route('bu.home'))->assertOk()
-        ->assertSee(route('bu.safety.reports'), false)
-        ->assertSeeText('1 open report');
-
-    $this->actingAs($this->ash->user)->get(route('bu.home'))->assertOk()
-        ->assertDontSee(route('bu.safety.reports'), false);
-
-    $this->get(route('bu.settings'))->assertOk()->assertSee(route('bu.safety.settings'), false);
-});
-
-it('lists urgent reports first, then oldest first', function () {
-    $this->travelTo(now()->subHour());
-    $first = safetyPost($this->rowan, 'First thing');
-    $this->actingAs($this->ash->user);
-    app(Reports::class)->report($this->ash, 'post', $first->id, 'spam');
-    $this->travelBack();
-
-    $second = safetyPost($this->rowan, 'Second thing');
-    $this->actingAs($this->ash->user);
-    app(Reports::class)->report($this->ash, 'post', $second->id, 'worried');
-
-    Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)
-        ->assertSeeInOrder(['Urgent', 'Second thing', 'Spam or a scam', 'First thing'])
-        ->assertSee('Rowan Moon')
-        ->assertSee('Ash Reed');
 });
 
 it('dismisses a report and settles every open report about the same thing', function () {

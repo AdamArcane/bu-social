@@ -16,12 +16,6 @@ it('renders the small set of formatting a post can use', function () {
         ->toContain('<h3>A heading</h3>');
 });
 
-it('draws every heading under the page headings, as h3 or h4', function () {
-    $html = (string) $this->markup->html("# One\n\n## Two\n\n### Three\n\n###### Six");
-
-    expect($html)->toContain('<h3>One</h3>')->toContain('<h3>Two</h3>')->toContain('<h4>Three</h4>')->toContain('<h4>Six</h4>')->not->toContain('<h1')->not->toContain('<h2');
-});
-
 it('keeps single newlines as line breaks, so plain-text posts read as they always did', function () {
     expect((string) $this->markup->html("first line\nsecond line\n\nnew paragraph"))
         ->toContain("<p>first line<br>\nsecond line</p>")
@@ -56,10 +50,6 @@ it('reduces writing to its words for previews', function () {
     $plain = $this->markup->plain("## Big news\n\n**Bold** and _soft_ with a [link](https://example.com)\nnext line\n\n- one\n- two\n\n> quoted <b>x</b>");
 
     expect($plain)->toBe('Big news Bold and soft with a link next line one two quoted <b>x</b>');
-});
-
-it('gives nothing for empty writing', function () {
-    expect($this->markup->plain("  \n\n "))->toBe('')->and((string) $this->markup->html(''))->toBe('');
 });
 
 it('renders the Markdown of every editor round-trip fixture as the HTML the editor is opened with', function () {

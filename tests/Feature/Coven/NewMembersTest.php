@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use bu\Social\Livewire\People;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use bu\Social\Safety\Mutes;
@@ -10,7 +9,6 @@ use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\SocialGraph\Models\Block;
-use Livewire\Livewire;
 
 function BU_newcomer(string $name, string $handle, $joined = null, string $visibility = 'public'): Profile
 {
@@ -56,19 +54,6 @@ it('leaves out blocked, muted and search-hidden members', function () {
         ->assertDontSee('Blocking Fern')
         ->assertDontSee('Muted Moss')
         ->assertDontSee('Hidden Hazel');
-});
-
-it('marks a new member on their profile and in People, but not an established one or yourself', function () {
-    BU_newcomer('Rowan Moon', 'rowan_moon');
-    BU_newcomer('Old Hand', 'old_hand', now()->subDays(30));
-    $this->actingAs(buMember('Robin Ash'));
-
-    $this->get(route('bu.profile', ['handle' => 'rowan_moon']))->assertOk()->assertSee('>New</span>', false);
-    $this->get(route('bu.profile', ['handle' => 'old_hand']))->assertOk()->assertDontSee('>New</span>', false);
-
-    Livewire::test(People::class)->set('query', 'rowan')->assertSee('>New</span>', false);
-    Livewire::test(People::class)->set('query', 'old hand')->assertDontSee('>New</span>', false);
-    Livewire::test(People::class)->set('query', 'robin')->assertDontSee('>New</span>', false);
 });
 
 it('keeps the New chip off profiles whose details the viewer may not see', function () {

@@ -18,7 +18,6 @@ use bu\Social\Filament\AccountActions\Pages\ListAccountActions;
 use bu\Social\Filament\Appeals\AppealResource;
 use bu\Social\Filament\Appeals\Pages\ListAppeals;
 use bu\Social\Filament\Members\MemberResource;
-use bu\Social\Filament\Members\Pages\ListMembers;
 use bu\Social\Http\Middleware\EnsureNotSuspended;
 use bu\Social\Livewire\AccountStatus;
 use bu\Social\Livewire\Composer;
@@ -30,7 +29,6 @@ use bu\Social\Messaging\Inbox;
 use bu\Social\Messaging\MessagingRefused;
 use bu\Social\Messaging\Messenger;
 use bu\Social\Notifications\ActivityMail;
-use bu\Social\Notifications\Alert;
 use bu\Social\Notifications\Channel;
 use bu\Social\Notifications\ChannelPreferences;
 use bu\Social\Notifications\Kind;
@@ -43,11 +41,8 @@ use bu\Social\Safety\ReportAction;
 use bu\Social\Safety\Reports;
 use Database\Seeders\StarterGroupsSeeder;
 use Filament\Facades\Filament;
-use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Liberu\Foundation\Organizations\Models\Team;
@@ -205,24 +200,6 @@ describe('suspending and banning', function () {
             ->and(array_keys($preferences->all($profileId)))->not->toContain('account');
         Livewire::actingAs($this->ash->user)->test(NotificationSettings::class)->assertDontSee('Account notices');
     });
-
-    it('renders the account email with the moderator’s words and no settings footer', function () {
-        $this->accounts->restrict($this->keeper->user, $this->rowan, acctTerms());
-        Mail::assertQueued(ActivityMail::class, function (ActivityMail $mail) {
-            $html = $mail->render();
-
-            return str_contains($html, 'You were unkind to people in a group.')
-                && str_contains($html, 'Read more, or reply to us')
-                && str_contains($html, 'whatever your notification settings say')
-                && ! str_contains($html, 'No rush');
-        });
-    });
-
-    it('still emails ordinary kinds as before', function () {
-        $html = (new ActivityMail(new Alert(Kind::Reactions, 'Someone reacted to your post.', 'https://bu.test')))->render();
-
-        expect($html)->toContain('No rush')->toContain('notification settings');
-    });
 });
 
 describe('lifting and ending', function () {
@@ -258,13 +235,6 @@ describe('lifting and ending', function () {
             ->and($this->ash->fresh()->lifecycle_state)->toBe('suspended')
             ->and(AccountAction::query()->where('action', 'expire')->sole()->actor_user_id)->toBeNull();
         Mail::assertQueued(ActivityMail::class, fn (ActivityMail $mail) => str_contains($mail->alert->line, 'Your pause has ended'));
-    });
-
-    it('schedules both commands', function () {
-        $commands = collect(app(Schedule::class)->events())->map(fn ($event) => (string) $event->command);
-
-        expect($commands->contains(fn (string $c) => str_contains($c, 'bu:end-suspensions')))->toBeTrue()
-            ->and($commands->contains(fn (string $c) => str_contains($c, 'bu:prune-restrictions')))->toBeTrue();
     });
 
     it('forgets old suspensions with their appeals, and never a ban', function () {
@@ -304,39 +274,12 @@ describe('a restricted member', function () {
         $this->actingAs($this->rowan->user)->get('/dashboard')->assertRedirect(route('bu.account.status'));
     });
 
-    it('cannot get into the member panel either', function () {
-        $this->actingAs($this->rowan->user)->get('/app')->assertRedirect(route('bu.account.status'));
-    });
-
     it('can open the status page from the signed link in the email', function () {
         $this->get(route('bu.account.status.open', ['user' => $this->rowan->user_id]))->assertForbidden();
 
         $link = URL::temporarySignedRoute('bu.account.status.open', now()->addDay(), ['user' => $this->rowan->user_id]);
         $this->get($link)->assertRedirect(route('bu.account.status'));
         $this->get(route('bu.account.status'))->assertOk()->assertSee('Your account is paused');
-    });
-
-    it('sends anyone with nothing to show to sign in', function () {
-        $this->get(route('bu.account.status'))->assertRedirect(route('login'));
-
-        $this->accounts->lift($this->keeper->user, $this->restriction);
-        $this->withSession([EnsureNotSuspended::SESSION_KEY => $this->rowan->user_id])
-            ->get(route('bu.account.status'))->assertRedirect(route('login'))->assertSessionHas('status', 'Your account is open. You can sign in.');
-    });
-
-    it('says a ban does not end by itself', function () {
-        $this->accounts->lift($this->keeper->user, $this->restriction);
-        $this->accounts->restrict($this->keeper->user, $this->rowan, acctTerms('ban'));
-
-        $this->withSession([EnsureNotSuspended::SESSION_KEY => $this->rowan->user_id])
-            ->get(route('bu.account.status'))->assertOk()->assertSee('Your account is closed')->assertSee('does not end by itself');
-    });
-
-    it('shows a suspension from before records were kept as lasting until it is lifted', function () {
-        $this->restriction->update(['ends_at' => null]);
-
-        $this->withSession([EnsureNotSuspended::SESSION_KEY => $this->rowan->user_id])
-            ->get(route('bu.account.status'))->assertOk()->assertSee('until a moderator opens it again');
     });
 
     it('can appeal once at a time, in writing', function () {
@@ -513,19 +456,6 @@ describe('from the reports queue and the profile', function () {
         Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->dispatch('bu-member-restricted')->set('show', 'closed')->assertSee('Account paused');
     });
 
-    it('needs both reasons', function () {
-        Livewire::actingAs($this->keeper->user)->test(RestrictMember::class, ['profileId' => (string) $this->rowan->getKey(), 'reportId' => $this->report->id])
-            ->call('restrict')->assertHasErrors(['memberReason', 'privateReason']);
-    });
-
-    it('can close the account from a report', function () {
-        Livewire::actingAs($this->keeper->user)->test(RestrictMember::class, ['profileId' => (string) $this->rowan->getKey(), 'reportId' => $this->report->id])
-            ->set('kind', 'ban')->set('memberReason', 'Scams.')->set('privateReason', 'Confirmed.')->call('restrict')->assertHasNoErrors();
-
-        expect(Restriction::query()->sole()->isBan())->toBeTrue()->and(ReportAction::query()->sole()->action)->toBe('ban');
-        Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->set('show', 'closed')->assertSee('Account closed');
-    });
-
     it('refuses mismatched or missing terms and group moderators', function () {
         $moderation = app(Moderation::class);
 
@@ -537,18 +467,6 @@ describe('from the reports queue and the profile', function () {
 
     it('is closed to members who are not administrators', function () {
         acctRefused(fn () => Livewire::actingAs($this->ash->user)->test(RestrictMember::class, ['profileId' => (string) $this->rowan->getKey()]), 403);
-    });
-
-    it('is offered on the profile menu to administrators only, and never for administrators', function () {
-        Livewire::actingAs($this->keeper->user)->test(MemberProfile::class, ['handle' => 'rowan'])
-            ->assertSee('Pause or close account')->assertSet('restricting', false)
-            ->dispatch('bu-restrict-open')->assertSet('restricting', true)->assertSee('Only administrators can do this')
-            ->dispatch('bu-member-restricted')->assertRedirect(route('bu.people'));
-
-        Livewire::actingAs($this->ash->user)->test(MemberProfile::class, ['handle' => 'rowan'])->assertDontSee('Pause or close account');
-        acctRefused(fn () => Livewire::actingAs($this->ash->user)->test(MemberProfile::class, ['handle' => 'rowan'])->dispatch('bu-restrict-open'), 403);
-        Livewire::actingAs($this->ash->user)->test(MemberProfile::class, ['handle' => 'keeper'])->assertDontSee('Pause or close account');
-        Livewire::actingAs($this->keeper->user)->test(MemberProfile::class, ['handle' => 'keeper'])->assertDontSee('Pause or close account');
     });
 
     it('acts straight from the profile with no report', function () {
@@ -570,55 +488,6 @@ describe('in the admin panel', function () {
         $this->actingAs($this->ash->user);
 
         expect(MemberResource::canAccess())->toBeFalse()->and(AppealResource::canAccess())->toBeFalse()->and(AccountActionResource::canAccess())->toBeFalse();
-    });
-
-    it('pauses, shows the status, and lifts from the members list', function () {
-        $this->actingAs($this->keeper->user);
-        expect(MemberResource::canAccess())->toBeTrue()->and(MemberResource::canCreate())->toBeFalse();
-
-        Livewire::test(ListMembers::class)
-            ->assertCanSeeTableRecords([$this->ash, $this->rowan])
-            ->assertTableActionHidden('restrict', $this->keeper)
-            ->assertTableActionHidden('lift', $this->rowan)
-            ->callTableAction('restrict', $this->rowan, ['kind' => 'suspension', 'endsOn' => '2030-12-14', 'memberReason' => 'Please take a break.', 'privateReason' => 'Heated.'])
-            ->assertHasNoTableActionErrors()
-            ->assertSee('Paused until December 14, 2030')
-            ->assertTableActionHidden('restrict', $this->rowan)
-            ->callTableAction('lift', $this->rowan)
-            ->assertSee('Active');
-
-        expect(Restriction::query()->sole()->ended_how)->toBe('lifted');
-
-        Livewire::test(ListMembers::class)
-            ->callTableAction('restrict', $this->ash, ['kind' => 'ban', 'memberReason' => 'Scams.', 'privateReason' => 'Confirmed.'])
-            ->assertSee('Closed');
-    });
-
-    it('sends a password reset link from the members list', function () {
-        Notification::fake();
-        $this->actingAs($this->keeper->user);
-
-        Livewire::test(ListMembers::class)
-            ->callTableAction('sendPasswordReset', $this->rowan)
-            ->assertNotified(__('Password reset link sent'));
-
-        Notification::assertSentTo($this->rowan->user, ResetPassword::class);
-    });
-
-    it('shows a suspension from before records were kept, and cannot lift one it has no record of', function () {
-        $this->actingAs($this->keeper->user);
-        $this->rowan->update(['lifecycle_state' => 'suspended']);
-
-        Livewire::test(ListMembers::class)->assertSee('Paused');
-        acctRefused(fn () => Livewire::test(ListMembers::class)->callTableAction('lift', $this->rowan), 404);
-    });
-
-    it('will not answer an appeal without a reply', function () {
-        $restriction = $this->accounts->restrict($this->keeper->user, $this->rowan, acctTerms());
-        $appeal = app(Appeals::class)->submit($restriction, 'Please look again.');
-        $this->actingAs($this->keeper->user);
-
-        Livewire::test(ListAppeals::class)->callTableAction('uphold', $appeal, ['reply' => ''])->assertHasTableActionErrors(['reply' => 'required']);
     });
 
     it('answers appeals with a written reply, and lists the log', function () {

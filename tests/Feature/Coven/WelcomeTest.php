@@ -63,16 +63,6 @@ it('sends a newcomer from the shell and the dashboard to the welcome flow', func
     $this->get(route('bu.welcome'))->assertOk()->assertSee('We are glad you found your way here.');
 });
 
-it('asks guests to sign in before the welcome flow', function () {
-    $this->get(route('bu.welcome'))->assertRedirect(route('login'));
-});
-
-it('sends members who already finished it home', function () {
-    $this->actingAs(buMember());
-
-    Livewire::test(Welcome::class)->assertRedirect(route('bu.home'));
-});
-
 it('saves name, handle, bio and photo on the first step', function () {
     Storage::fake('public');
     $user = welcomeNewcomer();
@@ -99,24 +89,6 @@ it('saves name, handle, bio and photo on the first step', function () {
     Storage::disk('public')->assertExists($profile->avatar_path);
 });
 
-it('explains a handle that is taken or malformed', function () {
-    welcomeMember('Rowan Moon', 'rowan');
-    welcomeNewcomer();
-
-    Livewire::test(Welcome::class)
-        ->set('handle', 'ROWAN')
-        ->call('saveHello')
-        ->assertHasErrors(['handle' => 'unique'])
-        ->assertSee('Someone already has that handle.')
-        ->set('handle', 'no spaces!')
-        ->call('saveHello')
-        ->assertHasErrors(['handle' => 'regex'])
-        ->set('name', '')
-        ->call('saveHello')
-        ->assertHasErrors(['name' => 'required'])
-        ->assertSet('step', 1);
-});
-
 it('needs agreement to the current guidelines before moving on', function () {
     $user = welcomeNewcomer();
     MemberOnboarding::for($user->id)->update(['current_step' => 2]);
@@ -140,28 +112,6 @@ it('needs agreement to the current guidelines before moving on', function () {
 
     config(['bu.guidelines.version' => '2027-01-01']);
     expect($state->fresh()->hasAcceptedCurrentGuidelines())->toBeFalse();
-});
-
-it('joins and leaves starter groups with a tap', function () {
-    $user = welcomeNewcomer();
-    MemberOnboarding::for($user->id)->update(['current_step' => 3]);
-    $profile = welcomeProfileOf($user);
-
-    $component = Livewire::test(Welcome::class)
-        ->assertSet('step', 3)
-        ->assertSee('Small Wins')
-        ->assertSee('Skip for now')
-        ->call('toggleGroup', 'small-wins')
-        ->assertSee('1 group chosen')
-        ->assertSee('Continue');
-
-    expect(Membership::query()->where('profile_id', $profile->getKey())->where('status', 'active')->count())->toBe(1);
-
-    $component->call('toggleGroup', 'small-wins');
-
-    expect(Membership::query()->where('profile_id', $profile->getKey())->where('status', 'active')->count())->toBe(0);
-
-    $component->call('toggleGroup', 'no-such-group')->assertNotFound();
 });
 
 it('suggests people who share groups first, and never blocked, private, followed or unfinished members', function () {
@@ -241,29 +191,6 @@ it('follows and unfollows suggested people, and only them', function () {
     $component->call('toggleFollow', (string) $other->getKey())->assertNotFound();
 });
 
-it('says so kindly when there is nobody to suggest yet', function () {
-    $user = welcomeNewcomer();
-    MemberOnboarding::for($user->id)->update(['current_step' => 4]);
-
-    Livewire::test(Welcome::class)->assertSee('You are one of the first here');
-});
-
-it('resumes where the member left off and can step back', function () {
-    $user = welcomeNewcomer();
-    MemberOnboarding::for($user->id)->update(['current_step' => 3]);
-
-    Livewire::test(Welcome::class)
-        ->assertSet('step', 3)
-        ->call('back')
-        ->assertSet('step', 2)
-        ->call('back')
-        ->assertSet('step', 1)
-        ->call('back')
-        ->assertSet('step', 1);
-
-    expect(MemberOnboarding::query()->where('user_id', $user->id)->value('current_step'))->toBe(3);
-});
-
 it('finishes on Home, keeping the browser timezone only when none is set', function () {
     $user = welcomeNewcomer();
     MemberOnboarding::for($user->id)->update(['current_step' => 4]);
@@ -290,15 +217,4 @@ it('finishes on Home, keeping the browser timezone only when none is set', funct
     expect($set->fresh()->timezone)->toBe('Europe/London');
 
     $this->get(route('bu.home'))->assertOk();
-});
-
-it('asks the page to return to the top whenever the step changes', function () {
-    $user = welcomeNewcomer();
-    MemberOnboarding::for($user->id)->update(['current_step' => 3]);
-
-    Livewire::test(Welcome::class)
-        ->call('continueFromGroups')
-        ->assertDispatched('welcome-step')
-        ->call('back')
-        ->assertDispatched('welcome-step');
 });

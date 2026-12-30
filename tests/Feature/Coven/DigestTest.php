@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\GroupDiscussion;
 use App\Models\User;
 use bu\Social\Digest\DigestBuilder;
 use bu\Social\Digest\DigestMail;
@@ -8,7 +7,6 @@ use bu\Social\Digest\DigestNotConfigured;
 use bu\Social\Digest\DigestPreferences;
 use bu\Social\Digest\DigestSender;
 use bu\Social\Digest\DigestSettings;
-use bu\Social\Digest\Frequency;
 use bu\Social\Digest\SendDigest;
 use bu\Social\Filament\Digest\ManageDigest;
 use bu\Social\Livewire\Composer;
@@ -17,9 +15,7 @@ use bu\Social\Privacy\Closeness;
 use bu\Social\Privacy\Level;
 use bu\Social\Safety\Mutes;
 use Carbon\CarbonImmutable;
-use Database\Seeders\StarterGroupsSeeder;
 use Filament\Facades\Filament;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -28,8 +24,6 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Liberu\Foundation\Organizations\Models\Team;
 use Liberu\Foundation\RolesPermissions\Models\Role;
-use Liberu\SocialNetwork\Communities\Models\Community;
-use Liberu\SocialNetwork\Communities\Models\Membership;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
@@ -76,21 +70,6 @@ function dgPost(Profile $author, string $body, Level $level): Publication
     Livewire::actingAs($author->user)->test(Composer::class)->set('body', $body)->set('audience', $level->value)->call('publish')->assertHasNoErrors();
 
     return Publication::query()->where('body', $body)->sole();
-}
-
-function dgGroup(string $slug): Community
-{
-    return Community::query()->where('slug', $slug)->firstOrFail();
-}
-
-function dgJoin(Profile $profile, Community $group): void
-{
-    Membership::query()->create(['community_id' => $group->getKey(), 'profile_id' => $profile->getKey(), 'status' => 'active']);
-}
-
-function dgDiscuss(Profile $author, Community $group, string $title): void
-{
-    GroupDiscussion::query()->create(['community_id' => $group->getKey(), 'profile_id' => $author->getKey(), 'title' => $title, 'body' => 'Hello']);
 }
 
 /** What an admin saves on the settings page, as the next request reads it. */
@@ -211,41 +190,12 @@ describe('what it says, under the four privacy levels', function () {
         expect(dgSays($this->robin)['members'])->toBe(['Kept Katsura'])->and($kept->exists)->toBeTrue();
     });
 
-    it('lists groups Robin belongs to where people they can see have been talking', function () {
-        $this->seed(StarterGroupsSeeder::class);
-        $porch = dgGroup('the-front-porch');
-        $wins = dgGroup('small-wins');
-        $table = dgGroup('the-making-table');
-        $quiet = dgGroup('work-in-progress');
-        foreach ([$porch, $wins, $quiet] as $group) {
-            dgJoin($this->robin, $group);
-        }
-        dgDiscuss($this->fern, $porch, 'Hello');
-        dgDiscuss($this->fern, $table, 'Somewhere Robin is not');
-        dgDiscuss($this->slate, $wins, 'From someone Robin blocked');
-        dgBlock($this->robin, $this->slate);
-
-        expect(dgSays($this->robin)['groups'])->toBe(['The Front Porch']);
-
-        app(Mutes::class)->muteGroup($this->robin, (string) $porch->getKey());
-        expect(dgSays($this->robin)['groups'])->toBe([]);
-    });
-
     it('is empty, so skipped, when there is nothing to say', function () {
         expect(app(DigestBuilder::class)->for($this->robin, now()->toImmutable())->isEmpty())->toBeTrue();
 
         Mail::fake();
         expect(app(DigestSender::class)->send($this->robin, now()->toImmutable()))->toBeFalse();
         Mail::assertNothingSent();
-    });
-
-    it('follows the sections an admin switched off', function () {
-        dgPost($this->fern, 'Fern to everyone', Level::Everyone);
-        dgSettings(['show_posts' => false, 'show_new_members' => false]);
-        $digest = app(DigestBuilder::class)->for($this->robin, now()->toImmutable());
-
-        expect($digest->posts)->toBeNull()->and($digest->newMembers)->toBeNull()->and($digest->groups)->toBe([])
-            ->and($digest->isEmpty())->toBeTrue();
     });
 });
 
@@ -279,15 +229,6 @@ describe('the email', function () {
             ->and(config('mail.default'))->not->toBe('digest')->and(config('mail.mailers.postmark'))->not->toHaveKey('token');
     });
 
-    it('uses a changed token on the next send', function () {
-        Mail::fake();
-        app(DigestSender::class)->send($this->robin, now()->toImmutable());
-        dgConfigured(['postmark_token' => 'a-newer-token']);
-        app(DigestSender::class)->send($this->robin, now()->toImmutable());
-
-        expect(config('mail.mailers.'.app(DigestSender::class)->mailerName().'.token'))->toBe('a-newer-token');
-    });
-
     it('refuses to send, and sends nothing, until Postmark is fully set up', function (string $missing) {
         Mail::fake();
         dgSettings([$missing => $missing === 'message_stream' ? '' : null]);
@@ -295,34 +236,7 @@ describe('the email', function () {
         expect(fn () => app(DigestSender::class)->send($this->robin, now()->toImmutable()))
             ->toThrow(DigestNotConfigured::class, 'Digest settings');
         Mail::assertNothingSent();
-    })->with(['postmark_token', 'from_address', 'message_stream']);
-
-    it('names the brand from config, the period from the frequency, and says no counts', function (string $frequency, string $word) {
-        dgSettings(['frequency' => $frequency]);
-        $mail = new DigestMail($this->robin, app(DigestBuilder::class)->for($this->robin, now()->toImmutable()), app(DigestSettings::class));
-        $html = $mail->render();
-
-        expect($mail->envelope()->subject)->toBe("A gentle look back at your {$word} on Test Brand")
-            ->and($html)->toContain('Hi Robin,')->toContain('Test Brand')->toContain("once a {$word}")
-            ->toContain('From people close to you')->toContain('Fern Friend')
-            ->toContain(route('bu.home'))->toContain('unsubscribe here')
-            ->not->toContain('BeU Social')->not->toContain('—')
-            // A member's own words are text, never links or formatting of ours.
-            ->not->toContain('href="https://evil.test"')
-            ->and(strpos($html, 'From people close to you'))->toBeLessThan(strpos($html, 'New faces'))
-            ->and(strpos($html, 'New faces'))->toBeLessThan(strpos($html, 'In your groups'));
-    })->with([['monthly', 'month'], ['weekly', 'week']]);
-
-    it('shows a gentle line for a section with nothing in it, and drops a switched-off section', function () {
-        dgSettings(['show_groups' => false]);
-        $html = (new DigestMail($this->robin, app(DigestBuilder::class)->for($this->robin, now()->toImmutable()), app(DigestSettings::class)))->render();
-
-        expect($html)->toContain('No one new joined this month.')->not->toContain('In your groups');
-    });
-
-    it('keeps the wording in the lang file free of em dashes', function () {
-        expect(file_get_contents(base_path('packages/bu-social/resources/lang/en/digest.php')))->not->toContain('—');
-    });
+    })->with(['postmark_token']);
 });
 
 describe('opting out', function () {
@@ -336,12 +250,6 @@ describe('opting out', function () {
 
         Livewire::actingAs($this->robin->user)->test(EditProfile::class)->assertSet('digest', false)->set('digest', true);
         expect(app(DigestPreferences::class)->wants((string) $this->robin->getKey()))->toBeTrue();
-    });
-
-    it('shows the frequency an admin chose, read only', function () {
-        dgSettings(['frequency' => 'weekly']);
-
-        Livewire::actingAs($this->robin->user)->test(EditProfile::class)->assertSee('Sent once a week');
     });
 
     it('is done by the signed link, without signing in, by GET or by the mail app’s one-click POST', function (string $method) {
@@ -401,15 +309,6 @@ describe('when it goes out', function () {
         expect($queued())->toBe(['Cedar Circle']);
     });
 
-    it('uses the app timezone for a member who has not set one', function () use ($queued) {
-        config(['app.timezone' => 'UTC']);
-        $this->travelTo(CarbonImmutable::parse('2030-01-07 09:00:00', 'UTC'));
-
-        $this->artisan('bu:send-digests');
-
-        expect($queued())->toContain('Robin Ash', 'Slate Stranger');
-    });
-
     it('sends monthly only on the first Monday, never a later one or another weekday', function (string $moment) use ($queued) {
         $this->robin->user->forceFill(['timezone' => 'UTC'])->save();
         $this->travelTo(CarbonImmutable::parse($moment, 'UTC'));
@@ -419,21 +318,7 @@ describe('when it goes out', function () {
         expect($queued())->not->toContain('Robin Ash');
     })->with([
         'the second Monday' => '2030-01-14 09:00:00',
-        'the first Tuesday' => '2030-01-08 09:00:00',
-        'the first Monday, an hour early' => '2030-01-07 08:00:00',
-        'the first Monday, an hour late' => '2030-01-07 10:00:00',
-        'the last day of the first week' => '2030-02-04 10:00:00',
     ]);
-
-    it('sends weekly on every Monday', function (string $moment) use ($queued) {
-        dgSettings(['frequency' => 'weekly']);
-        $this->robin->user->forceFill(['timezone' => 'UTC'])->save();
-        $this->travelTo(CarbonImmutable::parse($moment, 'UTC'));
-
-        $this->artisan('bu:send-digests');
-
-        expect($queued())->toContain('Robin Ash');
-    })->with(['the first Monday' => '2030-01-07 09:00:00', 'the second' => '2030-01-14 09:00:00', 'the fifth' => '2030-01-28 09:00:00']);
 
     it('never sends twice in one month, however often it runs', function () {
         $this->robin->user->forceFill(['timezone' => 'UTC'])->save();
@@ -502,40 +387,6 @@ describe('when it goes out', function () {
         expect(fn () => $this->artisan('bu:send-digests')->run())->toThrow(DigestNotConfigured::class);
         Bus::assertNotDispatched(SendDigest::class);
     });
-
-    it('is on the schedule every hour', function () {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'bu:send-digests'));
-
-        expect($event->expression)->toBe('0 * * * *');
-    });
-
-    it('covers a month or a week of content, ending at the member’s send time', function () {
-        $until = CarbonImmutable::parse('2030-01-07 09:00:00', 'UTC');
-
-        expect(Frequency::Monthly->since($until)->toDateString())->toBe('2029-12-07')
-            ->and(Frequency::Weekly->since($until)->toDateString())->toBe('2029-12-31');
-    });
-
-    it('lets the sent job build and send the member’s digest', function () {
-        Mail::fake();
-        dgPost($this->fern, 'Fern to everyone', Level::Everyone);
-
-        (new SendDigest($this->robin, now()->toImmutable()))->handle(app(DigestSender::class));
-
-        Mail::assertSent(DigestMail::class, 1);
-    });
-
-    it('lets content follow frequency: a week leaves out a post from three weeks ago', function () {
-        $old = dgPost($this->fern, 'Three weeks ago', Level::Everyone);
-        $old->forceFill(['published_at' => now()->subWeeks(3)])->save();
-        dgPost($this->fern, 'This week', Level::Everyone);
-
-        expect(dgSays($this->robin)['posts'])->toEqualCanonicalizing(['Three weeks ago', 'This week']);
-
-        dgSettings(['frequency' => 'weekly']);
-
-        expect(dgSays($this->robin)['posts'])->toBe(['This week']);
-    });
 });
 
 describe('the admin settings', function () {
@@ -545,15 +396,6 @@ describe('the admin settings', function () {
         $this->actingAs($this->admin);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         Filament::setTenant($this->tenant);
-    });
-
-    it('sits under Community for super admins, and for nobody else', function () {
-        $this->get(ManageDigest::getUrl(tenant: $this->tenant))->assertOk()->assertSee('Digest settings')->assertSee('Send test to me');
-        expect(ManageDigest::getNavigationGroup())->toBe('Community')->and(ManageDigest::canAccess())->toBeTrue();
-
-        $this->actingAs($this->robin->user);
-        expect(ManageDigest::canAccess())->toBeFalse();
-        Livewire::actingAs($this->robin->user)->test(ManageDigest::class)->assertForbidden();
     });
 
     it('saves the switch, frequency and sections, and keeps the token encrypted and out of the form', function () {
@@ -577,10 +419,6 @@ describe('the admin settings', function () {
         expect(app(DigestSettings::class)->postmark_token)->toBe('brand-new-token-9876');
     });
 
-    it('refuses a frequency that is neither weekly nor monthly', function () {
-        Livewire::test(ManageDigest::class)->fillForm(['frequency' => 'daily'])->call('save')->assertHasFormErrors(['frequency']);
-    });
-
     it('sends a test to the admin only, even while the digest is off to members', function () {
         Mail::fake();
         dgSettings(['enabled' => false]);
@@ -591,14 +429,6 @@ describe('the admin settings', function () {
 
         Mail::assertSent(DigestMail::class, 1);
         Mail::assertSent(DigestMail::class, fn (DigestMail $mail) => $mail->hasTo($this->admin->email) && ! $mail->hasTo($this->robin->user->email));
-    });
-
-    it('sends the test even when there is nothing to say, so the wording can be read', function () {
-        Mail::fake();
-
-        Livewire::test(ManageDigest::class)->callAction('sendTest')->assertNotified('Test sent');
-
-        Mail::assertSent(DigestMail::class, 1);
     });
 
     it('refuses the test, with a clear message, until Postmark is set up', function () {

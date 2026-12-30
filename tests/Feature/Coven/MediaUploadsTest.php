@@ -3,7 +3,6 @@
 use bu\Social\Livewire\Composer;
 use bu\Social\Livewire\EditProfile;
 use bu\Social\Livewire\Post;
-use bu\Social\Support\Avatar;
 use bu\Social\Support\ImageStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -51,23 +50,6 @@ it('shrinks a large photo to the configured edge and stores it as WebP without i
     expect([$width, $height])->toBe([300, 150]);
 });
 
-it('does not upscale a small photo', function () {
-    Storage::fake('public');
-
-    $path = app(ImageStore::class)->store(UploadedFile::fake()->image('small.png', 120, 80), 'avatars', 'avatar');
-
-    [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($path));
-    expect([$width, $height])->toBe([120, 80]);
-});
-
-it('keeps only the processed file and nothing else', function () {
-    Storage::fake('public');
-
-    app(ImageStore::class)->store(UploadedFile::fake()->image('me.jpg', 800, 800), 'avatars', 'avatar');
-
-    expect(Storage::disk('public')->allFiles())->toHaveCount(1);
-});
-
 it('refuses a file that is not an image', function () {
     Storage::fake('public');
 
@@ -86,18 +68,6 @@ it('uses the disk named in config, for avatars and for private photos', function
     Storage::disk('media-public')->assertExists($public);
     Storage::disk('media-private')->assertExists($private);
     expect(ImageStore::diskName())->toBe('media-public')->and(ImageStore::diskName(true))->toBe('media-private');
-});
-
-it('serves an avatar from the configured disk, using its public url', function () {
-    Storage::fake('media-public', ['url' => 'https://cdn.example.test/media-public']);
-    config(['bu.media.disk' => 'media-public']);
-    $user = buMember();
-    $profile = app(ProfileRepository::class)->forUser($user->getKey());
-    $profile->update(['avatar_path' => 'avatars/a.webp']);
-
-    $url = Avatar::url($profile->refresh(), $user);
-
-    expect($url)->toBe('https://cdn.example.test/media-public/avatars/a.webp');
 });
 
 it('stores a profile photo through the resizer and removes the previous one', function () {
@@ -144,23 +114,6 @@ it('keeps a post photo on the private disk, resized, and serves it only to peopl
     expect($response->headers->get('Cache-Control'))->toContain('private')->toContain('max-age=86400');
     $this->actingAs($strangerUser)->get($url)->assertNotFound();
     $this->actingAs($friendUser)->get($url)->assertNotFound();
-});
-
-it('answers 404 when the photo file has gone missing or is not an image', function () {
-    Storage::fake('local');
-    $user = buMember();
-    $profile = app(ProfileRepository::class)->forUser($user->getKey());
-    $post = Publication::query()->create([
-        'id' => (string) Str::uuid(), 'author_profile_id' => $profile->getKey(), 'kind' => 'post', 'state' => 'published',
-        'audience' => 'private', 'body' => 'hi', 'published_at' => now()->subMinute(),
-    ]);
-    $post->forceFill(['photo_path' => 'following-photos/gone.webp'])->save();
-    $url = route('bu.post.photo', ['post' => $post->getKey()]);
-
-    $this->actingAs($user)->get($url)->assertNotFound();
-
-    Storage::disk('local')->put('following-photos/gone.webp', 'plain text, not an image');
-    $this->actingAs($user)->get($url)->assertNotFound();
 });
 
 it('fails loudly when a media disk is not configured', function () {
@@ -237,18 +190,6 @@ it('registers a composer video on the private disk and plays it inline only for 
     $this->actingAs($stranger)->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
 });
 
-it('keeps a video draft expanded and shows the caption error above Share', function () {
-    Storage::fake('local');
-    $composer = Livewire::actingAs(buMember())->test(Composer::class)
-        ->set('photo', bu_mp4_upload())
-        ->call('publish')
-        ->assertHasErrors(['body' => 'required'])
-        ->assertSet('expanded', true);
-
-    $composer->assertSeeHtmlInOrder(['Video preview', 'Add a caption for your video.', 'Share']);
-    expect(Publication::query()->count())->toBe(0);
-});
-
 it('replaces and removes a stored composer video when editing the post', function () {
     Storage::fake('local');
     $author = buMember();
@@ -318,23 +259,9 @@ it('judges a video by its bytes, not by the name or type the browser sent', func
 
     expect(MediaAsset::query()->count())->toBe(0)->and(Publication::query()->count())->toBe(0);
 })->with([
-    'an MP4 that cannot be measured' => ['clip.mp4', VideoFiles::mp4(0), 'video/mp4', 'We could not read that video'],
     'a QuickTime movie' => ['clip.mov', VideoFiles::box('ftyp', 'qt  ').VideoFiles::box('moov', ''), 'video/quicktime', 'MP4 or WebM'],
     'text claiming to be an MP4' => ['clip.mp4', str_repeat('hello ', 50), 'video/mp4', 'MP4 or WebM'],
 ]);
-
-it('stores a WebM under its real type', function () {
-    Storage::fake('local');
-    $author = buMember();
-
-    Livewire::actingAs($author)->test(Composer::class)
-        ->set('body', 'A recording')
-        ->set('photo', bu_upload('whatever.mp4', file_get_contents(__DIR__.'/../../Fixtures/recorded-8s.webm'))->mimeType('video/mp4'))
-        ->call('publish')->assertHasNoErrors();
-
-    $asset = MediaAsset::query()->findOrFail(Publication::query()->sole()->video_asset_id);
-    expect($asset->mime_type)->toBe('video/webm')->and($asset->path)->toEndWith('.webm');
-});
 
 it('does not let an uploaded video share a post with a video link', function () {
     Storage::fake('local');

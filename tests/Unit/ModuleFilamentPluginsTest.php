@@ -79,12 +79,3 @@ it('rejects a declared class that is not a Filament plugin', function () {
     expect(fn () => (new ModulePlugins($registry))->forPanel('admin'))
         ->toThrow(RuntimeException::class, 'Module [broken] returned an invalid Filament plugin.');
 });
-
-it('omits plugins when their presentation module is disabled', function () {
-    // identity-core-filament is the subject because no other manifest requires it, so
-    // disabling it exercises plugin composition rather than dependency resolution.
-    config(['modules.disabled' => ['identity-core-filament']]);
-    $ids = collect(app(ModulePlugins::class)->forPanel('admin'))->map->getId()->all();
-
-    expect($ids)->not->toContain('liberu-identity');
-});

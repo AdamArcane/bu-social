@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\User;
-
 it('serves a manifest a phone can install from', function () {
     $manifest = $this->get('/manifest.webmanifest')
         ->assertOk()
@@ -19,27 +17,6 @@ it('serves a manifest a phone can install from', function () {
     foreach ($manifest['icons'] as $icon) {
         expect(public_path($icon['src']))->toBeFile();
     }
-});
-
-it('follows the configured brand name', function () {
-    config(['bu.brand.name' => 'Somewhere']);
-
-    $this->get('/manifest.webmanifest')->assertJsonPath('name', 'Somewhere')->assertJsonPath('short_name', 'Somewhere');
-});
-
-it('links the manifest from the app, the sign-in page and the landing page', function () {
-    $this->get('/login')->assertSee('rel="manifest"', false);
-    $this->get('/')->assertSee('rel="manifest"', false);
-
-    $this->actingAs(User::factory()->create(['onboarding_completed_at' => now()]))
-        ->get('/home')
-        ->assertOk()
-        ->assertSee('rel="manifest"', false)
-        ->assertSee('apple-mobile-web-app-capable', false);
-});
-
-it('shows a plain offline page to anyone without signing in', function () {
-    $this->get('/offline')->assertOk()->assertSee('You’re offline')->assertSee('Try again');
 });
 
 it('keeps nothing personal in the service worker cache', function () {

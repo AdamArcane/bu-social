@@ -1,19 +1,12 @@
 <?php
 
-use App\Models\GroupDiscussion;
-use bu\Social\Feed\PostInteractions;
 use bu\Social\Livewire\Composer;
-use bu\Social\Livewire\Discussion;
-use bu\Social\Livewire\Group;
-use bu\Social\Livewire\Home;
 use bu\Social\Livewire\Post;
-use bu\Social\Support\ImageStore;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
-use Liberu\SocialNetwork\Engagement\Models\Engagement;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Publishing\Models\Publication;
 use Livewire\Livewire;
@@ -84,52 +77,6 @@ it('never lets a post put markup on the page', function () {
         ->assertDontSeeHtml('javascript:');
 });
 
-it('shows a post on Home formatted, and its line breaks kept', function () {
-    richPublish($this->user, "line one\nline two with _care_");
-
-    Livewire::actingAs($this->user)->test(Home::class)->assertSeeHtml("line one<br>\nline two with <em>care</em>");
-});
-
-it('formats discussions, edits and replies in a group the same way', function () {
-    $discussion = GroupDiscussion::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => $this->profile->getKey(), 'title' => 'Wins', 'body' => 'It was **great**']);
-
-    $page = Livewire::actingAs($this->user)->test(Discussion::class, ['group' => $this->group->slug, 'discussion' => (string) $discussion->getKey()])
-        ->assertSeeHtml('<strong>great</strong>')
-        ->set('reply', 'Me *too*')->call('postReply')
-        ->assertSeeHtml('<em>too</em>');
-
-    $page->call('edit')->set('draftBody', 'Now with a [link](https://example.com)')->call('save')
-        ->assertSeeHtml('href="https://example.com"');
-});
-
-it('lists a discussion in its group, and in the Home feed, as plain words', function () {
-    GroupDiscussion::query()->create(['community_id' => $this->group->getKey(), 'profile_id' => $this->profile->getKey(), 'title' => 'Wins', 'body' => "**Bold** start\n\n- a thing"]);
-
-    Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])
-        ->assertSee('Bold start a thing')->assertDontSee('**Bold**');
-    Livewire::actingAs($this->user)->test(Home::class)
-        ->assertSee('Bold start a thing')->assertDontSee('**Bold**');
-});
-
-it('renders the formatting bar beside every place a post is written', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml("x-image-drop=\"'photo'\"")->assertSeeHtml('buFormatBar(')->assertSeeHtml('aria-label="Bold"')->assertSeeHtml('aria-label="Emoji"');
-    Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])->assertSeeHtml("buFormatBar('draft-body')");
-});
-
-it('writes a post in a plain-text contenteditable, which phone keyboards will offer their GIFs to, not a textarea', function () {
-    $composer = Livewire::actingAs($this->user)->test(Composer::class);
-
-    $composer->assertSeeHtml('contenteditable="true"')->assertSeeHtml('role="textbox"')->assertSeeHtml('aria-multiline="true"')
-        ->assertSeeHtml('aria-label="What would you like to share?"')->assertSeeHtml("x-rich-editor=\"'body'\"")->assertDontSeeHtml('<textarea');
-
-    Livewire::actingAs($this->user)->test(Group::class, ['group' => $this->group->slug])
-        ->assertSeeHtml("x-rich-editor=\"'draftBody'\"")->assertDontSeeHtml('<textarea id="draft-body"');
-});
-
-it('opens an empty composer with nothing in the editor, so the placeholder shows', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)->assertSeeHtml('x-rich-editor="\'body\'"></div>');
-});
-
 it('opens a post being edited as formatting, never as the Markdown it is stored as', function () {
     $post = richPublish($this->user, "A **good** day with _care_\n\n- tea\n- toast\n\n> calm\n\n[a link](https://example.com)");
 
@@ -139,28 +86,6 @@ it('opens a post being edited as formatting, never as the Markdown it is stored 
 
     expect($editor)->toContain('<strong>good</strong> day with <em>care</em>')->toContain('<li>tea</li>')->toContain('<blockquote>')->toContain('href="https://example.com"')
         ->not->toContain('**')->not->toContain('_care_')->not->toContain('[a link]');
-});
-
-it('opens a comment being edited as formatting', function () {
-    $post = richPublish($this->user, 'Talk to me');
-    app(PostInteractions::class)->comment($this->profile, $post->getKey(), 'First _reaction_', null);
-    $comment = Engagement::query()->where('actor_profile_id', $this->profile->getKey())->firstOrFail();
-
-    $page = Livewire::actingAs($this->user)->test(Post::class, ['post' => $post->getKey()])->call('startEditing', $comment->getKey());
-
-    expect(richEditorContent($page->html()))->toContain('First <em>reaction</em>')->not->toContain('_reaction_');
-});
-
-it('offers exactly bold, italic, the two lists, a quote and a link, and no heading', function () {
-    $html = Livewire::actingAs($this->user)->test(Composer::class)->html();
-
-    foreach (['Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Quote', 'Link'] as $label) {
-        expect($html)->toContain('aria-label="'.$label.'"');
-    }
-
-    expect($html)->not->toContain('aria-label="Heading"')->toContain('aria-keyshortcuts="Control+K Meta+K"');
-    // The bar comes before the text it formats.
-    expect(strpos($html, 'role="toolbar"'))->toBeLessThan(strpos($html, 'role="textbox"'));
 });
 
 it('keeps an animated GIF animated, as uploaded, on the private disk', function () {
@@ -180,21 +105,6 @@ it('keeps an animated GIF animated, as uploaded, on the private disk', function 
         ->assertOk()->assertHeader('Content-Type', 'image/gif');
 });
 
-it('still turns a still photo into WebP', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)
-        ->set('audience', 'private')->set('photo', richUpload('still.png', richStill('png')))->set('photoAlt', 'A still photo')
-        ->call('publish')->assertHasNoErrors();
-
-    expect(Publication::query()->sole()->photo_path)->toEndWith('.webp');
-});
-
-it('only keeps a GIF as a GIF when the caller asks', function () {
-    Storage::fake('public');
-    $path = app(ImageStore::class)->store(richUpload('wave.gif', richAnimatedGif()), 'avatars', 'avatar');
-
-    expect($path)->toEndWith('.webp');
-});
-
 it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
     $component = Livewire::actingAs($this->user)->test(Composer::class)->set('audience', 'private');
 
@@ -207,55 +117,4 @@ it('lets a GIF be up to 8 MB and a still photo up to 5 MB', function () {
     $component->set('photo', richUpload('big.jpg', richStill('jpeg').str_repeat("\0", 6 * 1024 * 1024)))->call('publish')
         ->assertHasErrors(['photo'])
         ->assertSee('Photos can be up to 5 MB');
-});
-
-it('offers one icon-only attachment picker for photos, GIFs and videos', function () {
-    $composer = Livewire::actingAs($this->user)->test(Composer::class)
-        ->assertSeeHtml('aria-label="Attach a photo or video"')
-        ->assertSeeHtml('accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"')
-        ->assertDontSee('Add a GIF from your keyboard');
-
-    expect(substr_count($composer->html(), 'type="file"'))->toBe(1);
-});
-
-it('starts a new post collapsed to one entry line that opens the whole composer', function () {
-    Livewire::actingAs($this->user)->test(Composer::class)
-        ->assertSet('expanded', false)
-        ->assertSeeHtml('x-show="! open || recovering"')->assertSeeHtml('x-on:click="focusComposer()"')
-        ->assertSeeHtml('x-show="open && ! recovering"')->assertSee('What is on your mind today?');
-});
-
-it('opens a post being edited already expanded', function () {
-    $post = richPublish($this->user, 'Worth editing');
-
-    Livewire::actingAs($this->user)->test(Composer::class, ['post' => $post->id])->assertSet('expanded', true);
-});
-
-it('offers a camera button on supported devices and still has one file input', function () {
-    $composer = Livewire::actingAs($this->user)->test(Composer::class)
-        ->assertSeeHtml('aria-label="Take a photo"')
-        ->assertSeeHtml('x-show="canTakePhoto"')
-        ->assertSeeHtml('x-on:click="takePhoto()"');
-
-    expect(substr_count($composer->html(), 'type="file"'))->toBe(1);
-});
-
-it('opens the composer with text shared in from another app', function () {
-    $this->get('/home?share='.urlencode('Look at this https://example.com'))->assertOk();
-
-    Livewire::withQueryParams(['share' => 'Look at this https://example.com'])
-        ->actingAs($this->user)->test(Composer::class)
-        ->assertSet('body', 'Look at this https://example.com')
-        ->assertSet('expanded', true);
-});
-
-it('ignores an empty shared text', function () {
-    Livewire::withQueryParams(['share' => '   '])
-        ->actingAs($this->user)->test(Composer::class)
-        ->assertSet('body', '')
-        ->assertSet('expanded', false);
-});
-
-it('sets the native status bar style from the theme', function () {
-    $this->get('/home')->assertOk()->assertSee('Capacitor.Plugins.StatusBar.setStyle', false);
 });

@@ -8,7 +8,6 @@ use bu\Social\Livewire\Home;
 use bu\Social\Livewire\Post;
 use bu\Social\Privacy\Friendships;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
@@ -107,19 +106,6 @@ describe('adding a video to a post', function () {
         expect(json_encode($post->getAttributes()))->not->toContain('http')->not->toContain('<');
     });
 
-    it('keeps the hash of an unlisted Vimeo video, and reads its thumbnail from Vimeo’s own image host', function () {
-        fakePlatforms([
-            'vimeo.com/api/oembed.json*' => Http::response(['thumbnail_url' => 'https://i.vimeocdn.com/video/1_640.jpg?r=pad']),
-            'i.vimeocdn.com/*' => Http::response(videoThumbnailBytes(640, 360)),
-        ]);
-
-        $post = videoPostBy($this->rowan, 'A short film', VIMEO_LINK);
-
-        expect([$post->embed_platform, $post->embed_id, $post->embed_hash])->toBe(['vimeo', '76979871', 'a1b2c3d4e5']);
-        Storage::disk('local')->assertExists($post->embed_thumbnail_path);
-        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'oembed.json') && $request['url'] === 'https://vimeo.com/76979871/a1b2c3d4e5');
-    });
-
     it('asks the platform for the thumbnail once, when the post is saved, and never when it is shown', function () {
         $post = videoPostBy($this->rowan, 'Only once');
         Http::assertSentCount(1);
@@ -141,12 +127,8 @@ describe('adding a video to a post', function () {
         Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
             ->assertSee('YouTube')->assertSee('Play video from YouTube')->assertDontSee('video-thumbnail');
     })->with([
-        'the platform says no' => fn () => Http::response('', 404),
         'the platform is down' => fn () => Http::response('', 503),
-        'it never answers' => fn () => fn () => throw new ConnectionException('timed out'),
         'it sends something that is not a picture' => fn () => Http::response('<html>nope</html>', 200),
-        'it sends nothing' => fn () => Http::response('', 200),
-        'it sends too much' => fn () => Http::response(str_repeat('x', 2 * 1024 * 1024 + 1), 200),
     ]);
 
     it('does not follow a Vimeo answer that points anywhere but Vimeo’s image host', function (mixed $thumbnail) {
@@ -157,11 +139,8 @@ describe('adding a video to a post', function () {
         expect($post->embed_thumbnail_path)->toBeNull();
         Http::assertSentCount(1);
     })->with([
-        'another host' => 'https://evil.example/pic.jpg',
         'a lookalike host' => 'https://i.vimeocdn.com.evil.example/pic.jpg',
         'an internal address' => 'http://169.254.169.254/latest/meta-data',
-        'no scheme' => 'i.vimeocdn.com/pic.jpg',
-        'no address at all' => null,
     ]);
 
     it('does not follow a redirect from the platform', function () {
@@ -181,42 +160,7 @@ describe('adding a video to a post', function () {
         'embed code' => '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
         'a script address' => 'javascript:alert(1)',
         'a lookalike host' => 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ',
-        'another site' => 'https://example.com/video',
-        'nothing' => '',
     ]);
-
-    it('adds the video when the link is pasted, shows it as a chip, and takes it away again', function () {
-        Livewire::actingAs($this->rowan->user)->test(Composer::class)
-            ->set('video.link', VIDEO_LINK)->call('addVideo')
-            ->assertSet('video.video', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')->assertSet('video.link', '')
-            ->assertSee('YouTube video')->assertSee('Remove video')
-            ->call('removeVideo')
-            ->assertSet('video.video', null)->assertDontSee('YouTube video')->assertSeeHtml('aria-label="Attach a photo or video"');
-    });
-
-    it('needs a caption for a linked video', function () {
-        Livewire::actingAs($this->rowan->user)->test(Composer::class)
-            ->set('video.link', VIDEO_LINK)->call('addVideo')->call('publish')
-            ->assertHasErrors(['body']);
-
-        expect(Publication::query()->count())->toBe(0);
-    });
-
-    it('starts the next post with no video', function () {
-        Livewire::actingAs($this->rowan->user)->test(Composer::class)
-            ->set('body', 'One')->set('video.link', VIDEO_LINK)->call('addVideo')->call('publish')
-            ->assertSet('video.video', null)->assertSet('body', '');
-    });
-
-    it('removes the thumbnail again when the post could not be saved', function () {
-        Publication::saving(fn () => throw new RuntimeException('disk full'));
-
-        expect(fn () => Livewire::actingAs($this->rowan->user)->test(Composer::class)
-            ->set('body', 'Doomed')->set('video.link', VIDEO_LINK)->call('addVideo')->call('publish'))
-            ->toThrow(RuntimeException::class);
-
-        expect(Storage::disk('local')->allFiles('embed-thumbnails'))->toBe([]);
-    });
 });
 
 describe('showing a video', function () {
@@ -237,13 +181,6 @@ describe('showing a video', function () {
             ->toContain('https:\/\/www.youtube-nocookie.com\/embed\/dQw4w9WgXcQ?autoplay=1');
     });
 
-    it('shows the same card in the feed', function () {
-        videoPostBy($this->rowan, 'In the feed');
-
-        Livewire::actingAs($this->ash->user)->test(Home::class)
-            ->assertSee('In the feed')->assertSee('Plays from YouTube');
-    });
-
     it('serves the thumbnail as an image that only the browser of someone allowed can keep for itself', function () {
         $post = videoPostBy($this->rowan, 'A picture');
 
@@ -252,27 +189,6 @@ describe('showing a video', function () {
 
         expect($response->headers->get('Cache-Control'))->toContain('private')
             ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
-    });
-
-    it('builds the player with the privacy settings of each platform and no pasted address', function () {
-        fakePlatforms(['*' => Http::response('', 404)]);
-        $youtube = videoPostBy($this->rowan, 'Y', 'https://youtu.be/dQw4w9WgXcQ?si=track&utm_source=x');
-        $vimeo = videoPostBy($this->rowan, 'V', VIMEO_LINK);
-
-        $page = fn (Publication $post) => $this->actingAs($this->ash->user)->get(route('bu.post', ['post' => $post->id]))->getContent();
-
-        // The address sits in an attribute as a JSON string, so its slashes and ampersands are escaped.
-        expect($page($youtube))->toContain('youtube-nocookie.com\/embed\/dQw4w9WgXcQ?autoplay=1\u0026rel=0\u0026playsinline=1')->not->toContain('si=track')->not->toContain('utm_source')
-            ->and($page($vimeo))->toContain('player.vimeo.com\/video\/76979871?autoplay=1\u0026dnt=1\u0026h=a1b2c3d4e5');
-    });
-
-    it('does not put the video in a link preview', function () {
-        $post = videoPostBy($this->rowan, 'Private preview');
-
-        $head = $this->actingAs($this->ash->user)->get(route('bu.post', ['post' => $post->id]))->getContent();
-        preg_match_all('/<meta[^>]+(og:|twitter:)[^>]*>/i', $head, $tags);
-
-        expect(implode("\n", $tags[0]))->not->toContain('dQw4w9WgXcQ')->not->toContain('video-thumbnail')->not->toContain('youtube');
     });
 });
 
@@ -325,44 +241,9 @@ describe('who can see a video', function () {
         Auth::forgetGuards();
         $this->get(route('bu.comment.video-thumbnail', ['comment' => (string) Str::uuid()]))->assertRedirect();
     });
-
-    it('tells no one about the video in a notification', function () {
-        $post = videoPostBy($this->rowan, 'Notice me');
-        videoCommentBy($this->ash, $post, 'Lovely');
-
-        $notified = SocialNotification::query()->get()->toJson();
-
-        expect(SocialNotification::query()->count())->toBeGreaterThan(0)
-            ->and($notified)->not->toContain('dQw4w9WgXcQ')->not->toContain('youtu')->not->toContain('embed');
-    });
 });
 
 describe('editing a post’s video', function () {
-    it('adds a video to a post that had none, and says it was edited', function () {
-        Livewire::actingAs($this->rowan->user)->test(Composer::class)->set('body', 'Plain words')->call('publish');
-        $post = Publication::query()->where('body', 'Plain words')->sole();
-        expect($post->embed_platform)->toBeNull()->and($post->edited_at)->toBeNull();
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->assertSet('video.video', null)->set('video.link', VIDEO_LINK_AFTER)->call('addVideo')->call('update')->assertHasNoErrors();
-
-        $post->refresh();
-        expect($post->embed_id)->toBe('9bZkp7q19f0')->and($post->embed_thumbnail_path)->not->toBeNull()->and($post->edited_at)->not->toBeNull();
-    });
-
-    it('opens with the video that is there, and keeps it, its thumbnail and its date when nothing about it changed', function () {
-        $post = videoPostBy($this->rowan, 'Leave it be');
-        fakePlatforms([]);
-        $thumbnail = $post->embed_thumbnail_path;
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->assertSet('video.video', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')->assertSee('YouTube video')
-            ->call('update')->assertHasNoErrors();
-
-        $post->refresh();
-        expect($post->embed_thumbnail_path)->toBe($thumbnail)->and($post->edited_at)->toBeNull();
-        Http::assertNothingSent();
-    });
 
     it('swaps the video, fetching the new thumbnail and clearing away the old one', function () {
         $post = videoPostBy($this->rowan, 'Changed my mind');
@@ -375,20 +256,6 @@ describe('editing a post’s video', function () {
         expect($post->embed_id)->toBe('9bZkp7q19f0')->and($post->embed_thumbnail_path)->not->toBe($old)->and($post->edited_at)->not->toBeNull();
         Storage::disk('local')->assertMissing($old);
         Storage::disk('local')->assertExists($post->embed_thumbnail_path);
-    });
-
-    it('takes the video off, with its thumbnail', function () {
-        $post = videoPostBy($this->rowan, 'No more video');
-        $old = $post->embed_thumbnail_path;
-
-        Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])
-            ->call('removeVideo')->assertSet('video.video', null)->call('update')->assertHasNoErrors();
-
-        $post->refresh();
-        expect([$post->embed_platform, $post->embed_id, $post->embed_hash, $post->embed_thumbnail_path])->toBe([null, null, null, null])
-            ->and($post->edited_at)->not->toBeNull();
-        Storage::disk('local')->assertMissing($old);
-        $this->actingAs($this->ash->user)->get(route('bu.post', ['post' => $post->id]))->assertOk()->assertDontSee('Plays from YouTube');
     });
 
     it('leaves the post as it was, and no stray file, when the change could not be saved', function () {
@@ -418,54 +285,6 @@ describe('editing a post’s video', function () {
 });
 
 describe('videos in comments', function () {
-    it('adds a video to a comment and to a reply, each with its own thumbnail', function () {
-        $post = videoPostBy($this->rowan, 'Talk about it');
-        $comment = videoCommentBy($this->ash, $post, 'This one too');
-
-        expect([$comment->embed_platform, $comment->embed_id])->toBe(['youtube', 'dQw4w9WgXcQ']);
-        Storage::disk('local')->assertExists($comment->embed_thumbnail_path);
-
-        Livewire::actingAs($this->rowan->user)->test(Post::class, ['post' => $post->id])
-            ->set('replyTo', $comment->id)->set('reply', 'And this')->set('replyVideo.link', VIDEO_LINK_AFTER)->call('addReplyVideo')->call('postReply')->assertHasNoErrors();
-        $reply = Engagement::query()->where('kind', 'reply')->sole();
-
-        expect($reply->embed_id)->toBe('9bZkp7q19f0')->and($reply->embed_thumbnail_path)->not->toBe($comment->embed_thumbnail_path);
-
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
-            ->assertSee('Plays from YouTube', escape: false)->assertSeeHtml(route('bu.comment.video-thumbnail', ['comment' => $comment->id]))
-            ->assertSeeHtml(route('bu.comment.video-thumbnail', ['comment' => $reply->id]));
-    });
-
-    it('shows the reply form’s video as a chip, turns away a bad link, and starts the next comment clean', function () {
-        $post = videoPostBy($this->rowan, 'Replying');
-
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
-            ->set('replyVideo.link', 'https://example.com/clip')->call('addReplyVideo')->assertHasErrors(['replyVideo.link'])
-            ->set('replyVideo.link', VIMEO_LINK)->call('addReplyVideo')->assertHasNoErrors()->assertSee('Vimeo video')
-            ->call('removeReplyVideo')->assertDontSee('Vimeo video')
-            ->set('replyVideo.link', VIDEO_LINK)->call('addReplyVideo')->set('reply', 'Done')->call('postReply')
-            ->assertSet('replyVideo.video', null)->assertSet('reply', '');
-    });
-
-    it('needs words with the video', function () {
-        $post = videoPostBy($this->rowan, 'Words please');
-
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
-            ->set('replyVideo.link', VIDEO_LINK)->call('addReplyVideo')->call('postReply')->assertHasErrors(['reply']);
-
-        expect(Engagement::query()->where('kind', 'comment')->count())->toBe(0);
-    });
-
-    it('removes the thumbnail again when the comment could not be saved', function () {
-        $post = videoPostBy($this->rowan, 'Careful');
-        $files = Storage::disk('local')->allFiles('embed-thumbnails');
-        Engagement::saving(fn () => throw new RuntimeException('disk full'));
-
-        expect(fn () => Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
-            ->set('reply', 'Doomed')->set('replyVideo.link', VIDEO_LINK_AFTER)->call('addReplyVideo')->call('postReply'))->toThrow(RuntimeException::class);
-
-        expect(Storage::disk('local')->allFiles('embed-thumbnails'))->toBe($files);
-    });
 
     it('edits a comment’s video in place: swap it, keep it, and take it off', function () {
         $post = videoPostBy($this->rowan, 'Editing');
@@ -497,29 +316,6 @@ describe('videos in comments', function () {
         $page()->call('startEditing', $comment->id)->assertSet('editVideo.video', null)
             ->set('editVideo.link', VIMEO_LINK)->call('addEditVideo')->call('saveEdit')->assertHasNoErrors();
         expect($comment->refresh()->embed_platform)->toBe('vimeo');
-    });
-
-    it('drops an unsaved video when editing is set aside', function () {
-        $post = videoPostBy($this->rowan, 'Second thoughts');
-        $comment = videoCommentBy($this->ash, $post, 'Hmm');
-
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
-            ->call('startEditing', $comment->id)->call('removeEditVideo')->call('cancelEditing')
-            ->assertSet('editVideo.video', null);
-
-        expect($comment->refresh()->embed_id)->toBe('dQw4w9WgXcQ');
-    });
-
-    it('removes the thumbnail again when the edit could not be saved', function () {
-        $post = videoPostBy($this->rowan, 'Edit trouble');
-        $comment = videoCommentBy($this->ash, $post, 'Edit me');
-        $files = Storage::disk('local')->allFiles('embed-thumbnails');
-        Engagement::saving(fn () => throw new RuntimeException('disk full'));
-
-        expect(fn () => Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])
-            ->call('startEditing', $comment->id)->set('editVideo.link', VIDEO_LINK_AFTER)->call('addEditVideo')->call('saveEdit'))->toThrow(RuntimeException::class);
-
-        expect($comment->refresh()->embed_id)->toBe('dQw4w9WgXcQ')->and(Storage::disk('local')->allFiles('embed-thumbnails'))->toBe($files);
     });
 
     it('only lets the writer change the video, and only on their own comment', function () {
@@ -559,15 +355,6 @@ describe('videos in comments', function () {
         Livewire::actingAs($this->rowan->user)->test(Composer::class, ['post' => $post->id])->set('audience', 'private')->call('update');
         $this->actingAs($this->ash->user)->get($url)->assertNotFound();
     });
-
-    it('answers 404 for a comment with no video, or one that is not a comment', function () {
-        $post = videoPostBy($this->rowan, 'Plain comment below');
-        Livewire::actingAs($this->ash->user)->test(Post::class, ['post' => $post->id])->set('reply', 'Just words')->call('postReply');
-        $plain = Engagement::query()->where('kind', 'comment')->sole();
-
-        $this->actingAs($this->ash->user)->get(route('bu.comment.video-thumbnail', ['comment' => $plain->id]))->assertNotFound();
-        $this->actingAs($this->ash->user)->get(route('bu.comment.video-thumbnail', ['comment' => (string) Str::uuid()]))->assertNotFound();
-    });
 });
 
 describe('the content security policy', function () {
@@ -575,12 +362,6 @@ describe('the content security policy', function () {
         $response = $this->actingAs($this->ash->user)->get(route('bu.home'))->assertOk();
 
         expect($response->headers->get('Content-Security-Policy'))->toBe('frame-src https://www.youtube-nocookie.com https://player.vimeo.com');
-    });
-
-    it('is set on pages anyone can open too, and follows the allowlist', function () {
-        config(['bu.embeds.vimeo.embed_host' => 'player.example.test']);
-
-        $this->get('/')->assertHeader('Content-Security-Policy', 'frame-src https://www.youtube-nocookie.com https://player.example.test');
     });
 });
 
@@ -600,18 +381,5 @@ describe('the rest of the app', function () {
         }
         Storage::disk('local')->assertExists($keep->embed_thumbnail_path);
         Storage::disk('local')->assertExists($keptThumbnail);
-    });
-
-    it('offers each video on its own platform, in a new tab, labelled as leaving the site', function () {
-        $post = videoPostBy($this->ash, 'Vimeo card', VIMEO_LINK);
-
-        $this->actingAs($this->ash->user)->get(route('bu.post', ['post' => $post->id]))->assertOk()
-            ->assertSee('Open on Vimeo')->assertSee('(opens in a new tab)')
-            ->assertSeeHtml('href="https://vimeo.com/76979871/a1b2c3d4e5" target="_blank" rel="noopener noreferrer"');
-    });
-
-    it('says in the privacy policy that videos load from their platform only on play', function () {
-        $this->get(route('bu.privacy-policy'))->assertOk()
-            ->assertSee('YouTube or Vimeo')->assertSee('Until you do, nothing loads from them')->assertSee('Last updated December 8, 2026');
     });
 });

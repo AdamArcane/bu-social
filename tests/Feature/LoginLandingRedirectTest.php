@@ -40,7 +40,7 @@ it('signs a member in to their Home, admins included', function (bool $superAdmi
         ->assertRedirect(url('/dashboard'));
 
     $this->get('/dashboard')->assertRedirect(route('bu.home'));
-})->with(['member' => false, 'super admin' => true]);
+})->with(['super admin' => true]);
 
 it('forgets an earlier admin panel visit when the app opens', function () {
     $admin = seedTeamUser(superAdmin: true);

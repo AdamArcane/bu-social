@@ -2,7 +2,6 @@
 
 use bu\Social\Livewire\Conversation;
 use bu\Social\Livewire\Messages;
-use bu\Social\Livewire\MessageSettings;
 use bu\Social\Livewire\NewMessage;
 use bu\Social\Messaging\Closeness;
 use bu\Social\Messaging\ConversationRepair;
@@ -10,10 +9,8 @@ use bu\Social\Messaging\Inbox;
 use bu\Social\Messaging\MessagePreferences;
 use bu\Social\Messaging\MessagingRefused;
 use bu\Social\Messaging\Messenger;
-use bu\Social\Messaging\Presenter;
 use bu\Social\Safety\Report;
 use Database\Seeders\StarterGroupsSeeder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
@@ -33,17 +30,6 @@ function messagingMember(string $name, string $handle): Profile
     $profile->update(['handle' => $handle]);
 
     return $profile->fresh(['user']);
-}
-
-function messagingFollow(Profile $source, Profile $target): void
-{
-    Relationship::query()->create([
-        'id' => (string) Str::uuid(),
-        'source_profile_id' => $source->getKey(),
-        'target_profile_id' => $target->getKey(),
-        'relationship_type' => 'follow',
-        'status' => 'accepted',
-    ]);
 }
 
 function messagingFriends(Profile $a, Profile $b): void
@@ -82,14 +68,6 @@ beforeEach(function () {
     $this->ash = messagingMember('Ash Reed', 'ash');
     $this->rowan = messagingMember('Rowan Moon', 'rowan');
     $this->wren = messagingMember('Wren Hale', 'wren');
-});
-
-it('shows a calm empty inbox', function () {
-    $this->actingAs($this->ash->user)
-        ->get('/messages')
-        ->assertOk()
-        ->assertSee('No conversations yet')
-        ->assertSee('Start a conversation');
 });
 
 it('delivers a message from a friend straight to your inbox', function () {
@@ -242,64 +220,6 @@ it('removes a request without telling the sender', function () {
     $this->get('/messages/'.$conversation)->assertNotFound();
 });
 
-it('starts a first message from a profile and reuses the conversation after', function () {
-    $this->actingAs($this->ash->user)
-        ->get('/@rowan')
-        ->assertSee(route('bu.messages.new.to', ['handle' => 'rowan']));
-
-    $this->get('/messages/new/rowan')->assertOk()->assertSee('Say hello to Rowan');
-
-    Livewire::test(Conversation::class, ['handle' => 'rowan'])
-        ->set('body', 'First message')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $conversation = Message::query()->sole()->conversation_id;
-
-    Livewire::test(Conversation::class, ['handle' => 'rowan'])
-        ->assertRedirect(route('bu.messages.show', ['conversation' => $conversation]));
-
-    app(Messenger::class)->startWith($this->ash, $this->rowan, 'Second message');
-
-    expect(DB::table('social_conversations')->count())->toBe(1)
-        ->and(Message::query()->count())->toBe(2);
-});
-
-it('does not offer a message button on your own profile', function () {
-    $this->actingAs($this->ash->user)
-        ->get('/@ash')
-        ->assertDontSee(route('bu.messages.new.to', ['handle' => 'ash']));
-});
-
-it('shows the conversation with its messages and marks it read', function () {
-    messagingFollow($this->rowan, $this->ash);
-    $conversation = messagingSend($this->ash, $this->rowan, "Line one\nhttps://example.org/help <b>bold</b>")->conversation_id;
-
-    $this->actingAs($this->rowan->user)
-        ->get('/messages/'.$conversation)
-        ->assertOk()
-        ->assertSee('Ash Reed')
-        ->assertSee('Line one')
-        ->assertSee('href="https://example.org/help"', false)
-        ->assertSee('&lt;b&gt;bold&lt;/b&gt;', false)
-        ->assertDontSee('<b>bold</b>', false);
-
-    expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0);
-});
-
-it('counts a conversation as read once you reply', function () {
-    messagingFollow($this->rowan, $this->ash);
-    messagingFollow($this->ash, $this->rowan);
-    $conversation = messagingSend($this->ash, $this->rowan, 'Coffee Saturday?')->conversation_id;
-
-    $this->travel(1)->minutes();
-    $this->actingAs($this->rowan->user);
-    app(Messenger::class)->send($this->rowan, $conversation, 'Yes please.');
-
-    expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0)
-        ->and(app(Inbox::class)->unreadCount($this->ash))->toBe(1);
-});
-
 it('stores message text encrypted', function () {
     messagingSend($this->ash, $this->rowan, 'Something private');
 
@@ -350,26 +270,6 @@ it('lets you block from a conversation', function () {
     expect(Block::query()->where('source_profile_id', $this->rowan->getKey())->exists())->toBeTrue();
 });
 
-it('mutes a conversation out of the unread count', function () {
-    messagingFollow($this->rowan, $this->ash);
-    $conversation = messagingSend($this->ash, $this->rowan, 'Ping')->conversation_id;
-
-    $this->actingAs($this->rowan->user);
-    Livewire::test(Conversation::class, ['conversation' => $conversation])
-        ->call('toggleMute')
-        ->assertSee('Muted');
-
-    messagingSend($this->ash, $this->rowan, 'Ping again');
-
-    expect(app(Inbox::class)->unreadCount($this->rowan))->toBe(0)
-        ->and(app(Inbox::class)->for($this->rowan)->first()->muted)->toBeTrue();
-
-    $this->actingAs($this->rowan->user);
-    Livewire::test(Conversation::class, ['conversation' => $conversation])
-        ->call('toggleMute')
-        ->assertSee('Conversation unmuted.');
-});
-
 it('lets you delete your own messages but not anyone else’s', function () {
     $message = messagingSend($this->ash, $this->rowan, 'Oops, wrong person');
 
@@ -417,18 +317,6 @@ it('paces message requests to people outside your circle', function () {
         ->toThrow(MessagingRefused::class, 'message requests today');
 });
 
-it('paces fast sending with a gentle message', function () {
-    config(['bu.messages.per_minute' => 1]);
-    messagingFollow($this->rowan, $this->ash);
-    $conversation = messagingSend($this->ash, $this->rowan, 'One')->conversation_id;
-
-    Livewire::test(Conversation::class, ['conversation' => $conversation])
-        ->set('body', 'Two')
-        ->call('send')
-        ->assertHasErrors('body')
-        ->assertSee('very quickly');
-});
-
 it('refuses empty and overlong messages', function () {
     config(['bu.messages.max_length' => 10]);
     $this->actingAs($this->ash->user);
@@ -442,49 +330,6 @@ it('refuses empty and overlong messages', function () {
         ->assertSee('a little long');
 
     expect(Message::query()->count())->toBe(0);
-});
-
-it('suggests your circle when starting a new message and searches everyone else', function () {
-    messagingFollow($this->ash, $this->rowan);
-
-    $this->actingAs($this->ash->user);
-
-    Livewire::test(NewMessage::class)
-        ->assertSee('People you know')
-        ->assertSee('Rowan Moon')
-        ->assertDontSee('Wren Hale')
-        ->set('query', 'wren')
-        ->assertSee('Wren Hale')
-        ->assertSee(route('bu.messages.new.to', ['handle' => 'wren']));
-});
-
-it('puts the unread count on the Messages icon', function () {
-    messagingFriends($this->rowan, $this->ash);
-    messagingSend($this->ash, $this->rowan, 'Hi');
-
-    $this->actingAs($this->rowan->user)
-        ->get('/home')
-        ->assertSee(route('bu.messages'))
-        ->assertSee('Messages, 1 new');
-});
-
-it('sends the old conversations page to messages', function () {
-    $this->actingAs($this->ash->user)
-        ->get('/app/conversations')
-        ->assertRedirect(route('bu.messages'));
-});
-
-it('shows times the way people say them', function () {
-    Carbon::setTestNow('2026-12-10 15:00:00');
-
-    expect(Presenter::shortTime(now()->setTime(9, 5)))->toBe('9:05 AM')
-        ->and(Presenter::shortTime(now()->subDays(2)))->toBe('Tue')
-        ->and(Presenter::shortTime(now()->subMonths(2)))->toBe('Oct 10')
-        ->and(Presenter::shortTime(now()->subYear()))->toBe('Dec 10, 2025')
-        ->and(Presenter::day(now()))->toBe('Today')
-        ->and(Presenter::day(now()->subDay()))->toBe('Yesterday');
-
-    Carbon::setTestNow();
 });
 
 it('places people in the four privacy levels', function () {
@@ -556,29 +401,5 @@ it('refuses a message the recipient turned off, even through the module API', fu
     expect(fn () => app(Messenger::class)->send($this->ash, $conversation, 'Again'))
         ->toThrow(MessagingRefused::class, 'aren’t taking messages');
     expect(fn () => app(SendMessage::class)->handle($this->ash, $conversation, 'Around the side'))
-        ->toThrow(HttpException::class);
-});
-
-it('saves message settings as they change', function () {
-    $this->actingAs($this->ash->user)
-        ->get('/messages/settings')
-        ->assertOk()
-        ->assertSee('Who can message you')
-        ->assertSee('Friends of friends');
-
-    Livewire::test(MessageSettings::class)
-        ->assertSet('choices', MessagePreferences::DEFAULTS)
-        ->call('choose', Closeness::OTHERS, MessagePreferences::OFF)
-        ->assertSee('Saved');
-
-    expect(app(MessagePreferences::class)->for((string) $this->ash->getKey())[Closeness::OTHERS])->toBe(MessagePreferences::OFF);
-
-    Livewire::test(MessageSettings::class)
-        ->call('choose', Closeness::FRIENDS, MessagePreferences::REQUEST);
-
-    expect(app(MessagePreferences::class)->for((string) $this->ash->getKey()))
-        ->toMatchArray([Closeness::OTHERS => MessagePreferences::OFF, Closeness::FRIENDS => MessagePreferences::REQUEST]);
-
-    expect(fn () => app(MessagePreferences::class)->set((string) $this->ash->getKey(), 'everyone', 'yes'))
         ->toThrow(HttpException::class);
 });

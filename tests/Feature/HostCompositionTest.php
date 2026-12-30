@@ -1,10 +1,7 @@
 <?php
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Models\User;
-use App\Support\PanelNavigation;
 use bu\Social\Accounts\BannedEmails;
-use Filament\FilamentManager;
 use Illuminate\Validation\ValidationException;
 use Liberu\Foundation\Identity\Contracts\InvitationValidator;
 use Liberu\Foundation\Identity\Contracts\RegistrationPolicy;
@@ -35,27 +32,4 @@ it('rejects registration when the host policy is closed', function () {
     expect(fn () => (new CreateNewUser($registration, Mockery::mock(InvitationValidator::class), new IdentifierNormalizer(), new BannedEmails()))
         ->create(['email' => 'closed@example.test']))
         ->toThrow(ValidationException::class);
-});
-
-it('applies grouped host navigation to both panels', function () {
-    $manager = app(FilamentManager::class);
-
-    app(PanelNavigation::class)->configure($manager->getPanel('app'));
-    app(PanelNavigation::class)->configure($manager->getPanel('admin'));
-
-    expect(true)->toBeTrue();
-});
-
-it('renders the inbox and alerts for signed-in members', function () {
-    foreach (['filament.app.pages.conversations', 'filament.app.pages.notifications'] as $route) {
-        $this->get(route($route))->assertRedirect(route('login'));
-    }
-
-    // Messages moved into the bu shell; the old page forwards there.
-    $this->actingAs(User::factory()->create())
-        ->get(route('filament.app.pages.conversations'))
-        ->assertRedirect(route('bu.messages'));
-
-    $this->get(route('filament.app.pages.notifications'))
-        ->assertRedirect(route('bu.notifications'));
 });

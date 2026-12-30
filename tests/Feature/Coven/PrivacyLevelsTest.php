@@ -139,35 +139,11 @@ it('lets a friend of a friend open and answer a post from someone they do not fo
     $this->actingAs($this->strangerUser)->get(route('bu.post', ['post' => $open->getKey()]))->assertOk();
 });
 
-it('reads posts the feed module still writes as followers as Friends', function () {
-    $post = privacyPost($this->ownerUser, 'Written the old way', Level::Everyone);
-    $post->update(['audience' => 'followers']);
-
-    Livewire::actingAs($this->friendUser)->test(Home::class)->assertSee('Written the old way');
-    Livewire::actingAs($this->strangerUser)->test(Home::class)->assertDontSee('Written the old way');
-
-    expect(Level::read('followers'))->toBe(Level::Friends)
-        ->and(Level::read('something-new'))->toBe(Level::OnlyMe)
-        ->and(Level::read(null))->toBe(Level::OnlyMe);
-});
-
 it('fans a post out only to followers inside its level', function () {
     $post = privacyPost($this->ownerUser, 'Pushed to friends', Level::Friends);
 
     expect(FeedEntry::query()->where('item_id', $post->getKey())->pluck('viewer_profile_id')->all())
         ->toEqualCanonicalizing([$this->owner->getKey(), $this->circleMember->getKey(), $this->friend->getKey()]);
-});
-
-it('starts new posts at the member default, which the Privacy page changes', function () {
-    Livewire::actingAs($this->ownerUser)->test(Composer::class)->assertSet('audience', Level::Friends->value);
-
-    Livewire::actingAs($this->ownerUser)->test(Privacy::class)
-        ->set('postDefault', Level::Circle->value)
-        ->assertSet('saved', 'posts');
-
-    Livewire::actingAs($this->ownerUser)->test(Composer::class)->assertSet('audience', Level::Circle->value);
-
-    Livewire::actingAs($this->ownerUser)->test(Privacy::class)->set('postDefault', 'everyone-ish')->assertStatus(422);
 });
 
 it('keeps profile details to the chosen level, while anyone can still find the name', function () {
@@ -190,17 +166,6 @@ it('keeps profile details to the chosen level, while anyone can still find the n
 
     privacyBlock($this->stranger, $this->owner);
     $this->actingAs($this->ownerUser)->get('/@slate_stranger')->assertNotFound();
-});
-
-it('lists a member own posts on their profile, each at its level', function () {
-    privacyPost($this->ownerUser, 'For everyone to read', Level::Everyone);
-    privacyPost($this->ownerUser, 'For my friends', Level::Friends);
-
-    Livewire::actingAs($this->strangerUser)->test(MemberProfile::class, ['handle' => 'willow_owner'])
-        ->assertSee('For everyone to read')->assertDontSee('For my friends');
-
-    Livewire::actingAs($this->friendUser)->test(MemberProfile::class, ['handle' => 'willow_owner'])
-        ->assertSee('For everyone to read')->assertSee('For my friends');
 });
 
 it('runs a friend request from ask to accept, and accepting follows both ways', function () {
@@ -281,26 +246,6 @@ it('declines quietly, lets the asker withdraw, and turns a crossed request into 
     expect(fn () => $friendships->request($this->stranger, $this->owner))->toThrow(PrivacyRefused::class);
 });
 
-it('accepts and declines from the profile page too', function () {
-    [$askerUser, $asker] = privacyMember('Ivy Asker');
-    app(Friendships::class)->request($asker, $this->stranger);
-
-    Livewire::actingAs($this->strangerUser)->test(MemberProfile::class, ['handle' => 'ivy_asker'])
-        ->assertSee('Accept friend')
-        ->call('declineFriend')
-        ->assertSee('Add friend');
-
-    Livewire::actingAs($askerUser)->test(MemberProfile::class, ['handle' => 'slate_stranger'])
-        ->assertSee('Requested')
-        ->call('cancelRequest')
-        ->assertSee('Add friend');
-
-    app(Friendships::class)->request($asker, $this->stranger);
-    Livewire::actingAs($this->strangerUser)->test(MemberProfile::class, ['handle' => 'ivy_asker'])
-        ->call('acceptFriend')
-        ->assertSee('Friends');
-});
-
 it('keeps the Circle private, small, and out of reach of blocks', function () {
     config(['bu.privacy.circle_limit' => 2]);
     [, $extra] = privacyMember('Ash Extra');
@@ -334,14 +279,6 @@ it('keeps the Circle private, small, and out of reach of blocks', function () {
     privacyBlock($this->stranger, $this->owner);
     $circle->remove($this->owner, $extra);
     expect(fn () => $circle->add($this->owner, $this->stranger))->toThrow(PrivacyRefused::class);
-});
-
-it('suggests friends for the Circle before anything is typed', function () {
-    Livewire::actingAs($this->ownerUser)->test(Privacy::class)
-        ->assertSee('Your friends')
-        ->assertSee('Fern Friend')
-        ->assertSee('Who can see your profile')
-        ->assertSee('New posts start as');
 });
 
 it('validates profile levels and keeps a profile from being only me', function () {

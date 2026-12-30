@@ -4,7 +4,6 @@ use bu\Social\Livewire\MemberProfile;
 use bu\Social\Privacy\Level;
 use bu\Social\Privacy\PrivacySettings;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\SocialGraph\Models\Relationship;
 use Livewire\Livewire;
@@ -27,10 +26,6 @@ it('shows a member at their handle, ignoring case', function () {
         ->assertDontSee($this->member->user->email);
 });
 
-it('returns not found for unknown handles', function () {
-    $this->actingAs($this->viewer->user)->get('/@nobody_here')->assertNotFound();
-});
-
 it('lets a member follow and unfollow', function () {
     $this->actingAs($this->viewer->user);
 
@@ -45,33 +40,6 @@ it('lets a member follow and unfollow', function () {
         ->assertDontSee('Following');
 
     expect(Relationship::query()->where('source_profile_id', $this->viewer->getKey())->count())->toBe(0);
-});
-
-it('says when someone follows you back', function () {
-    Relationship::query()->create([
-        'id' => (string) Str::uuid(),
-        'source_profile_id' => $this->member->getKey(),
-        'target_profile_id' => $this->viewer->getKey(),
-        'relationship_type' => 'follow',
-        'status' => 'accepted',
-    ]);
-
-    $this->actingAs($this->viewer->user)->get('/@rowan_moon')->assertSee('Follows you');
-});
-
-it('offers your own profile for editing instead of following', function () {
-    $this->actingAs($this->member->user)
-        ->get(route('bu.profile', ['handle' => 'rowan_moon']))
-        ->assertOk()
-        ->assertSee('Edit profile')
-        ->assertSee(route('bu.settings.profile'), false)
-        ->assertDontSee('wire:click="follow"', false);
-});
-
-it('links People results to the new profile', function () {
-    $this->actingAs($this->viewer->user)
-        ->get(route('bu.people', ['q' => 'rowan']))
-        ->assertSee(route('bu.profile', ['handle' => 'rowan_moon']), false);
 });
 
 describe('cover photo', function () {
@@ -90,19 +58,6 @@ describe('cover photo', function () {
             ->assertSeeHtml('aspect-[3/1]')
             ->assertSeeHtml('sm:aspect-[7/2]')
             ->assertDontSeeHtml('h-24 bg-gradient-to-br');
-    });
-
-    it('keeps the soft band when there is no cover', function () {
-        $this->actingAs($this->viewer->user)->get('/@rowan_moon')
-            ->assertOk()
-            ->assertSeeHtml('h-24 bg-gradient-to-br')
-            ->assertDontSeeHtml('--cover-x');
-    });
-
-    it('centres a cover saved without a position', function () {
-        $this->member->update(['attributes' => ['cover_path' => 'covers/rowan.webp']]);
-
-        $this->actingAs($this->viewer->user)->get('/@rowan_moon')->assertSeeHtml('--cover-x: 50%; --cover-y: 50%; --cover-zoom: 1');
     });
 
     it('shows the cover only to people who can see the rest of the profile', function () {

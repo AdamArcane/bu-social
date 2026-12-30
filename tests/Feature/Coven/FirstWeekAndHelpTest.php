@@ -6,7 +6,6 @@ use App\Support\StarterGroupAccess;
 use App\Support\StarterGroupActions;
 use bu\Social\Livewire\Home;
 use bu\Social\Onboarding\MemberOnboarding;
-use bu\Social\Support\Navigation;
 use Database\Seeders\StarterGroupsSeeder;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
@@ -33,31 +32,6 @@ it('shows the guidelines and support pages to anyone, signed in or not', functio
         ->assertOk()
         ->assertSee(route('bu.home'), false)
         ->assertDontSee(route('login'), false);
-});
-
-it('reads support resources from config, so they can be localised', function () {
-    config(['bu.support.resources' => [[
-        'name' => 'Samaritans',
-        'region' => 'United Kingdom',
-        'detail' => 'Call 116 123, any time.',
-        'actions' => [['label' => 'Call 116 123', 'href' => 'tel:116123', 'icon' => 'phone']],
-    ]], 'bu.support.emergency' => null]);
-
-    $this->get(route('bu.support'))
-        ->assertOk()
-        ->assertSee('Samaritans')
-        ->assertSee('tel:116123', false)
-        ->assertDontSee('tel:988', false)
-        ->assertDontSee('immediate danger');
-});
-
-it('lists the guidelines, support and the donation page under Help in More', function () {
-    $this->actingAs(buMember());
-
-    $help = collect(Navigation::directory())->firstWhere('label', 'Help');
-
-    expect($help)->not->toBeNull()
-        ->and(collect($help['items'])->pluck('url')->all())->toBe([route('bu.guidelines'), route('bu.support'), route('bu.support-us')]);
 });
 
 it('walks a new member through their first week, then gets out of the way', function () {

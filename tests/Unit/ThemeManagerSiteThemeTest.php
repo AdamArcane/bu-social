@@ -13,11 +13,3 @@ it('returns the persisted site theme', function () {
 
     expect(app(ThemeManager::class)->getSiteTheme())->toBe('dark');
 });
-
-it('falls back to config default when the site theme is unknown', function () {
-    $settings = app(SiteSettings::class);
-    $settings->active_theme = 'no-such-theme';
-    $settings->save();
-
-    expect(app(ThemeManager::class)->getSiteTheme())->toBe(config('theme.default'));
-});

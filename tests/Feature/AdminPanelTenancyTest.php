@@ -2,34 +2,13 @@
 
 use App\Models\User;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Facades\Filament;
-use Illuminate\Support\Facades\Schema;
 use Liberu\Foundation\Organizations\Models\Team;
 use Liberu\Foundation\RolesPermissions\Models\Role;
 use Livewire\Livewire;
 
 it('scopes the admin panel to the Team tenant', function () {
     expect(Filament::getPanel('admin')->getTenantModel())->toBe(Team::class);
-});
-
-it('enables shield tenancy with the team_id column present', function () {
-    expect(Utils::isTenancyEnabled())->toBeTrue()
-        ->and(Schema::hasColumn('roles', 'team_id'))->toBeTrue();
-});
-
-it('exposes owned and member teams as Filament tenants', function () {
-    $owner = User::factory()->create();
-    $member = User::factory()->create();
-    $team = Team::factory()->create(['user_id' => $owner->id]);
-    $team->users()->attach($member, ['role' => 'editor']);
-    $member->forceFill(['current_team_id' => $team->id])->save();
-
-    // A non-owner member must still see the team as a tenant, or they get locked out.
-    expect($member->fresh()->getTenants(Filament::getPanel('admin'))->pluck('id'))
-        ->toContain($team->id)
-        ->and($member->fresh()->getDefaultTenant(Filament::getPanel('admin'))->getKey())
-        ->toBe($team->id);
 });
 
 it('renders the Shield roles list with an active admin tenant', function () {

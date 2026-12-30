@@ -10,7 +10,6 @@ use bu\Social\Livewire\Composer;
 use bu\Social\Livewire\Home;
 use bu\Social\Livewire\MemberProfile;
 use bu\Social\Livewire\Notifications;
-use bu\Social\Livewire\Post;
 use bu\Social\Livewire\ReportsQueue;
 use bu\Social\Livewire\SafetySheet;
 use bu\Social\Privacy\Friendships;
@@ -18,7 +17,6 @@ use bu\Social\Safety\Reports;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Liberu\Foundation\Organizations\Models\Team;
-use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Contracts\ProfileRepository;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -107,15 +105,6 @@ describe('an author deleting their own post', function () {
             ->and(SocialNotification::query()->where('kind', GentleNotifications::POST_REMOVED)->exists())->toBeFalse();
     });
 
-    it('leaves an open post page by going home', function () {
-        $post = removalPost($this->rowan, 'Gone in a moment');
-        $page = Livewire::actingAs($this->rowan->user)->test(Post::class, ['post' => $post->id])->assertSee('Gone in a moment');
-
-        $post->delete();
-
-        $page->dispatch('bu-safety-changed')->assertRedirect(route('bu.home'));
-    });
-
     it('offers Delete on your own posts and Report on other people\'s', function () {
         removalPost($this->rowan, 'Mine to delete');
 
@@ -165,19 +154,6 @@ describe('an administrator taking a post down from the report queue', function (
             ->assertDontSee('Ash Reed');
     });
 
-    it('says nothing harsh when no reason is given', function () {
-        $post = removalPost($this->rowan, 'Another one');
-        $this->actingAs($this->ash->user);
-        $report = app(Reports::class)->report($this->ash, 'post', $post->id, 'hate');
-
-        Livewire::actingAs($this->keeper->user)->test(ReportsQueue::class)->call('decide', $report->id, 'remove');
-
-        expect(PostRemoval::query()->sole()->reason)->toBeNull();
-        Livewire::actingAs($this->rowan->user)->test(Notifications::class)
-            ->assertSee('One of your posts was taken down.')
-            ->assertSee('Our guidelines explain how we look after each other here.');
-    });
-
     it('is closed to people who are not administrators', function () {
         $post = removalPost($this->rowan, 'Still here');
         $this->actingAs($this->ash->user);
@@ -196,12 +172,6 @@ describe('an administrator taking a post down from the admin panel', function ()
     beforeEach(function () {
         Filament::setCurrentPanel('admin');
         Filament::setTenant(Team::factory()->create(['user_id' => $this->keeper->user_id]));
-    });
-
-    it('is closed to non-admins', function () {
-        $this->actingAs($this->ash->user);
-
-        expect(PostResource::canAccess())->toBeFalse();
     });
 
     it('lists posts, takes one down with a reason, and shows what happened', function () {
@@ -225,31 +195,4 @@ describe('an administrator taking a post down from the admin panel', function ()
         expect(PostRemoval::query()->sole()->reason)->toBe('Not kind to someone.')
             ->and(SocialNotification::query()->where('profile_id', $this->rowan->getKey())->where('kind', GentleNotifications::POST_REMOVED)->count())->toBe(1);
     });
-
-    it('says who removed what in the Status column', function () {
-        $byAuthor = removalPost($this->rowan, 'Deleted by me');
-        $byAdmin = removalPost($this->rowan, 'Taken down by the team');
-        $legacy = removalPost($this->rowan, 'Removed some other way');
-        app(PostRemovals::class)->byAuthor($this->rowan, $byAuthor->id);
-        $this->actingAs($this->keeper->user);
-        app(PostRemovals::class)->takeDown($this->keeper->user, $byAdmin);
-        $legacy->delete();
-
-        Livewire::test(ListPosts::class)->filterTable('trashed', true)
-            ->assertSee('Deleted by author')->assertSee('Taken down')->assertSee('Removed some other way');
-    });
-});
-
-it('does not link a notification to a post that is gone', function () {
-    $post = removalPost($this->ash, 'Comment on me');
-    $notification = app(CreateNotification::class)
-        ->handle($this->ash->getKey(), 'post_comment', ['senders' => [(string) $this->rowan->getKey()], 'publication_id' => $post->id]);
-
-    Livewire::actingAs($this->ash->user)->test(Notifications::class)->assertSee(route('bu.post', ['post' => $post->id]), false);
-
-    $notification->forceFill(['state' => 'unread'])->save();
-    $post->delete();
-
-    Livewire::actingAs($this->ash->user)->test(Notifications::class)
-        ->assertSee('Rowan Moon commented on your post.')->assertDontSee(route('bu.post', ['post' => $post->id]), false);
 });

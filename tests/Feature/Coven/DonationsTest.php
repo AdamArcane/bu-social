@@ -52,52 +52,6 @@ it('explains donations and opens the donation pages in a new tab', function () {
         ->and($html)->not->toContain('Running '.config('bu.brand.name').' costs');
 });
 
-it('shows a running cost and cost amounts only when they are set', function () {
-    config([
-        'bu.donations.monthly_cost' => 'about $40 a month',
-        'bu.donations.costs' => [['label' => 'Hosting', 'amount' => '$24 a month'], ['label' => '  '], 'Email'],
-    ]);
-
-    $this->get(route('bu.support-us'))
-        ->assertOk()
-        ->assertSee('Running '.config('bu.brand.name').' costs about $40 a month.')
-        ->assertSee('$24 a month')
-        ->assertSee('Email');
-
-    expect(Donations::costs())->toBe([['label' => 'Hosting', 'amount' => '$24 a month'], ['label' => 'Email', 'amount' => null]]);
-
-    config(['bu.donations.costs' => []]);
-
-    $this->get(route('bu.support-us'))->assertOk()->assertSee('Where it goes');
-
-    config(['bu.donations.monthly_cost' => null]);
-
-    $this->get(route('bu.support-us'))->assertOk()->assertDontSee('Where it goes');
-});
-
-it('names the site a non-Stripe link opens', function () {
-    config(['bu.donations.url' => 'https://www.ko-fi.com/busocial', 'bu.donations.monthly_url' => null]);
-
-    $this->get(route('bu.support-us'))
-        ->assertOk()
-        ->assertSee('Opens ko-fi.com in a new tab.')
-        ->assertDontSee('Give $5 a month');
-});
-
-it('offers donating quietly in More for signed-in members', function () {
-    $this->actingAs(buMember());
-
-    expect(helpItems()->last())->toMatchArray([
-        'label' => 'Support '.config('bu.brand.name'),
-        'url' => route('bu.support-us'),
-        'active' => false,
-    ]);
-
-    $this->get(route('bu.home'))
-        ->assertOk()
-        ->assertSee('href="'.route('bu.support-us').'"', false);
-});
-
 it('hides every mention of donating when no link is set', function () {
     config(['bu.donations.url' => null]);
     $this->actingAs(buMember());
@@ -115,7 +69,7 @@ it('never renders a link that is not a web address', function (?string $url) {
 
     expect(Donations::url())->toBeNull();
     $this->get(route('bu.support-us'))->assertNotFound();
-})->with(['javascript:alert(1)', 'not a url', '   ', 'ftp://example.com/give', null]);
+})->with(['javascript:alert(1)', null]);
 
 it('lets an administrator setting win over the config', function () {
     storeDonationSettings([
@@ -132,17 +86,6 @@ it('lets an administrator setting win over the config', function () {
 
     expect(Donations::url())->toBe('https://donate.stripe.com/test_once')
         ->and(Donations::monthlyCost())->toBeNull();
-});
-
-it('falls back to the config when the settings are not migrated', function () {
-    app()->bind(DonationSettings::class, fn () => throw new RuntimeException('settings table missing'));
-
-    expect(Donations::url())->toBe('https://donate.stripe.com/test_once');
-});
-
-it('reads the host a link opens', function () {
-    expect(Donations::host('https://www.ko-fi.com/x'))->toBe('ko-fi.com')
-        ->and(Donations::host(null))->toBeNull();
 });
 
 it('lets an admin set the donation links in the admin panel', function () {

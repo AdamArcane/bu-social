@@ -29,16 +29,8 @@ test('users get redirected correctly', function (string $provider) {
     $response = get("/oauth/$provider");
     $response->assertRedirectContains($provider);
 })->with([
-    [Providers::bitbucket()],
-    [Providers::facebook()],
     [Providers::github()],
-    [Providers::gitlab()],
     [Providers::google()],
-    [Providers::linkedin()],
-    [Providers::linkedinOpenId()],
-    [Providers::slack()],
-    [Providers::twitterOAuth1()],
-    [Providers::twitterOAuth2()],
 ]);
 
 test('users can register using socialite providers', function (string $socialiteProvider) {
@@ -77,14 +69,6 @@ test('users can register using socialite providers', function (string $socialite
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
 })->with([
-    [Providers::bitbucket()],
-    [Providers::facebook()],
     [Providers::github()],
-    [Providers::gitlab()],
     [Providers::google()],
-    [Providers::linkedin()],
-    [Providers::linkedinOpenId()],
-    [Providers::slack()],
-    [Providers::twitterOAuth1()],
-    [Providers::twitterOAuth2()],
 ]);

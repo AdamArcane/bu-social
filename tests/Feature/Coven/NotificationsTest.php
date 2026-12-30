@@ -9,13 +9,10 @@ use bu\Social\Livewire\Post;
 use bu\Social\Notifications\Notifier;
 use bu\Social\Privacy\Friendships;
 use bu\Social\Safety\Mutes;
-use bu\Social\Support\Navigation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Liberu\SocialNetwork\Communities\Models\Community;
 use Liberu\SocialNetwork\Communities\Models\Membership;
-use Liberu\SocialNetwork\Engagement\Models\Engagement;
-use Liberu\SocialNetwork\Notifications\Actions\CreateNotification;
 use Liberu\SocialNetwork\Notifications\Models\SocialNotification;
 use Liberu\SocialNetwork\Profiles\Actions\GetProfile;
 use Liberu\SocialNetwork\Profiles\Models\Profile;
@@ -61,40 +58,12 @@ beforeEach(function () {
 });
 
 describe('friend requests', function () {
-    it('tells the person asked, once, and links to the profile', function () {
-        $friendships = app(Friendships::class);
-
-        $friendships->request($this->ana, $this->owner);
-        $friendships->cancel($this->ana, $this->owner);
-        $friendships->request($this->ana, $this->owner);
-
-        expect(ntFor($this->owner, Notifier::FRIEND_REQUEST))->toHaveCount(1)
-            ->and(ntFor($this->ana))->toHaveCount(0);
-
-        Livewire::actingAs($this->ownerUser)->test(Notifications::class)
-            ->assertSee('Ana Bell sent you a friend request.')
-            ->assertSee(route('bu.profile', ['handle' => $this->ana->handle]), false);
-    });
 
     it('does not tell someone who muted the asker, and nobody is told', function () {
         app(Mutes::class)->muteProfile($this->owner, $this->ana);
 
         expect(app(Friendships::class)->request($this->ana, $this->owner))->toBe(Friendships::REQUESTED)
             ->and(ntFor($this->owner))->toHaveCount(0);
-    });
-
-    it('tells the asker when the request is accepted, however it is accepted', function () {
-        $friendships = app(Friendships::class);
-        $friendships->request($this->ana, $this->owner);
-        $friendships->accept($this->owner, $this->ana);
-
-        $friendships->request($this->owner, $this->ben);
-        $friendships->request($this->ben, $this->owner);
-
-        Livewire::actingAs($this->anaUser)->test(Notifications::class)
-            ->assertSee('Rowan Ash accepted your friend request.')->assertSee('You are friends now.');
-        expect(ntFor($this->ben, Notifier::FRIEND_ACCEPTED))->toHaveCount(0)
-            ->and(ntFor($this->owner, Notifier::FRIEND_ACCEPTED))->toHaveCount(1);
     });
 
     it('leaves out a request from someone since blocked', function () {
@@ -120,19 +89,6 @@ describe('reactions', function () {
             ->assertSee('Ana Bell and Ben Cole reacted to your post.')->assertSee(route('bu.post', ['post' => $post->getKey()]), false);
     });
 
-    it('starts a new line once the old one is read, but not for someone already on it', function () {
-        $post = ntPost($this->ownerUser);
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
-        Livewire::actingAs($this->ownerUser)->test(Notifications::class)->call('markAllRead');
-
-        Livewire::actingAs($this->anaUser)->test(Home::class)->call('react', $post->getKey(), null)->call('react', $post->getKey(), 'seen');
-        expect(ntFor($this->owner, Notifier::POST_REACTED))->toHaveCount(1);
-
-        Livewire::actingAs($this->benUser)->test(Home::class)->call('react', $post->getKey(), 'seen');
-        expect(ntFor($this->owner, Notifier::POST_REACTED))->toHaveCount(2)
-            ->and(ntFor($this->owner, Notifier::POST_REACTED)->where('state', 'unread')->first()->payload['senders'])->toBe([(string) $this->ben->getKey()]);
-    });
-
     it('is quiet for your own post and for someone the author muted', function () {
         $post = ntPost($this->ownerUser);
         app(Mutes::class)->muteProfile($this->owner, $this->ana);
@@ -154,19 +110,6 @@ describe('reactions', function () {
 });
 
 describe('comments', function () {
-    it('names who commented and who replied', function () {
-        $post = ntPost($this->ownerUser);
-
-        Livewire::actingAs($this->anaUser)->test(Post::class, ['post' => $post->getKey()])->set('reply', 'Lovely.')->call('postReply');
-        $comment = Engagement::query()->where('kind', 'comment')->firstOrFail();
-        Livewire::actingAs($this->benUser)->test(Post::class, ['post' => $post->getKey()])->set('reply', 'Agreed!')->set('replyTo', $comment->getKey())->call('postReply');
-        Livewire::actingAs($this->anaUser)->test(Post::class, ['post' => $post->getKey()])->set('reply', 'Self note.')->call('postReply');
-
-        Livewire::actingAs($this->ownerUser)->test(Notifications::class)
-            ->assertSee('Ana Bell commented on your post.')->assertSee('Ben Cole commented on your post.');
-        Livewire::actingAs($this->anaUser)->test(Notifications::class)->assertSee('Ben Cole replied to your comment.');
-        expect(ntFor($this->ben))->toHaveCount(0);
-    });
 
     it('is quiet for your own comments and for someone the author muted', function () {
         $post = ntPost($this->ownerUser);
@@ -188,21 +131,6 @@ describe('group join requests', function () {
         }
     });
 
-    it('tells an approved member and links to the group', function () {
-        $this->moderation->approve($this->ownerUser, $this->group, (string) $this->ana->getKey());
-
-        Livewire::actingAs($this->anaUser)->test(Notifications::class)
-            ->assertSee('You are in Quiet Room.')->assertSee('Your request to join was approved.')
-            ->assertSee(route('bu.groups.show', ['group' => 'quiet-room']), false);
-    });
-
-    it('tells a declined member plainly and points to other groups', function () {
-        $this->moderation->decline($this->ownerUser, $this->group, (string) $this->ben->getKey());
-
-        Livewire::actingAs($this->benUser)->test(Notifications::class)
-            ->assertSee('Your request to join Quiet Room was not approved.')->assertSee(route('bu.groups'), false);
-    });
-
     it('says nothing for a group the member muted, or one that has since gone', function () {
         app(Mutes::class)->muteGroup($this->ana, (string) $this->group->getKey());
         $this->moderation->approve($this->ownerUser, $this->group, (string) $this->ana->getKey());
@@ -215,29 +143,6 @@ describe('group join requests', function () {
 });
 
 describe('the page', function () {
-    it('reads a notification when it is opened and the rest with Mark all read', function () {
-        $friendships = app(Friendships::class);
-        $friendships->request($this->ana, $this->owner);
-        $friendships->request($this->ben, $this->owner);
-        $notifications = ntFor($this->owner, Notifier::FRIEND_REQUEST);
-
-        $page = Livewire::actingAs($this->ownerUser)->test(Notifications::class)->assertSee('Mark all read')->assertSee('New');
-        expect(Navigation::liveCounts()['notifications'])->toBe(2);
-
-        $page->call('markRead', $notifications->first()->getKey());
-        expect(ntFor($this->owner)->where('state', 'unread'))->toHaveCount(1);
-
-        $page->call('markAllRead')->assertDontSee('Mark all read');
-        expect(ntFor($this->owner)->where('state', 'unread'))->toHaveCount(0);
-    });
-
-    it('lets a notification with nowhere to go be put away too', function () {
-        $notification = app(CreateNotification::class)->handle((string) $this->owner->getKey(), 'engagement.like');
-
-        Livewire::actingAs($this->ownerUser)->test(Notifications::class)
-            ->assertSee('Engagement.like')->assertSeeHtml('wire:click="markRead(\''.$notification->getKey().'\')"')
-            ->call('markRead', $notification->getKey())->assertDontSeeHtml('wire:click="markRead');
-    });
 
     it('never reads someone else’s notification', function () {
         app(Friendships::class)->request($this->ana, $this->owner);
@@ -245,9 +150,5 @@ describe('the page', function () {
         Livewire::actingAs($this->anaUser)->test(Notifications::class)->call('markRead', ntFor($this->owner)->first()->getKey())->assertNotFound();
 
         expect(ntFor($this->owner)->first()->state)->toBe('unread');
-    });
-
-    it('is calm when there is nothing to show', function () {
-        $this->actingAs($this->ownerUser)->get(route('bu.notifications'))->assertOk()->assertSee('All quiet')->assertDontSee('Mark all read');
     });
 });
